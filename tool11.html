@@ -94,6 +94,7 @@
     table.ltbl tr.t-itaku td.nm { background: #eff6ff; }
     .mk { font-weight: bold; font-size: 16px; }
     .mk-fixed { color: #dc2626; } .mk-kibou { color: #1d4ed8; } .mk-yukyu { color: #7c3aed; } .mk-auto { color: #d97706; }
+    .mk-circ { display: inline-flex; align-items: center; justify-content: center; border: 0.12em solid #e0342b; border-radius: 50%; width: 1.38em; height: 1.38em; line-height: 1; }
     table.ltbl td.off-fixed { background: #fee2e2; }
     table.ltbl td.off-kibou { background: #dbeafe; }
     table.ltbl td.off-yukyu { background: #ede9fe; }
@@ -212,7 +213,7 @@ function fitPrint() {
   const dayCellW = (1063 - 113 - 45) / D;                        // 印刷幅1063px − 名前列113px − 休計列45px
   const calc = budget => {
     const rowH = budget / R;                                     // 表の高さ予算を行数で割る
-    const markFont = clamp(10, Math.min(dayCellW * 0.78, rowH * 0.60), 24);
+    const markFont = clamp(10, Math.min(dayCellW * 0.78, rowH * 0.51), 24);
     const nameFont = clamp(9, markFont * 0.92, 18);
     const headFont = clamp(10, Math.min(dayCellW * 0.74, rowH * 0.74), 24);
     return { rowH, markFont, nameFont, headFont };
@@ -488,10 +489,10 @@ function cellMark(m, ds) {
   const kb = DB.requests.find(r => r.memberId === m.id && r.date === ds && r.kind === 'kibou');
   const isFixed = m.fixedOff && m.fixedOff.includes(wd);
   let mark = '', cls = '';
-  if (isFixed && !cut) { mark = auto ? '<span class="mk mk-auto">有</span>' : '<span class="mk mk-fixed">休</span>'; cls = auto ? 'off-auto' : 'off-fixed'; }
+  if (isFixed && !cut) { mark = auto ? '<span class="mk mk-auto">有</span>' : '<span class="mk mk-fixed mk-circ">休</span>'; cls = auto ? 'off-auto' : 'off-fixed'; }
   else if (yk) { mark = '<span class="mk mk-yukyu">有</span>'; cls = 'off-yukyu'; }
   else if (half) { mark = '<span class="mk mk-yukyu" style="font-size:9px;">PM休</span>'; cls = 'off-yukyu'; }
-  else if (kb && kb.status !== 'lost') { mark = '<span class="mk mk-kibou">休</span>'; cls = 'off-kibou'; }
+  else if (kb && kb.status !== 'lost') { mark = '<span class="mk mk-kibou mk-circ">休</span>'; cls = 'off-kibou'; }
   else if (kb && kb.status === 'lost') mark = '<span class="mk-cut">外</span>';
   else if (cut) mark = '<span class="mk-cut">出</span>';
   const duties = myDuty(m, ds);
