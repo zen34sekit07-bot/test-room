@@ -82,25 +82,25 @@
     .hidden { display: none !important; }
     .rules p, .rules li { font-size: 15px; line-height: 1.7; }
     .conflict-item { border: 2px solid #dc2626; background: #fff7f7; border-radius: 12px; padding: 12px; margin-bottom: 10px; font-size: 15px; line-height: 1.6; }
-    table.ltbl { border-collapse: collapse; font-size: 12px; white-space: nowrap; }
+    table.ltbl { border-collapse: collapse; font-size: 13px; white-space: nowrap; }
     table.ltbl th, table.ltbl td { border: 1px solid #c9c9c7; padding: 3px 2px; text-align: center; min-width: 24px; height: 30px; }
     table.ltbl thead th { background: #f4f4f2; position: sticky; top: 0; z-index: 2; }
-    table.ltbl th.nm, table.ltbl td.nm { position: sticky; left: 0; z-index: 1; text-align: left; font-weight: bold; font-size: 12px; padding: 3px 6px; min-width: 86px; }
+    table.ltbl th.nm, table.ltbl td.nm { position: sticky; left: 0; z-index: 1; text-align: left; font-weight: bold; font-size: 14px; padding: 3px 6px; min-width: 96px; }
     table.ltbl thead th.nm { z-index: 3; }
     table.ltbl td.tomo, table.ltbl th.tomo { background: #fef9c3; }
     table.ltbl tr.t-seishain td.nm { background: #ffffff; }
     table.ltbl tr.t-keiyaku td.nm { background: #f0fdf4; }
     table.ltbl tr.t-part td.nm { background: #fdf2f8; }
     table.ltbl tr.t-itaku td.nm { background: #eff6ff; }
-    .mk { font-weight: bold; font-size: 13px; }
+    .mk { font-weight: bold; font-size: 15px; }
     .mk-fixed { color: #dc2626; } .mk-kibou { color: #1d4ed8; } .mk-yukyu { color: #7c3aed; } .mk-auto { color: #d97706; }
     table.ltbl td.off-fixed { background: #fee2e2; }
     table.ltbl td.off-kibou { background: #dbeafe; }
     table.ltbl td.off-yukyu { background: #ede9fe; }
     table.ltbl td.off-auto { background: #ffedd5; }
     table.ltbl td.off-fixed.tomo { background: #fee2e2; }
-    .mk-duty { display: block; font-size: 9px; color: #2563eb; font-weight: bold; }
-    .mk-cut { color: #9ca3af; font-size: 11px; }
+    .mk-duty { display: block; font-size: 10px; color: #2563eb; font-weight: bold; }
+    .mk-cut { color: #9ca3af; font-size: 12px; }
     /* 一覧表：表示設定パネル */
     .lv-controls { display: flex; gap: 8px; margin-bottom: 10px; }
     .lv-panel .grp { margin-bottom: 14px; }
@@ -113,7 +113,7 @@
     @page { size: A4 landscape; margin: 8mm; }
     @media print {
         * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-        body { background: #ffffff; }
+        body { background: #ffffff; margin: 0; padding: 0; }
         .wrap { max-width: none; margin: 0; padding: 0; }
         .backlink, h1, .sub, .sample-note, .tabs, .sheet, .sheet-bg, .wrap > .card,
         .monthbar, .lv-controls, .lv-panel, .legend,
@@ -122,13 +122,14 @@
         .print-title { display: block !important; font-size: 16pt; font-weight: bold; text-align: center; margin: 0 0 4mm; }
         #view-list .card { border: none; border-radius: 0; padding: 0; margin: 0; }
         .tblwrap { overflow: visible; }
-        table.ltbl { width: 100%; table-layout: fixed; font-size: 9px; }
-        table.ltbl th, table.ltbl td { min-width: 0; height: auto; padding: 2px 0; }
-        table.ltbl th.nm, table.ltbl td.nm { position: static; min-width: 0; width: 62px; font-size: 9px; white-space: normal; }
-        table.ltbl thead th { position: static; }
-        table.ltbl .mk { font-size: 9px; }
-        table.ltbl .mk-duty { font-size: 6px; }
-        table.ltbl .mk-cut { font-size: 8px; }
+        table.ltbl { width: 100%; table-layout: fixed; font-size: var(--pf, 9px); line-height: 1.15; }
+        table.ltbl th, table.ltbl td { min-width: 0; height: var(--prh, auto); padding: 1px 0; vertical-align: middle; }
+        table.ltbl th.nm, table.ltbl td.nm { position: static; min-width: 0; width: 30mm; font-size: var(--pf-name, 9px); white-space: normal; }
+        table.ltbl th:last-child, table.ltbl td:last-child { width: 12mm; }
+        table.ltbl thead th { position: static; font-size: var(--pf-head, var(--pf-name, 9px)); }
+        table.ltbl .mk { font-size: var(--pf, 9px); }
+        table.ltbl .mk-duty { font-size: var(--pf-duty, 6px); }
+        table.ltbl .mk-cut { font-size: var(--pf-cut, 8px); }
     }
 </style>
 </head>
@@ -200,6 +201,41 @@ function applyHlLive() {
   const rgba = hlRgba();
   document.querySelectorAll('#view-list table.ltbl tr.lv-mine td').forEach(td => { td.style.background = rgba; });
 }
+/* 一覧表：A4横1枚に収まる範囲で文字と行高を最大化する（印刷直前に計算） */
+function fitPrint() {
+  const table = document.querySelector('#view-list table.ltbl');
+  if (!table || !table.rows.length) return;
+  const clamp = (lo, v, hi) => Math.max(lo, Math.min(v, hi));
+  const r1 = v => Math.round(v * 10) / 10;
+  const R = table.rows.length;                                   // 見出し2行＋表示中メンバー行＋最下段
+  const D = Math.max(1, table.rows[0].cells.length - 2);         // 日列の数（名前列・休計列を除く）
+  const dayCellW = (1063 - 113 - 45) / D;                        // 印刷幅1063px − 名前列113px − 休計列45px
+  const calc = budget => {
+    const rowH = budget / R;                                     // 表の高さ予算を行数で割る
+    const markFont = clamp(9, Math.min(rowH * 0.50, dayCellW * 0.60), 18);
+    const nameFont = clamp(8, markFont * 0.92, 16);
+    return { rowH, markFont, nameFont };
+  };
+  let f = calc(665);
+  // 名前列（幅113px・内側101px）で折り返す名前は行が高くなるので、その超過分を予算から差し引く
+  try {
+    const cv = document.createElement('canvas').getContext('2d');
+    cv.font = 'bold ' + f.nameFont + 'px sans-serif';
+    let wraps = 0;
+    table.querySelectorAll('tbody td.nm').forEach(td => { if (cv.measureText(td.textContent).width > 101) wraps++; });
+    if (wraps) f = calc(665 - wraps * Math.max(0, 2 * f.nameFont * 1.15 + 6 - f.rowH));
+  } catch (e) { /* 測定できなければ予算665のまま */ }
+  const rowH = f.rowH, markFont = f.markFont, nameFont = f.nameFont;
+  const dutyFont = clamp(6, markFont * 0.55, 11);
+  const cutFont = clamp(7, markFont * 0.80, 14);
+  table.style.setProperty('--pf', r1(markFont) + 'px');
+  table.style.setProperty('--pf-name', r1(nameFont) + 'px');
+  table.style.setProperty('--pf-head', r1(nameFont) + 'px');
+  table.style.setProperty('--pf-duty', r1(dutyFont) + 'px');
+  table.style.setProperty('--pf-cut', r1(cutFont) + 'px');
+  table.style.setProperty('--prh', r1(rowH) + 'px');
+}
+window.addEventListener('beforeprint', fitPrint);
 const WD = ['日','月','火','水','木','金','土'];
 
 function seedDB() {
@@ -516,7 +552,7 @@ function renderList() {
   $('prevM2').addEventListener('click', () => { viewM--; if (viewM < 1) { viewM = 12; viewY--; } renderAll(); });
   $('nextM2').addEventListener('click', () => { viewM++; if (viewM > 12) { viewM = 1; viewY++; } renderAll(); });
   $('lvToggle').addEventListener('click', () => { lvPanelOpen = !lvPanelOpen; renderList(); });
-  $('btnPrint').addEventListener('click', () => window.print());
+  $('btnPrint').addEventListener('click', () => { fitPrint(); window.print(); });
   if (lvPanelOpen) {
     el.querySelectorAll('[data-lv-member]').forEach(cb => cb.addEventListener('change', () => {
       const id = cb.dataset.lvMember;
