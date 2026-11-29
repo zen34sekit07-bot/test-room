@@ -94,7 +94,8 @@
     table.ltbl tr.t-itaku td.nm { background: #eff6ff; }
     .mk { font-weight: bold; font-size: 16px; }
     .mk-fixed { color: #dc2626; } .mk-kibou { color: #1d4ed8; } .mk-yukyu { color: #7c3aed; } .mk-auto { color: #d97706; }
-    .mk-circ { display: inline-flex; align-items: center; justify-content: center; border: 0.12em solid #e0342b; border-radius: 50%; width: 1.38em; height: 1.38em; line-height: 1; }
+    .mk-circ { display: inline-flex; align-items: center; justify-content: center; border: 0.12em solid #e0342b; border-radius: 50%; width: 1.52em; height: 1.52em; line-height: 1; }
+    .mk-circ .mk-g { display: inline-block; font-size: 0.80em; line-height: 1; transform: translateY(0.13em); }
     table.ltbl td.off-fixed { background: #fee2e2; }
     table.ltbl td.off-kibou { background: #dbeafe; }
     table.ltbl td.off-yukyu { background: #ede9fe; }
@@ -213,7 +214,8 @@ function fitPrint() {
   const dayCellW = (1063 - 113 - 45) / D;                        // 印刷幅1063px − 名前列113px − 休計列45px
   const calc = budget => {
     const rowH = budget / R;                                     // 表の高さ予算を行数で割る
-    const markFont = clamp(10, Math.min(dayCellW * 0.78, rowH * 0.51), 24);
+    // 赤丸の高さ1.52em＋当番行(0.55em×行高比1.05)が行高に収まる係数: 1/(1.52+0.5775)≒0.47。横は丸の外径1.52emが日セル幅に収まる係数: 0.62
+    const markFont = clamp(10, Math.min(dayCellW * 0.62, rowH * 0.47), 24);
     const nameFont = clamp(9, markFont * 0.92, 18);
     const headFont = clamp(10, Math.min(dayCellW * 0.74, rowH * 0.74), 24);
     return { rowH, markFont, nameFont, headFont };
@@ -238,6 +240,102 @@ function fitPrint() {
   table.style.setProperty('--prh', r1(rowH) + 'px');
 }
 window.addEventListener('beforeprint', fitPrint);
+/* 一覧表をPNG画像で保存する（外部ライブラリなし：表示中の表を実測してCanvasへ描き写す。
+   SVG foreignObject方式はChromeでキャンバスが汚染され書き出せないため使わない） */
+function saveListImage() {
+  const fail = () => alert('画像の保存に失敗しました。「A4で印刷」からPDFで保存してください。');
+  const table = document.querySelector('#view-list table.ltbl');
+  if (!table || !table.offsetWidth || !table.offsetHeight) { fail(); return; }
+  try {
+    const scale = 2, pad = 16, titleH = 48;
+    const tR = table.getBoundingClientRect();
+    const W = Math.ceil(tR.width), H = Math.ceil(tR.height);
+    const cv = document.createElement('canvas');
+    cv.width = (W + pad * 2) * scale;
+    cv.height = (H + titleH + pad * 2) * scale;
+    const ctx = cv.getContext('2d');
+    ctx.scale(scale, scale);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, W + pad * 2, H + titleH + pad * 2);
+    const ox = pad - tR.left, oy = pad + titleH - tR.top;   // ビューポート座標 → 画像座標のオフセット
+    // タイトル
+    ctx.fillStyle = '#262626';
+    ctx.font = 'bold 26px ' + getComputedStyle(document.body).fontFamily;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(viewY + '年 ' + viewM + '月 休日一覧表', pad + W / 2, pad + titleH / 2);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    const cells = Array.from(table.querySelectorAll('th, td'));
+    // 1) セルの背景
+    cells.forEach(c => {
+      const bg = getComputedStyle(c).backgroundColor;
+      if (bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent') {
+        const r = c.getBoundingClientRect();
+        ctx.fillStyle = bg;
+        ctx.fillRect(r.left + ox, r.top + oy, r.width, r.height);
+      }
+    });
+    // 2) セルの罫線
+    cells.forEach(c => {
+      const cs = getComputedStyle(c), r = c.getBoundingClientRect();
+      const x = r.left + ox, y = r.top + oy;
+      const side = (w, col, draw) => { if (parseFloat(w) > 0) { ctx.strokeStyle = col; ctx.lineWidth = parseFloat(w); ctx.beginPath(); draw(parseFloat(w)); ctx.stroke(); } };
+      side(cs.borderTopWidth, cs.borderTopColor, w => { ctx.moveTo(x, y + w / 2); ctx.lineTo(x + r.width, y + w / 2); });
+      side(cs.borderBottomWidth, cs.borderBottomColor, w => { ctx.moveTo(x, y + r.height - w / 2); ctx.lineTo(x + r.width, y + r.height - w / 2); });
+      side(cs.borderLeftWidth, cs.borderLeftColor, w => { ctx.moveTo(x + w / 2, y); ctx.lineTo(x + w / 2, y + r.height); });
+      side(cs.borderRightWidth, cs.borderRightColor, w => { ctx.moveTo(x + r.width - w / 2, y); ctx.lineTo(x + r.width - w / 2, y + r.height); });
+    });
+    // 3) 赤丸
+    table.querySelectorAll('.mk-circ').forEach(el => {
+      const cs = getComputedStyle(el), r = el.getBoundingClientRect();
+      const bw = parseFloat(cs.borderTopWidth) || 0;
+      if (!bw) return;
+      ctx.strokeStyle = cs.borderTopColor;
+      ctx.lineWidth = bw;
+      ctx.beginPath();
+      ctx.arc(r.left + ox + r.width / 2, r.top + oy + r.height / 2, Math.max(0.5, r.width / 2 - bw / 2), 0, Math.PI * 2);
+      ctx.stroke();
+    });
+    // 4) 文字（テキストノードを1文字ずつ実測し、行ごとにまとめて描く。折り返し・当番・変形も実測位置どおり）
+    const walker = document.createTreeWalker(table, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    let node;
+    while ((node = walker.nextNode())) {
+      const text = node.nodeValue;
+      if (!text || !text.trim()) continue;
+      const cs = getComputedStyle(node.parentElement);
+      ctx.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+      ctx.fillStyle = cs.color;
+      let line = null;
+      const flush = () => {
+        if (!line) return;
+        const m = ctx.measureText(line.text);
+        const fa = (m.fontBoundingBoxAscent !== undefined ? m.fontBoundingBoxAscent : m.actualBoundingBoxAscent) || 0;
+        const fd = (m.fontBoundingBoxDescent !== undefined ? m.fontBoundingBoxDescent : m.actualBoundingBoxDescent) || 0;
+        const baseY = line.top + oy + (line.height - fa - fd) / 2 + fa;
+        ctx.fillText(line.text, line.left + ox, baseY);
+        line = null;
+      };
+      for (let i = 0; i < text.length; i++) {
+        range.setStart(node, i); range.setEnd(node, i + 1);
+        const r = range.getBoundingClientRect();
+        if (!r.width && !r.height) continue;
+        if (line && Math.abs(r.top - line.top) > 2) flush();
+        if (!line) line = { text: '', left: r.left, top: r.top, height: r.height };
+        line.text += text[i];
+        line.height = Math.max(line.height, r.height);
+      }
+      flush();
+    }
+    cv.toBlob(b => {
+      if (!b) { fail(); return; }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(b);
+      a.download = '休日一覧表_' + viewY + '年' + viewM + '月.png';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    }, 'image/png');
+  } catch (e) { fail(); }
+}
 const WD = ['日','月','火','水','木','金','土'];
 
 function seedDB() {
@@ -489,10 +587,10 @@ function cellMark(m, ds) {
   const kb = DB.requests.find(r => r.memberId === m.id && r.date === ds && r.kind === 'kibou');
   const isFixed = m.fixedOff && m.fixedOff.includes(wd);
   let mark = '', cls = '';
-  if (isFixed && !cut) { mark = auto ? '<span class="mk mk-auto">有</span>' : '<span class="mk mk-fixed mk-circ">休</span>'; cls = auto ? 'off-auto' : 'off-fixed'; }
+  if (isFixed && !cut) { mark = auto ? '<span class="mk mk-auto">有</span>' : '<span class="mk mk-fixed mk-circ"><span class="mk-g">休</span></span>'; cls = auto ? 'off-auto' : 'off-fixed'; }
   else if (yk) { mark = '<span class="mk mk-yukyu">有</span>'; cls = 'off-yukyu'; }
   else if (half) { mark = '<span class="mk mk-yukyu" style="font-size:9px;">PM休</span>'; cls = 'off-yukyu'; }
-  else if (kb && kb.status !== 'lost') { mark = '<span class="mk mk-kibou mk-circ">休</span>'; cls = 'off-kibou'; }
+  else if (kb && kb.status !== 'lost') { mark = '<span class="mk mk-kibou mk-circ"><span class="mk-g">休</span></span>'; cls = 'off-kibou'; }
   else if (kb && kb.status === 'lost') mark = '<span class="mk-cut">外</span>';
   else if (cut) mark = '<span class="mk-cut">出</span>';
   const duties = myDuty(m, ds);
@@ -525,7 +623,7 @@ function renderList() {
   const myId = isAdmin() ? null : currentUserId;
   const hl = (LV.hlOn && myId) ? hlRgba() : null;
   let h = '<div class="monthbar"><button class="mnav" id="prevM2">‹ 前月</button><div class="mtitle">' + viewY + '年 ' + viewM + '月 休日一覧表</div><button class="mnav" id="nextM2">翌月 ›</button></div>';
-  h += '<div class="lv-controls"><button class="btn ghost small" id="lvToggle">表示設定' + (lvPanelOpen ? ' ▲' : ' ▼') + '</button><button class="btn small" id="btnPrint">A4で印刷</button></div>';
+  h += '<div class="lv-controls"><button class="btn ghost small" id="lvToggle">表示設定' + (lvPanelOpen ? ' ▲' : ' ▼') + '</button><button class="btn small" id="btnPrint">A4で印刷</button><button class="btn small" id="btnImg">画像で保存</button></div>';
   if (lvPanelOpen) h += lvPanelHtml();
   h += '<div class="print-title">' + viewY + '年 ' + viewM + '月 休日一覧表</div>';
   h += '<div class="card" style="padding:8px;"><div class="tblwrap"><table class="ltbl"><thead>';
@@ -555,6 +653,7 @@ function renderList() {
   $('nextM2').addEventListener('click', () => { viewM++; if (viewM > 12) { viewM = 1; viewY++; } renderAll(); });
   $('lvToggle').addEventListener('click', () => { lvPanelOpen = !lvPanelOpen; renderList(); });
   $('btnPrint').addEventListener('click', () => { fitPrint(); window.print(); });
+  $('btnImg').addEventListener('click', saveListImage);
   if (lvPanelOpen) {
     el.querySelectorAll('[data-lv-member]').forEach(cb => cb.addEventListener('change', () => {
       const id = cb.dataset.lvMember;
