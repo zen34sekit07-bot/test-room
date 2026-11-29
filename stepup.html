@@ -239,6 +239,27 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
       text-decoration: none;
       padding: 10px;
     }
+    /* ホーム（診断選択） */
+    .module-card {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: #ffffff;
+      border: 2px solid #c6c6c4;
+      border-radius: 14px;
+      padding: 18px 16px;
+      margin-bottom: 14px;
+      cursor: pointer;
+      touch-action: manipulation;
+      color: #171717;
+      font-family: inherit;
+    }
+    .module-card:last-child { margin-bottom: 0; }
+    .module-card:active { transform: scale(0.99); }
+    .module-card .module-name { display: block; font-size: 21px; font-weight: 700; line-height: 1.35; }
+    .module-card .module-desc { display: block; font-size: 15px; line-height: 1.6; color: #262626; margin-top: 6px; }
+    .module-card .module-meta { display: block; font-size: 14px; font-weight: 700; color: #2563eb; margin-top: 8px; }
+    .home-nav { margin-bottom: 12px; }
     /* 出典・根拠（役職選択画面の下部） */
     .sources-row { text-align: center; margin-top: 18px; }
     .btn-sources {
@@ -290,11 +311,30 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
   </header>
 
   <div class="wrap">
-    <!-- 画面1：役職選択 -->
-    <section id="screen-role">
+    <!-- 画面0：診断選択（ホーム） -->
+    <section id="screen-home">
       <div class="card">
-        <h2 class="sec-title">今の自分の状態を知る</h2>
-        <p class="lead">現在の役職を選んで、15の質問に「今の自分」で答えてください。結果はレーダーチャートと達成度で表示され、「今どこにいて、次に何を伸ばすか」が分かります。</p>
+        <h2 class="sec-title">診断を選んでください</h2>
+        <p class="lead">受けたい診断を選んでください。どちらも「今の自分」で答える自己チェックです。</p>
+        <button type="button" class="module-card" id="btn-module-stepup">
+          <span class="module-name">ステップアップ診断</span>
+          <span class="module-desc">役職ごとのスキル診断です。結果はレーダーチャートと達成度で表示され、「今どこにいて、次に何を伸ばすか」が分かります。</span>
+          <span class="module-meta">全15問</span>
+        </button>
+        <button type="button" class="module-card" id="btn-module-dodai">
+          <span class="module-name">社会人の土台チェック</span>
+          <span class="module-desc">挨拶・気遣い・マナー・モラルなど、社会人として最低限の姿勢をチェックします。テーマごとの達成度と、できていない項目の具体的な方法が分かります。</span>
+          <span class="module-meta">全27問</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 画面1：役職選択 -->
+    <section id="screen-role" class="hidden">
+      <div class="home-nav"><button type="button" id="btn-back-home" class="btn-sub">‹ 診断の選択へもどる</button></div>
+      <div class="card">
+        <h2 class="sec-title" id="role-screen-title">今の自分の状態を知る</h2>
+        <p class="lead" id="role-screen-lead">現在の役職を選んで、15の質問に「今の自分」で答えてください。結果はレーダーチャートと達成度で表示され、「今どこにいて、次に何を伸ばすか」が分かります。</p>
         <label class="fld-label" for="input-name">氏名（任意）</label>
         <input id="input-name" type="text" placeholder="例：山田 太郎" autocomplete="name">
         <p class="fld-label">現在の役職を選んでください</p>
@@ -341,7 +381,7 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
         <p class="result-name" id="result-name-label"></p>
         <div class="total-pct"><span id="total-pct">0</span><span class="pct-unit">%</span></div>
         <p class="total-label">全体の達成度</p>
-        <div class="chart-wrap"><canvas id="radar-chart"></canvas></div>
+        <div class="chart-wrap" id="chart-wrap"><canvas id="radar-chart"></canvas></div>
         <p id="chart-note" class="hint hidden">チャートを表示できませんでした（通信環境をご確認ください）。下の軸ごとの達成度で結果を確認できます。</p>
         <div class="axis-list" id="axis-list"></div>
       </div>
@@ -355,8 +395,8 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
         <div id="advice-list"></div>
       </div>
       <div class="card">
-        <h3 class="sec-title">弱みを埋めるロードマップ</h3>
-        <p class="body-text">5に届かなかった項目について、項目ごとに「今からすぐできる方法」と「先を見据えて少しずつ身につける方法」を示します。点数の低い順に並んでいます。</p>
+        <h3 class="sec-title" id="roadmap-title">弱みを埋めるロードマップ</h3>
+        <p class="body-text" id="roadmap-intro">5に届かなかった項目について、項目ごとに「今からすぐできる方法」と「先を見据えて少しずつ身につける方法」を示します。点数の低い順に並んでいます。</p>
         <div id="roadmap-list"></div>
       </div>
       <div class="card">
@@ -2151,14 +2191,35 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
     };
 
 
-    const state = { role: null, answers: new Array(15).fill(0), result: null, chart: null };
+    const state = { module: 'stepup', role: null, answers: new Array(15).fill(0), total: 15, result: null, chart: null };
 
     const $ = (id) => document.getElementById(id);
-    const screens = { role: $('screen-role'), quiz: $('screen-quiz'), result: $('screen-result') };
+    const screens = { home: $('screen-home'), role: $('screen-role'), quiz: $('screen-quiz'), result: $('screen-result') };
     function showScreen(name) {
       Object.keys(screens).forEach((k) => screens[k].classList.toggle('hidden', k !== name));
       window.scrollTo(0, 0);
     }
+
+    // ===== 画面0：診断選択（ホーム） =====
+    function selectModule(module) {
+      state.module = module;
+      if (module === 'dodai') {
+        $('role-screen-title').textContent = '社会人の土台をチェックする';
+        $('role-screen-lead').textContent = '現在の役職を選んで、27の質問に「今の自分」で答えてください。挨拶・気遣い・マナーなど、社会人として最低限の姿勢をテーマごとに表示し、できていない項目の具体的な方法が分かります。';
+      } else {
+        $('role-screen-title').textContent = '今の自分の状態を知る';
+        $('role-screen-lead').textContent = '現在の役職を選んで、15の質問に「今の自分」で答えてください。結果はレーダーチャートと達成度で表示され、「今どこにいて、次に何を伸ばすか」が分かります。';
+      }
+      if (state.role) {
+        $('role-hint').textContent = module === 'dodai'
+          ? ROLES[state.role].label + '向けのチェック（全27問）'
+          : ROLES[state.role].label + '向けのアンケート（' + ROLES[state.role].next + 'を目指す）';
+      }
+      showScreen('role');
+    }
+    $('btn-module-stepup').addEventListener('click', () => selectModule('stepup'));
+    $('btn-module-dodai').addEventListener('click', () => selectModule('dodai'));
+    $('btn-back-home').addEventListener('click', () => showScreen('home'));
 
     // ===== 画面1：役職選択 =====
     const btnStart = $('btn-start');
@@ -2168,12 +2229,14 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
         btn.classList.add('selected');
         state.role = btn.dataset.role;
         btnStart.disabled = false;
-        $('role-hint').textContent = ROLES[state.role].label + '向けのアンケート（' + ROLES[state.role].next + 'を目指す）';
+        $('role-hint').textContent = state.module === 'dodai'
+          ? ROLES[state.role].label + '向けのチェック（全27問）'
+          : ROLES[state.role].label + '向けのアンケート（' + ROLES[state.role].next + 'を目指す）';
       });
     });
     btnStart.addEventListener('click', () => {
       if (!state.role) return;
-      buildQuiz();
+      if (state.module === 'dodai') buildDodaiQuiz(); else buildQuiz();
       showScreen('quiz');
     });
 
@@ -2193,6 +2256,7 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
     function buildQuiz() {
       const role = ROLES[state.role];
       state.answers = new Array(15).fill(0);
+      state.total = 15;
       $('quiz-role-label').textContent = role.label + 'のアンケート（全15問）';
       $('quiz-theme-label').textContent = role.theme;
       const body = $('quiz-body');
@@ -2236,6 +2300,114 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
       updateProgress();
     }
 
+    // ===== 社会人の土台チェック：定義（固定） =====
+    // 共通8テーマ×3問＋役職別1テーマ×3問＝27問。各質問に「できていないときの具体的な方法」を1つ持つ。
+    const DODAI_COMMON = [
+      { name: '挨拶', advice: '挨拶は、相手に届いて初めてしたことになります。自分から先に、顔を見て、届く声で。まずは朝の挨拶とお客様への挨拶を徹底しましょう。', questions: [
+        { q: '朝、出社したら自分から先に挨拶している', method: '出社したら荷物を置く前に、近くの人から順に自分から声をかける。相手の顔を見て言う' },
+        { q: 'お客様には、先輩や上司が挨拶していても、自分も必ず声を出して挨拶している', method: '先輩がしていても自分も必ず声を出す。式場では入口や廊下でお客様とすれ違うたびに立ち止まって挨拶する' },
+        { q: '相手に届く声の大きさで挨拶している（小声や会釈だけになっていない）', method: '3メートル先の相手に届く声量を目安にする。マスク越しや背中越しのときは特に大きめに' }
+      ] },
+      { name: '気遣い', advice: '気遣いは「気づく→声をかける→具体的に動く」の順です。相手の次の工程を想像できると、声かけが具体的になります。', questions: [
+        { q: '周りの忙しさや困りごとに気づいたら、言われる前に声をかけている', method: '作業が詰まっている人がいたら「手伝いましょうか」ではなく「○○やりますね」と具体的に言う' },
+        { q: '相手の立場で「次に何が必要か」を考えて動けている', method: '相手の作業の次の工程を想像して、先に道具や材料を用意しておく' },
+        { q: '忙しい人の作業を、自分の仕事の合間に自然に手伝えている', method: '自分の作業の待ち時間や移動のついでに、運搬や片付けを拾う' }
+      ] },
+      { name: 'マナー', advice: 'マナーは相手への配慮を行動にしたものです。時間・言葉遣い・共有スペースの3点をまず整えましょう。', questions: [
+        { q: '時間・期限・約束を守っている（遅れる場合は事前に連絡する）', method: '遅れそうだと分かった時点で、遅れる前に連絡する。集合には5分前に着く' },
+        { q: '相手や場面に合った言葉遣いができている', method: 'お客様や目上の人には敬語を使う。注意を受けた言い方はその場で直す' },
+        { q: '共有スペースや車両を使った後は、次に使う人のために整えている', method: '車両や休憩室は「次の人が気持ちよく使える状態」に戻してから離れる' }
+      ] },
+      { name: 'モラル', advice: 'モラルは誰も見ていないところで試されます。手順を守る、ミスをすぐ報告する、会社の物を丁寧に扱う。この3つが信頼の土台です。', questions: [
+        { q: '誰も見ていないところでも、手順やルールを守っている', method: '手順は見られているかどうかで変えない。迷ったら手順書通りにやる' },
+        { q: '自分のミスを隠さず、すぐに報告している', method: 'ミスに気づいたらその場で上司に報告する。報告が早いほど手直しが利く' },
+        { q: '会社の備品や材料を無駄にしたり私用に使ったりしていない', method: '会社の物は「自分の物ならどうするか」で扱い、余った材料は所定の場所に戻す' }
+      ] },
+      { name: '身だしなみ', advice: '身だしなみはお客様への礼儀です。出社前の鏡チェックを習慣にして、清潔感を保ちましょう。', questions: [
+        { q: '作業着を清潔に保ち、乱れなく着ている', method: '毎日、汚れ・ほつれ・においをチェックしてから着る。予備の作業着を用意しておく' },
+        { q: '髪・爪・ひげなど、お客様の前に出ても不快感を与えない状態を保っている', method: '出社前に鏡で髪・爪・ひげを確認する。爪は短く、ひげは剃るか整える' },
+        { q: '名札や必要な装備を忘れずに身につけている', method: '名札や装備は決まった置き場所で身につける習慣にする。忘れたらすぐに事務所へ報告して借りる' }
+      ] },
+      { name: '人の嫌がることを進んでやる', advice: '嫌がることを進んでやる人は、周りから信頼されます。まずは月に1回、自分から引き受けることから始めましょう。', questions: [
+        { q: '他の人が避ける作業に、自分から手を挙げることがある', method: '皆が避ける作業の募集があったら、月に1回は自分から引き受ける' },
+        { q: '汚れ仕事や力仕事を、人に任せきりにしていない', method: '自分の担当でなくても、近くにいたら汚れ仕事や力仕事を一緒にやる' },
+        { q: '当番や持ち回りの仕事を、不平を言わずに引き受けている', method: '当番表で自分の番を先に把握し、代わりを探す前にまず自分がやる' }
+      ] },
+      { name: '見返りを求めない', advice: '手伝いは見返りを期待した時点で打算になります。困っている人に自然に手を貸せることが、長い目で見た信頼につながります。', questions: [
+        { q: '同僚を手伝ったとき、お礼や見返りを期待せずに動けている', method: '手伝う前に自分の仕事が回るかだけ確認し、あとは見返りを考えずに動く' },
+        { q: '担当外でも、困っている人がいれば自然に手を貸している', method: '困っている人がいたら、頼まれる前に「大丈夫ですか」と声をかける' },
+        { q: '手伝ったことを、後から恩に着せたり口に出したりしていない', method: '手伝ったことは口に出さない。相手が忘れていても気にしない' }
+      ] },
+      { name: '受け身にならない', advice: 'わからないことをそのままにするのが一番の時間の無駄です。その日のうちに聞く。それだけで仕事の進み方が変わります。', questions: [
+        { q: 'わからないことがあったら、その日のうちに上司や先輩に聞いている', method: 'わからないことが出たらメモして、その日のうちに上司や先輩に聞く。翌日に持ち越さない' },
+        { q: '指示を待つだけでなく、自分から確認や提案をしている', method: '指示待ちの時間を作らず「次は○○でいいですか」と自分から確認しに行く' },
+        { q: 'わからないことを放置せず、早めに解決している', method: 'わからないまま進める前に手を止めて聞く。聞く手間より事故や手戻りの方が高くつく' }
+      ] }
+    ];
+    const DODAI_JUNIOR = { name: '下積み', advice: '下積みの時期の地味な作業は、基礎体力づくりです。手を抜かず、先輩のやり方を観察して吸収しましょう。', questions: [
+      { q: '地味な作業や雑用でも、手を抜かずにやり切っている', method: '地味な作業ほど終わりの基準を決めてやり切る（例：道具は洗って所定の位置まで戻す）' },
+      { q: '先輩の仕事を見て、やり方を覚えようと意識している', method: '先輩の作業を1日1つ観察し、真似できる点をメモする' },
+      { q: '同じ作業でも、少しでも早く・正確にできるよう工夫している', method: '同じ作業は「前回より1分早く・正確に」を目標に、手順の無駄を1つ減らす' }
+    ] };
+    const DODAI_LEADER = { name: '部下への接し方', advice: '部下への接し方は「支配」ではなく「対等」が基本です。理由を伝える、行動を指摘する、話を最後まで聞く。この3点を意識しましょう。', questions: [
+      { q: '指示するとき、命令ではなく理由を伝えて話している', method: '指示は「何を・いつまでに・なぜ」の3点をセットで伝える' },
+      { q: '部下や後輩を人として対等に扱い、頭ごなしに叱っていない', method: '叱るときは人ではなく行動を指摘する。大声や人格否定はしない' },
+      { q: '部下の話を最後まで聞き、意見を言える場を作っている', method: '作業の区切りに「困ってることある？」と聞く時間を作り、最後まで遮らずに聞く' }
+    ] };
+    function dodaiThemesFor(roleKey) {
+      const themes = DODAI_COMMON.slice();
+      themes.push((roleKey === 'shinjin' || roleKey === 'ippan') ? DODAI_JUNIOR : DODAI_LEADER);
+      return themes;
+    }
+
+    function buildDodaiQuiz() {
+      const role = ROLES[state.role];
+      const themes = dodaiThemesFor(state.role);
+      state.answers = new Array(27).fill(0);
+      state.total = 27;
+      $('quiz-role-label').textContent = role.label + 'の社会人の土台チェック（全27問）';
+      $('quiz-theme-label').textContent = '社会人として最低限の姿勢をチェックします';
+      const body = $('quiz-body');
+      body.innerHTML = '';
+      themes.forEach((theme) => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        const head = document.createElement('p');
+        head.className = 'axis-head';
+        head.textContent = theme.name;
+        card.appendChild(head);
+        theme.questions.forEach((item, qi) => {
+          const idx = themes.indexOf(theme) * 3 + qi;
+          const block = document.createElement('div');
+          block.className = 'q-block';
+          const text = document.createElement('p');
+          text.className = 'q-text';
+          text.innerHTML = '<span class="q-no">Q' + (idx + 1) + '</span>' + item.q;
+          block.appendChild(text);
+          const row = document.createElement('div');
+          row.className = 'ans-row';
+          for (let v = 1; v <= 5; v++) {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'ans-btn';
+            b.textContent = v;
+            b.dataset.q = idx;
+            b.dataset.v = v;
+            b.addEventListener('click', () => selectAnswer(idx, v));
+            row.appendChild(b);
+          }
+          block.appendChild(row);
+          const cap = document.createElement('div');
+          cap.className = 'ans-caption';
+          cap.innerHTML = '<span>1：まだできていない</span><span>5：十分できている</span>';
+          block.appendChild(cap);
+          card.appendChild(block);
+        });
+        body.appendChild(card);
+      });
+      updateProgress();
+    }
+
     function selectAnswer(idx, v) {
       state.answers[idx] = v;
       document.querySelectorAll('.ans-btn[data-q="' + idx + '"]').forEach((b) => {
@@ -2246,15 +2418,15 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
 
     function updateProgress() {
       const done = state.answers.filter((a) => a > 0).length;
-      $('progress-fill').style.width = (done / 15 * 100) + '%';
-      $('progress-text').textContent = done + ' / 15 回答済み';
-      $('btn-show-result').disabled = done !== 15;
+      $('progress-fill').style.width = (done / state.total * 100) + '%';
+      $('progress-text').textContent = done + ' / ' + state.total + ' 回答済み';
+      $('btn-show-result').disabled = done !== state.total;
     }
 
     $('btn-back-role').addEventListener('click', () => showScreen('role'));
     $('btn-show-result').addEventListener('click', () => {
       if (state.answers.some((a) => a === 0)) return;
-      computeAndShowResult();
+      if (state.module === 'dodai') computeDodaiResult(); else computeAndShowResult();
     });
 
     // ===== 画面3：結果（数値の組み合わせから決定的に生成） =====
@@ -2291,6 +2463,12 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
     }
 
     function computeAndShowResult() {
+      // 結果画面の共有要素をステップアップ診断用に戻す
+      $('chart-wrap').classList.remove('hidden');
+      $('roadmap-title').textContent = '弱みを埋めるロードマップ';
+      $('roadmap-intro').textContent = '5に届かなかった項目について、項目ごとに「今からすぐできる方法」と「先を見据えて少しずつ身につける方法」を示します。点数の低い順に並んでいます。';
+      $('btn-download').style.display = '';
+      $('download-note').style.display = '';
       const role = ROLES[state.role];
       const name = $('input-name').value.trim();
       const axisPcts = role.axes.map((axis, ai) => {
@@ -2513,6 +2691,123 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
         stateText: stateTextFull,
         advice: adviceItems,
         roadmap: roadmapItems
+      };
+      state.result = payload;
+      window.__lastResult = payload;
+
+      showScreen('result');
+      saveResult(payload);
+    }
+
+    // ===== 社会人の土台チェック：結果 =====
+    function computeDodaiResult() {
+      const role = ROLES[state.role];
+      const themes = dodaiThemesFor(state.role);
+      const name = $('input-name').value.trim();
+      const themePcts = themes.map((theme, ti) => {
+        const sum = state.answers.slice(ti * 3, ti * 3 + 3).reduce((s, a) => s + a, 0);
+        return Math.round(sum / 15 * 100);
+      });
+      const totalPct = Math.round(state.answers.reduce((s, a) => s + a, 0) / (state.total * 5) * 100);
+
+      $('result-role-label').textContent = role.label + '（社会人の土台チェック）';
+      $('result-name-label').textContent = name ? name + ' さんのチェック結果' : 'チェック結果';
+      $('total-pct').textContent = totalPct;
+
+      // 土台チェックはレーダーを使わない（テーマごとのバーのみ）。PDFボタンも出さない
+      if (state.chart) { state.chart.destroy(); state.chart = null; }
+      $('chart-wrap').classList.add('hidden');
+      $('chart-note').classList.add('hidden');
+      $('btn-download').style.display = 'none';
+      $('download-note').style.display = 'none';
+      $('roadmap-title').textContent = 'できていない項目の改善方法';
+      $('roadmap-intro').textContent = '3以下だった項目について、具体的な方法を示します。点数の低い順に並んでいます。';
+
+      // テーマごとのバー
+      const list = $('axis-list');
+      list.innerHTML = '';
+      themes.forEach((theme, ti) => {
+        const item = document.createElement('div');
+        item.className = 'axis-item';
+        item.innerHTML =
+          '<div class="axis-item-top"><span class="axis-item-name">' + theme.name + '</span><span class="axis-item-pct">' + themePcts[ti] + '%</span></div>' +
+          '<div class="axis-track"><div class="axis-fill" style="width:' + themePcts[ti] + '%"></div></div>';
+        list.appendChild(item);
+      });
+
+      // 現在の状態
+      const band = bandFor(totalPct);
+      const maxI = themePcts.indexOf(Math.max.apply(null, themePcts));
+      const minI = themePcts.indexOf(Math.min.apply(null, themePcts));
+      const stateTextFull = band.text +
+        ' 特に「' + themes[maxI].name + '」（' + themePcts[maxI] + '%）が強みです。一方、「' + themes[minI].name + '」（' + themePcts[minI] + '%）はこれからの伸びしろです。';
+      $('state-title').textContent = band.title;
+      $('state-text').textContent = stateTextFull;
+
+      // 今後へのアドバイス：最も低い2テーマ
+      const order = themePcts.map((p, i) => i).sort((a, b) => themePcts[a] - themePcts[b]);
+      const adv = $('advice-list');
+      adv.innerHTML = '';
+      const adviceItems = [];
+      [order[0], order[1]].forEach((ti) => {
+        const themeLabel = '「' + themes[ti].name + '」（' + themePcts[ti] + '%）を伸ばす';
+        adviceItems.push({ axis: themeLabel, text: themes[ti].advice });
+        const d = document.createElement('div');
+        d.className = 'advice-item';
+        d.innerHTML = '<p class="advice-axis">' + themeLabel + '</p><p class="advice-text">' + themes[ti].advice + '</p>';
+        adv.appendChild(d);
+      });
+
+      // 改善方法：3以下だった項目ごとに具体的な方法を提示（点数の低い順、同点は質問番号順）
+      const methodItems = [];
+      const mList = $('roadmap-list');
+      mList.innerHTML = '';
+      const weak = [];
+      themes.forEach((theme, ti) => {
+        theme.questions.forEach((item, qi) => {
+          const idx = ti * 3 + qi;
+          const score = state.answers[idx];
+          if (score <= 3) weak.push({ idx: idx, qNo: idx + 1, theme: theme.name, question: item.q, method: item.method, score: score });
+        });
+      });
+      weak.sort((a, b) => (a.score - b.score) || (a.qNo - b.qNo));
+      if (weak.length === 0) {
+        const p = document.createElement('p');
+        p.className = 'body-text';
+        p.textContent = '全ての項目が4以上です。社会人としての土台はしっかりできています。この調子を続けましょう。';
+        mList.appendChild(p);
+      }
+      weak.forEach((w) => {
+        methodItems.push({ qNo: w.qNo, theme: w.theme, question: w.question, score: w.score, method: w.method });
+        const d = document.createElement('div');
+        d.className = 'roadmap-item';
+        const head = document.createElement('p');
+        head.className = 'roadmap-axis';
+        head.textContent = 'Q' + w.qNo + '：' + w.question + '（回答：' + w.score + '）';
+        d.appendChild(head);
+        const ul = document.createElement('ul');
+        ul.className = 'roadmap-ul';
+        const li = document.createElement('li');
+        li.textContent = w.method;
+        ul.appendChild(li);
+        d.appendChild(ul);
+        mList.appendChild(d);
+      });
+
+      // 保存ペイロード（保存まわりの状態は画面に一切表示しない）
+      const payload = {
+        module: 'dodai',
+        timestamp: new Date().toISOString(),
+        role: role.label,
+        roleKey: state.role,
+        name: name,
+        totalPct: totalPct,
+        themes: themes.map((t, ti) => ({ name: t.name, pct: themePcts[ti] })),
+        answers: state.answers.slice(),
+        stateTitle: band.title,
+        stateText: stateTextFull,
+        advice: adviceItems,
+        methods: methodItems
       };
       state.result = payload;
       window.__lastResult = payload;
