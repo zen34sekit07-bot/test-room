@@ -101,6 +101,35 @@
     table.ltbl td.off-fixed.tomo { background: #fee2e2; }
     .mk-duty { display: block; font-size: 9px; color: #2563eb; font-weight: bold; }
     .mk-cut { color: #9ca3af; font-size: 11px; }
+    /* 一覧表：表示設定パネル */
+    .lv-controls { display: flex; gap: 8px; margin-bottom: 10px; }
+    .lv-panel .grp { margin-bottom: 14px; }
+    .lv-panel .grp:last-child { margin-bottom: 0; }
+    .lv-panel .grp-t { font-size: 15px; font-weight: bold; margin-bottom: 6px; }
+    .lv-panel input[type="color"] { width: 64px; height: 42px; border: 2px solid #262626; border-radius: 8px; background: #ffffff; padding: 2px; cursor: pointer; }
+    .lv-panel input[type="range"] { flex: 1; min-width: 120px; height: 30px; }
+    /* 一覧表：A4印刷 */
+    .print-title { display: none; }
+    @page { size: A4 landscape; margin: 8mm; }
+    @media print {
+        * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+        body { background: #ffffff; }
+        .wrap { max-width: none; margin: 0; padding: 0; }
+        .backlink, h1, .sub, .sample-note, .tabs, .sheet, .sheet-bg, .wrap > .card,
+        .monthbar, .lv-controls, .lv-panel, .legend,
+        #view-cal, #view-mine, #view-leave, #view-rules, #view-admin { display: none !important; }
+        #view-list { display: block !important; }
+        .print-title { display: block !important; font-size: 16pt; font-weight: bold; text-align: center; margin: 0 0 4mm; }
+        #view-list .card { border: none; border-radius: 0; padding: 0; margin: 0; }
+        .tblwrap { overflow: visible; }
+        table.ltbl { width: 100%; table-layout: fixed; font-size: 9px; }
+        table.ltbl th, table.ltbl td { min-width: 0; height: auto; padding: 2px 0; }
+        table.ltbl th.nm, table.ltbl td.nm { position: static; min-width: 0; width: 62px; font-size: 9px; white-space: normal; }
+        table.ltbl thead th { position: static; }
+        table.ltbl .mk { font-size: 9px; }
+        table.ltbl .mk-duty { font-size: 6px; }
+        table.ltbl .mk-cut { font-size: 8px; }
+    }
 </style>
 </head>
 <body>
@@ -143,6 +172,34 @@
 /* ================= データ ================= */
 const LS_KEY = 'tool11_shift_v2';
 const LS_USER = 'tool11_user';
+const LS_LV = 'tool11_listview_v1';
+/* 一覧表の表示設定（シフトデータとは別に保存） */
+let lvPanelOpen = false;
+function loadLV() {
+  const def = { hidden: [], showNo: true, nameFmt: 'full', hlOn: false, hlColor: '#facc15', hlOpacity: 40 };
+  try { return Object.assign(def, JSON.parse(localStorage.getItem(LS_LV)) || {}); } catch (e) { return def; }
+}
+let LV = loadLV();
+function saveLV() { localStorage.setItem(LS_LV, JSON.stringify(LV)); }
+function surnameOf(name) {
+  const t = String(name).split(/[\s　（(]/).filter(s => s.length);
+  return t.length ? t[0] : String(name);
+}
+function displayName(m) {
+  if (LV.nameFmt === 'surname') return surnameOf(m.name);
+  if (LV.nameFmt === 'initial') return surnameOf(m.name).charAt(0);
+  return m.name;
+}
+function hlRgba() {
+  const hex = /^#[0-9a-fA-F]{6}$/.test(LV.hlColor || '') ? LV.hlColor : '#facc15';
+  const r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
+  return 'rgba(' + r + ',' + g + ',' + b + ',' + (LV.hlOpacity / 100) + ')';
+}
+function applyHlLive() {
+  if (!LV.hlOn || isAdmin()) return;
+  const rgba = hlRgba();
+  document.querySelectorAll('#view-list table.ltbl tr.lv-mine td').forEach(td => { td.style.background = rgba; });
+}
 const WD = ['日','月','火','水','木','金','土'];
 
 function seedDB() {
@@ -404,33 +461,79 @@ function cellMark(m, ds) {
   if (duties.length) mark += '<span class="mk-duty">' + duties.map(x => x[0]).join('・') + '</span>';
   return { html: mark, cls };
 }
+function lvPanelHtml() {
+  const act = DB.members.filter(m => m.active);
+  let h = '<div class="card lv-panel" id="lvPanel">';
+  h += '<div class="grp"><div class="grp-t">表示するメンバー</div>'
+    + '<div style="margin-bottom:8px;"><button class="btn ghost small" id="lvAll">全員表示</button> <button class="btn ghost small" id="lvNone">全員外す</button></div>'
+    + '<div class="chkrow">' + act.map((m, i) => '<label><input type="checkbox" data-lv-member="' + m.id + '"' + (LV.hidden.includes(m.id) ? '' : ' checked') + '> ' + (m.no || i + 1) + '. ' + esc(m.name) + '</label>').join('') + '</div></div>';
+  h += '<div class="grp"><div class="grp-t">名前の表示</div><div class="chkrow">'
+    + '<label><input type="checkbox" id="lvShowNo"' + (LV.showNo ? ' checked' : '') + '> 番号を表示</label>'
+    + [['full', 'フルネーム'], ['surname', '苗字のみ'], ['initial', '頭文字1文字']].map(([v, label]) => '<label><input type="radio" name="lvNameFmt" value="' + v + '"' + (LV.nameFmt === v ? ' checked' : '') + '> ' + label + '</label>').join('')
+    + '</div></div>';
+  h += '<div class="grp"><div class="grp-t">自分の行の色付け</div>'
+    + '<div class="chkrow" style="margin-bottom:8px;"><label><input type="checkbox" id="lvHlOn"' + (LV.hlOn ? ' checked' : '') + '> 自分の行を色付けする</label></div>'
+    + '<div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;"><input type="color" id="lvHlColor" value="' + esc(LV.hlColor) + '"><input type="range" id="lvHlOpacity" min="0" max="100" step="5" value="' + LV.hlOpacity + '"><span id="lvHlOpVal" style="font-weight:bold; font-size:16px;">' + LV.hlOpacity + '%</span></div>'
+    + (isAdmin() ? '<div class="legend">※ 管理者モードでは色付けする行がありません。メンバーで利用すると、その人の行に適用されます。</div>' : '')
+    + '</div>';
+  h += '</div>';
+  return h;
+}
 function renderList() {
   const el = $('view-list');
   const dates = monthDates(viewY, viewM);
+  const actives = DB.members.filter(m => m.active);
+  const visible = actives.filter(m => !LV.hidden.includes(m.id));
+  const myId = isAdmin() ? null : currentUserId;
+  const hl = (LV.hlOn && myId) ? hlRgba() : null;
   let h = '<div class="monthbar"><button class="mnav" id="prevM2">‹ 前月</button><div class="mtitle">' + viewY + '年 ' + viewM + '月 休日一覧表</div><button class="mnav" id="nextM2">翌月 ›</button></div>';
+  h += '<div class="lv-controls"><button class="btn ghost small" id="lvToggle">表示設定' + (lvPanelOpen ? ' ▲' : ' ▼') + '</button><button class="btn small" id="btnPrint">A4で印刷</button></div>';
+  if (lvPanelOpen) h += lvPanelHtml();
+  h += '<div class="print-title">' + viewY + '年 ' + viewM + '月 休日一覧表</div>';
   h += '<div class="card" style="padding:8px;"><div class="tblwrap"><table class="ltbl"><thead>';
   h += '<tr><th class="nm">名前</th>' + dates.map(ds => { const d = parseD(ds); return '<th class="' + (rokuyoOf(ds) === '友引' ? 'tomo' : '') + '"' + (d.getDay() === 0 ? ' style="color:#dc2626;"' : d.getDay() === 6 ? ' style="color:#1d4ed8;"' : '') + '>' + WD[d.getDay()] + '</th>'; }).join('') + '<th>休計</th></tr>';
   h += '<tr><th class="nm"></th>' + dates.map(ds => { const d = parseD(ds); return '<th class="' + (rokuyoOf(ds) === '友引' ? 'tomo' : '') + '">' + d.getDate() + '</th>'; }).join('') + '<th></th></tr></thead><tbody>';
-  DB.members.filter(m => m.active).forEach((m, idx) => {
+  visible.forEach(m => {
     let offCount = 0;
-    h += '<tr class="t-' + m.type + '"><td class="nm">' + (m.no || idx + 1) + '. ' + esc(m.name) + '</td>';
+    const mine = myId && m.id === myId;
+    const cellStyle = (mine && hl) ? ' style="background:' + hl + '"' : '';
+    h += '<tr class="t-' + m.type + (mine ? ' lv-mine' : '') + '"><td class="nm"' + cellStyle + '>' + (LV.showNo ? (m.no || actives.indexOf(m) + 1) + '. ' : '') + esc(displayName(m)) + '</td>';
     dates.forEach(ds => {
       const mk = cellMark(m, ds);
       if (mk.html.includes('>休<') || mk.html.includes('>有<')) offCount++;
       const classes = [rokuyoOf(ds) === '友引' ? 'tomo' : '', mk.cls].filter(Boolean).join(' ');
-      h += '<td class="' + classes + '">' + mk.html + '</td>';
+      h += '<td class="' + classes + '"' + cellStyle + '>' + mk.html + '</td>';
     });
-    h += '<td><b>' + offCount + '</b></td></tr>';
+    h += '<td' + cellStyle + '><b>' + offCount + '</b></td></tr>';
   });
   h += '<tr><td class="nm" style="background:#f4f4f2;">休みの人数</td>' + dates.map(ds => {
     let n = 0;
-    DB.members.forEach(m => { if (!m.active) return; const wd = parseD(ds).getDay(); const off = (m.fixedOff && m.fixedOff.includes(wd) && !myReq(m.id, ds, 'cut')) || myReq(m.id, ds, 'kibou') || myReq(m.id, ds, 'yukyu'); if (off) n++; });
+    visible.forEach(m => { const wd = parseD(ds).getDay(); const off = (m.fixedOff && m.fixedOff.includes(wd) && !myReq(m.id, ds, 'cut')) || myReq(m.id, ds, 'kibou') || myReq(m.id, ds, 'yukyu'); if (off) n++; });
     return '<td style="background:#f4f4f2;"><b>' + n + '</b></td>';
   }).join('') + '<td style="background:#f4f4f2;"></td></tr>';
   h += '</tbody></table></div><div class="legend">休（赤）＝定休 ／ 休（青）＝希望休 ／ 有（紫）＝有給 ／ 有（橙）＝公休超過の自動有給 ／ 黄色い列＝友引 ／ セル下の「早・遅」は当番。横にスクロールできます。</div></div>';
   el.innerHTML = h;
   $('prevM2').addEventListener('click', () => { viewM--; if (viewM < 1) { viewM = 12; viewY--; } renderAll(); });
   $('nextM2').addEventListener('click', () => { viewM++; if (viewM > 12) { viewM = 1; viewY++; } renderAll(); });
+  $('lvToggle').addEventListener('click', () => { lvPanelOpen = !lvPanelOpen; renderList(); });
+  $('btnPrint').addEventListener('click', () => window.print());
+  if (lvPanelOpen) {
+    el.querySelectorAll('[data-lv-member]').forEach(cb => cb.addEventListener('change', () => {
+      const id = cb.dataset.lvMember;
+      if (cb.checked) LV.hidden = LV.hidden.filter(x => x !== id);
+      else if (!LV.hidden.includes(id)) LV.hidden.push(id);
+      saveLV(); renderList();
+    }));
+    $('lvAll').addEventListener('click', () => { LV.hidden = []; saveLV(); renderList(); });
+    $('lvNone').addEventListener('click', () => { LV.hidden = actives.map(m => m.id); saveLV(); renderList(); });
+    $('lvShowNo').addEventListener('change', e => { LV.showNo = e.target.checked; saveLV(); renderList(); });
+    el.querySelectorAll('input[name="lvNameFmt"]').forEach(r => r.addEventListener('change', () => { LV.nameFmt = r.value; saveLV(); renderList(); }));
+    $('lvHlOn').addEventListener('change', e => { LV.hlOn = e.target.checked; saveLV(); renderList(); });
+    $('lvHlColor').addEventListener('input', e => { LV.hlColor = e.target.value; saveLV(); applyHlLive(); });
+    $('lvHlColor').addEventListener('change', () => renderList());
+    $('lvHlOpacity').addEventListener('input', e => { LV.hlOpacity = Number(e.target.value); $('lvHlOpVal').textContent = LV.hlOpacity + '%'; saveLV(); applyHlLive(); });
+    $('lvHlOpacity').addEventListener('change', () => renderList());
+  }
 }
 
 /* ================= 日シート ================= */
