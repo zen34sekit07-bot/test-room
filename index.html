@@ -22,6 +22,21 @@
     .wrap { max-width: 560px; margin: 0 auto; padding: 20px 14px 40px; }
     h1 { font-size: 22px; font-weight: bold; margin: 6px 0 4px; border-left: 6px solid #2563eb; padding-left: 10px; }
     .sub { color: #6f6f6f; font-size: 14px; margin: 0 0 18px 16px; }
+    .tabs {
+        display: flex; gap: 8px; margin: 0 0 16px;
+        position: sticky; top: 0; z-index: 10;
+        background-color: #eeeeec; padding: 8px 0;
+    }
+    .tab-btn {
+        flex: 1; appearance: none; cursor: pointer;
+        font-size: 16px; font-weight: bold; font-family: inherit;
+        padding: 10px 4px; border-radius: 10px;
+        border: 2px solid #d9d9d7; background: #ffffff; color: #262626;
+    }
+    .tab-btn[aria-selected="true"] {
+        background: #2563eb; border-color: #2563eb; color: #ffffff;
+    }
+    .tab-btn:active { transform: scale(0.98); }
     a.card {
         display: flex; align-items: center; gap: 10px; text-decoration: none;
         background: #ffffff; border: 2px solid #d9d9d7; border-radius: 14px;
@@ -35,75 +50,149 @@
         display: inline-block; font-size: 12px; font-weight: bold; color: #1d4ed8;
         background: #dbeafe; border-radius: 6px; padding: 2px 8px; margin-bottom: 6px;
     }
+    .badge-game {
+        color: #7c2d12; background: #ffedd5;
+    }
+    [hidden] { display: none !important; }
 </style>
 </head>
 <body>
     <div class="wrap">
         <h1>テストルーム</h1>
-        <p class="sub">試作ツールの置き場です。本番（ユー花園社内業務支援ツール）とは別環境で、データも別々に保存されます。</p>
+        <p class="sub">試作ツールとゲームの置き場です。本番（ユー花園社内業務支援ツール）とは別環境で、データも別々に保存されます。</p>
 
-        <a class="card" href="tool7.html">
-            <div>
-                <span class="badge">試作</span>
-                <h2>積み込みチェック＆式場カルテ</h2>
-                <p>葬儀社×式場ごとの持参物チェックと、式場のメモ・写真を残すカルテ</p>
-            </div>
-            <span class="arrow">›</span>
-        </a>
+        <div class="tabs" role="tablist" aria-label="分類">
+            <button type="button" class="tab-btn" role="tab" id="tabbtn-work" aria-selected="true" aria-controls="panel-work" data-tab="work">仕事</button>
+            <button type="button" class="tab-btn" role="tab" id="tabbtn-private" aria-selected="false" aria-controls="panel-private" data-tab="private">私用</button>
+            <button type="button" class="tab-btn" role="tab" id="tabbtn-game" aria-selected="false" aria-controls="panel-game" data-tab="game">ゲーム</button>
+        </div>
 
-        <a class="card" href="tool8.html">
-            <div>
-                <span class="badge">試作</span>
-                <h2>札あわせ（名札チェック）</h2>
-                <p>案件ごとに原稿（ファイル／写真／pdf）と札を照合。撮影・リアルタイム判別、結果は○△✕で一覧表示</p>
-            </div>
-            <span class="arrow">›</span>
-        </a>
+        <div id="panel-work" role="tabpanel" aria-labelledby="tabbtn-work">
+            <a class="card" href="tool7.html">
+                <div>
+                    <span class="badge">試作</span>
+                    <h2>積み込みチェック＆式場カルテ</h2>
+                    <p>葬儀社×式場ごとの持参物チェックと、式場のメモ・写真を残すカルテ</p>
+                </div>
+                <span class="arrow">›</span>
+            </a>
 
-        <a class="card" href="stepup.html">
-            <div>
-                <span class="badge">試作</span>
-                <h2>ステップアップ診断</h2>
-                <p>役職を選んで15の質問に1〜5で自己評価。レーダーチャートと達成度で今の状態を確認</p>
-            </div>
-            <span class="arrow">›</span>
-        </a>
+            <a class="card" href="tool8.html">
+                <div>
+                    <span class="badge">試作</span>
+                    <h2>札あわせ（名札チェック）</h2>
+                    <p>案件ごとに原稿（ファイル／写真／pdf）と札を照合。撮影・リアルタイム判別、結果は○△✕で一覧表示</p>
+                </div>
+                <span class="arrow">›</span>
+            </a>
 
-        <a class="card" href="tool9.html">
-            <div>
-                <span class="badge">試作</span>
-                <h2>資材在庫管理</h2>
-                <p>資材の在庫一覧（過多・普通・品薄・欠品）、発注と納品の管理、資材の登録。コメントと履歴つき</p>
-            </div>
-            <span class="arrow">›</span>
-        </a>
+            <a class="card" href="stepup.html">
+                <div>
+                    <span class="badge">試作</span>
+                    <h2>ステップアップ診断</h2>
+                    <p>役職を選んで15の質問に1〜5で自己評価。レーダーチャートと達成度で今の状態を確認</p>
+                </div>
+                <span class="arrow">›</span>
+            </a>
 
-        <a class="card" href="tool10.html">
-            <div>
-                <span class="badge">試作</span>
-                <h2>商品コード照合チェック</h2>
-                <p>注文書（原文）のコードと指示書のコードを照合し、似た商品との違いを確認してから作成に入る</p>
-            </div>
-            <span class="arrow">›</span>
-        </a>
+            <a class="card" href="tool9.html">
+                <div>
+                    <span class="badge">試作</span>
+                    <h2>資材在庫管理</h2>
+                    <p>資材の在庫一覧（過多・普通・品薄・欠品）、発注と納品の管理、資材の登録。コメントと履歴つき</p>
+                </div>
+                <span class="arrow">›</span>
+            </a>
 
-        <a class="card" href="tool11.html">
-            <div>
-                <span class="badge">試作</span>
-                <h2>シフト希望・公休管理</h2>
-                <p>公休9日ルール、六曜による混雑表示（○△☓）、希望の競合と抽選、有給の月別・年間記録、管理者設定</p>
-            </div>
-            <span class="arrow">›</span>
-        </a>
+            <a class="card" href="tool10.html">
+                <div>
+                    <span class="badge">試作</span>
+                    <h2>商品コード照合チェック</h2>
+                    <p>注文書（原文）のコードと指示書のコードを照合し、似た商品との違いを確認してから作成に入る</p>
+                </div>
+                <span class="arrow">›</span>
+            </a>
 
-        <a class="card" href="mono.html">
-            <div>
-                <span class="badge">試作</span>
-                <h2>物の住所録</h2>
-                <p>「あれどこだっけ」を家族で共有するメモ。招待コードで家族参加、登録内容は端末内で暗号化</p>
-            </div>
-            <span class="arrow">›</span>
-        </a>
+            <a class="card" href="tool11.html">
+                <div>
+                    <span class="badge">試作</span>
+                    <h2>シフト希望・公休管理</h2>
+                    <p>公休9日ルール、六曜による混雑表示（○△☓）、希望の競合と抽選、有給の月別・年間記録、管理者設定</p>
+                </div>
+                <span class="arrow">›</span>
+            </a>
+        </div>
+
+        <div id="panel-private" role="tabpanel" aria-labelledby="tabbtn-private" hidden>
+            <a class="card" href="mono.html">
+                <div>
+                    <span class="badge">私用</span>
+                    <h2>物の住所録</h2>
+                    <p>「あれどこだっけ」を家族で共有するメモ。招待コードで家族参加、登録内容は端末内で暗号化</p>
+                </div>
+                <span class="arrow">›</span>
+            </a>
+        </div>
+
+        <div id="panel-game" role="tabpanel" aria-labelledby="tabbtn-game" hidden>
+            <a class="card" href="scrap-factory.html">
+                <div>
+                    <span class="badge badge-game">ゲーム</span>
+                    <h2>鉄くず工場</h2>
+                    <p>借金1億円の返済を目指す放置・クリッカーゲーム。磁石で鉄くずを集めて売り、工場を増築していく</p>
+                </div>
+                <span class="arrow">›</span>
+            </a>
+
+            <a class="card" href="pet-rocket.html">
+                <div>
+                    <span class="badge badge-game">ゲーム</span>
+                    <h2>ペットボトルロケット</h2>
+                    <p>水と空気圧を調整してロケットを飛ばすゲーム。部品を買い替えて高度を伸ばし、目指すは太陽</p>
+                </div>
+                <span class="arrow">›</span>
+            </a>
+
+            <a class="card" href="rebirth-overlord.html">
+                <div>
+                    <span class="badge badge-game">ゲーム</span>
+                    <h2>Project: Rebirth Overlord</h2>
+                    <p>チャット式のテキストRPG。序章＋8章＋終章＋裏章、転生・ペット合体・無限ダンジョン</p>
+                </div>
+                <span class="arrow">›</span>
+            </a>
+
+            <a class="card" href="space-voyager.html">
+                <div>
+                    <span class="badge badge-game">ゲーム</span>
+                    <h2>SPACE VOYAGER — 太陽系探検</h2>
+                    <p>実際の太陽系を巡る3D探検。スキャンで図鑑を集めて船を強化し、最終目標は太陽突入</p>
+                </div>
+                <span class="arrow">›</span>
+            </a>
+        </div>
     </div>
+
+<script>
+    (function () {
+        var TABS = ['work', 'private', 'game'];
+        function show(name) {
+            TABS.forEach(function (t) {
+                var btn = document.getElementById('tabbtn-' + t);
+                var panel = document.getElementById('panel-' + t);
+                var on = (t === name);
+                btn.setAttribute('aria-selected', on ? 'true' : 'false');
+                panel.hidden = !on;
+            });
+            try { localStorage.setItem('testroom_tab', name); } catch (e) {}
+        }
+        TABS.forEach(function (t) {
+            document.getElementById('tabbtn-' + t).addEventListener('click', function () { show(t); });
+        });
+        var saved = null;
+        try { saved = localStorage.getItem('testroom_tab'); } catch (e) {}
+        if (TABS.indexOf(saved) >= 0) show(saved);
+    })();
+</script>
 </body>
 </html>

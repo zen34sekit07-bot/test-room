@@ -1,0 +1,1790 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>鉄くず工場 〜先代の借金〜（プロトタイプ v2）</title>
+<style>
+  html, body { height: 100%; }
+  body { margin: 0; background: #17130e; color: #f5efe4; font-family: "Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif; -webkit-tap-highlight-color: transparent; }
+  #app { display: flex; flex-direction: column; height: 100dvh; max-width: 480px; margin: 0 auto; }
+  header { flex: none; padding: 4px 10px 3px; background: #20180f; border-bottom: 1px solid #4a3a22; position: relative; }
+  #records-btn { position: absolute; right: 8px; top: 8px; background: #3a2c18; border: 1px solid #8a6f3c; color: #ffd34d; font-size: 11.5px; font-weight: 800; padding: 6px 10px; border-radius: 999px; cursor: pointer; }
+  .debt-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .debt-label { font-size: 10px; color: #ff9a8a; font-weight: 700; margin-right: 4px; }
+  #st-debt { font-size: 20px; font-weight: 900; color: #ff6b5e; letter-spacing: .02em; white-space: nowrap; }
+  .flow-row .op { color: #ffd34d; font-weight: 900; padding: 0 1px; }
+  .setrow { display: flex; align-items: center; gap: 10px; padding: 5px 0; }
+  .setlabel { width: 52px; font-weight: 700; }
+  .setbtn { background: #57462a; color: #ffe9b0; border: 1px solid #8a6f3c; border-radius: 8px; padding: 4px 12px; font-weight: 800; cursor: pointer; }
+  .setbtn.off { background: #2c2c30; color: #8f8f8f; }
+  .setrow input[type=range] { flex: 1; accent-color: #ffb02e; }
+  #st-debt.cleared { color: #ffd34d; }
+  .chips { display: flex; gap: 6px; }
+  .chip { background: #241c12; border: 1px solid #4a3a22; border-radius: 999px; padding: 1px 7px; font-size: 11.5px; font-weight: 800; white-space: nowrap; }
+  .chip.dia { color: #7ee7ff; } .chip.tk { color: #ffb27a; }
+  .flow-row { display: flex; gap: 7px; font-size: 11px; color: #c9b48a; margin-top: 1px; flex-wrap: nowrap; white-space: nowrap; overflow: hidden; }
+  .flow-row b { color: #f5efe4; }
+  #st-net.plus { color: #7be495; font-weight: 900; } #st-net.minus { color: #ff8a7a; font-weight: 900; }
+  #fever-banner { display: none; flex: none; background: linear-gradient(90deg,#b8860b,#ffd34d,#b8860b); color: #241a00; font-weight: 900; text-align: center; padding: 4px; font-size: 14px; }
+  #stage { flex: none; position: relative; }
+  canvas { display: block; width: 100%; touch-action: none; }
+  #float-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .float-txt { position: absolute; font-weight: 900; color: #ffd34d; text-shadow: 0 1px 4px #000, 0 0 2px #000; animation: floatUp 2.4s ease-out forwards; font-size: 14.5px; white-space: nowrap; }
+  @keyframes floatUp { 0% { transform: translateY(0) scale(.92); opacity: 0; } 8% { transform: translateY(-3px) scale(1); opacity: 1; } 70% { transform: translateY(-22px); opacity: 1; } 100% { transform: translateY(-32px); opacity: 0; } }
+  .vbar { display: none; }
+  .vfill { width: 100%; height: 0%; background: linear-gradient(to top,#ff8c1a,#ffd34d); }
+  .vfill.hot { background: linear-gradient(to top,#ff3d00,#ffea00); }
+  #ov-in { left: 28.6%; top: 41.7%; } #ov-fire { left: 77.7%; top: 38.9%; }
+  #ov-buy { left: 79.6%; top: 65.5%; } #ov-mag { left: 57.8%; top: 65.5%; }
+  #panel { flex: 1; overflow-y: auto; padding: 5px 10px 16px; }
+  .ptitle { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .towned { font-size: 13.5px; font-weight: 800; color: #ffd34d; white-space: nowrap; }
+  #panel h2 { font-size: 14px; margin: 1px 2px 6px; color: #ffd34d; }
+  .warn { font-size: 12px; color: #ff9a8a; background: #2b1710; border: 1px solid #6e3524; border-radius: 10px; padding: 7px 9px; margin-bottom: 10px; line-height: 1.5; }
+  .upg { display: flex; align-items: center; gap: 7px; background: #241c12; border: 1px solid #4a3a22; border-radius: 9px; padding: 5px 7px; margin-bottom: 5px; }
+  .upg .info { flex: 1; min-width: 0; }
+  .upg .nm { font-size: 13px; font-weight: 800; }
+  .upg .ds { font-size: 10.5px; color: #c9b48a; line-height: 1.3; }
+  .upg .lv { font-size: 10.5px; color: #7ee7ff; font-weight: 700; }
+  .buybtn { border: none; border-radius: 8px; padding: 7px 8px; font-weight: 900; font-size: 11.5px; background: #2e7d32; color: #eaffea; white-space: nowrap; cursor: pointer; line-height: 1.25; }
+  .buybtn small { display: block; font-size: 9.5px; font-weight: 700; opacity: .85; }
+  .buybtn:disabled { background: #3a3a3a; color: #999; }
+  .buybtn.tk { background: #8a4d16; color: #ffe1bd; }
+  .buybtn.dia { background: #0277bd; color: #e3f6ff; }
+  #tabbar { flex: none; display: flex; border-top: 1px solid #4a3a22; background: #20180f; padding-bottom: max(14px, env(safe-area-inset-bottom)); }
+  .tabbtn { flex: 1; padding: 12px 0 6px; background: none; border: none; color: #c9b48a; font-size: 13.5px; font-weight: 800; cursor: pointer; }
+  .tabbtn.on { color: #ffd34d; box-shadow: inset 0 3px 0 #ffd34d; }
+  .story { font-size: 13px; line-height: 1.75; color: #e8dcc0; background: #241c12; border: 1px solid #4a3a22; border-radius: 12px; padding: 12px; }
+  .stats { font-size: 13px; line-height: 1.9; color: #e8dcc0; }
+  .stats b { color: #ffd34d; }
+  .rowbtns { display: flex; gap: 8px; margin-top: 12px; }
+  .subbtn { flex: 1; padding: 11px 0; border-radius: 10px; border: 1px solid #4a3a22; background: #241c12; color: #f5efe4; font-weight: 700; font-size: 13px; cursor: pointer; }
+  #prestige-btn { width: 100%; padding: 15px 0; border: none; border-radius: 12px; background: linear-gradient(90deg,#8a4d16,#c47b24); color: #fff; font-size: 16px; font-weight: 900; cursor: pointer; margin: 6px 0 12px; }
+  #prestige-btn:disabled { background: #3a3a3a; color: #999; }
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.74); display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+  .modal { background: #2b2113; border: 2px solid #ffd34d; border-radius: 16px; padding: 18px; max-width: 420px; width: 100%; text-align: center; max-height: 88dvh; overflow-y: auto; }
+  .modal h3 { font-size: 18px; margin: 0 0 8px; }
+  .modal p { font-size: 13.5px; color: #e8dcc0; line-height: 1.6; }
+  .modal .mbtn { display: block; width: 100%; margin-top: 10px; padding: 13px 6px; border: none; border-radius: 10px; font-size: 14.5px; font-weight: 900; background: #8c672a; color: #fff; cursor: pointer; }
+  .modal .mbtn.alt { background: #2e7d32; } .modal .mbtn.dia { background: #0277bd; }
+  #ad-pop { position: fixed; top: calc(8px + env(safe-area-inset-top)); right: 8px; z-index: 60; display: none; animation: adPop .25s ease-out; }
+  #ad-mini { width: 46px; height: 46px; background: #2b2113; border: 1.5px solid #ffd34d; border-radius: 12px; display: flex; align-items: center; justify-content: center; position: relative; cursor: pointer; box-shadow: 0 6px 18px rgba(0,0,0,.55); }
+  #ad-mini-icon { font-size: 23px; }
+  #ad-mini-sec { position: absolute; right: -5px; bottom: -5px; background: #ffd34d; color: #241a0d; font-size: 10.5px; font-weight: 900; border-radius: 8px; padding: 1px 5px; }
+  #ad-detail { width: 138px; box-sizing: border-box; background: #2b2113; border: 1.5px solid #ffd34d; border-radius: 10px; padding: 6px 7px; box-shadow: 0 6px 18px rgba(0,0,0,.55); }
+  @keyframes adPop { from { transform: translateY(-8px) scale(.92); opacity: 0; } to { transform: none; opacity: 1; } }
+  #ad-pop .ad-t { font-size: 9.5px; color: #c9b48a; font-weight: 700; }
+  #ad-pop .ad-r { font-size: 12px; font-weight: 900; color: #ffe27a; margin: 1px 0 5px; line-height: 1.3; }
+  #ad-pop-btn { width: 100%; padding: 7px 0; border: none; border-radius: 7px; background: #2e7d32; color: #fff; font-size: 11.5px; font-weight: 900; cursor: pointer; }
+  #ad-pop-btn:disabled { background: #555; }
+  #ad-pop .ad-bar { height: 6px; background: #120d07; border-radius: 3px; overflow: hidden; margin-top: 7px; }
+  #ad-pop .ad-bar div { height: 100%; width: 100%; background: #ffd34d; }
+  #ad-pop .ad-left { font-size: 10px; color: #9a8a68; margin-top: 3px; text-align: right; }
+  .note { font-size: 11.5px; color: #9a8a68; line-height: 1.6; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <button id="records-btn">📖 記録・設定</button>
+    <div class="debt-row">
+      <div><span class="debt-label">残り返済額</span><span id="st-debt">¥100,000,000</span></div>
+    </div>
+    <div class="flow-row">
+      <span><span id="st-gen">二代目社長</span></span>
+      <span>現金 <b id="st-money">¥100</b></span>
+      <span>💎 <b id="st-dia">0</b></span>
+    </div>
+    <div class="flow-row">
+      <span>収入 <b id="st-rate">¥0</b></span><span class="op">-</span>
+      <span>利息 <b id="st-interest">¥0</b></span><span class="op">=</span>
+      <span>収支 <span id="st-net">±¥0</span></span>
+    </div>
+  </header>
+  <div id="fever-banner">🔥 フィーバー中！全施設フル稼働 あと <span id="fever-time">0</span> 秒 🔥</div>
+
+  <div id="stage">
+    <canvas id="cv" width="412" height="360"></canvas>
+    <div id="float-layer"></div>
+    <div class="vbar" id="ov-in"><div class="vfill" id="of-in"></div></div>
+    <div class="vbar" id="ov-mag"><div class="vfill" id="of-mag"></div></div>
+    <div class="vbar" id="ov-fire"><div class="vfill" id="of-fire"></div></div>
+    <div class="vbar" id="ov-buy"><div class="vfill" id="of-buy"></div></div>
+  </div>
+
+  <div id="panel">
+    <div id="tab-upg">
+      <h2>🔧 設備アップグレード</h2>
+      <div id="upgrades"></div>
+    </div>
+    <div id="tab-prestige" style="display:none">
+      <div class="ptitle"><h2>👨‍👦 世代交代（転生）と相続ポイント</h2><div class="towned">所持 📜 <span id="tekkon-owned">0</span> 個</div></div>
+      <button id="prestige-btn">世代交代する</button>
+      <h2>📜 相続ポイントショップ（永久アップグレード）</h2>
+      <div id="perm-shop"></div>
+    </div>
+    <div id="tab-shop" style="display:none">
+      <h2>💎 ダイヤショップ</h2>
+      <div id="dia-shop"></div>
+    </div>
+    <div id="tab-record" style="display:none">
+      <h2 style="margin-top:8px">📊 記録</h2>
+      <div class="stats" id="record-stats"></div>
+      <h2 style="margin-top:8px">🏆 実績（達成で💎）</h2>
+      <div class="stats" id="ach-list"></div>
+      <h2 style="margin-top:8px">⚙️ 設定</h2>
+      <div class="stats">
+        <div class="setrow"><span class="setlabel">効果音</span><button class="setbtn" id="set-sfx-on">ON</button><input type="range" id="set-sfx-vol" min="0" max="100" value="90"></div>
+        <div class="setrow"><span class="setlabel">環境音</span><button class="setbtn" id="set-amb-on">ON</button><input type="range" id="set-amb-vol" min="0" max="100" value="80"></div>
+      </div>
+      <div class="rowbtns">
+        <button class="subbtn" id="btn-fever-dia">💎10でフィーバー</button>
+        <button class="subbtn" id="btn-reset">データ消去</button>
+      </div>
+    </div>
+  </div>
+
+  <nav id="tabbar">
+    <button class="tabbtn on" data-tab="upg">🔧 設備</button>
+    <button class="tabbtn" data-tab="prestige">👨‍👦 世代交代</button>
+    <button class="tabbtn" data-tab="shop">💎 ショップ</button>
+  </nav>
+</div>
+
+<div id="ad-pop">
+  <div id="ad-mini"><span id="ad-mini-icon">🎁</span><span id="ad-mini-sec">12</span></div>
+  <div id="ad-detail" style="display:none">
+    <div class="ad-r" id="ad-pop-reward">🔥 フィーバー3分</div>
+    <button id="ad-pop-btn">▶ 広告を見てもらう</button>
+    <div class="ad-bar"><div id="ad-pop-bar"></div></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="offline-modal">
+  <div class="modal">
+    <h3>🏭 おかえりなさい</h3>
+    <p id="offline-text"></p>
+    <button class="mbtn alt" id="offline-ok">確認</button>
+  </div>
+</div>
+
+<div class="modal-bg" id="clear-modal">
+  <div class="modal">
+    <h3>🎉 完済！！ 🎉</h3>
+    <p id="clear-text"></p>
+    <button class="mbtn alt" id="clear-ok">自由モードで続ける</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ================= 定数・状態 ================= */
+const DEBT0 = 100000000;          // 先代の借金 ¥1億
+const BASE_R = 1.6e-6;            // 基本利息（毎秒・残高比）→ 1億で ¥160/秒
+const TIERS = [
+  { e:'🥫', name:'空き缶', w:1 }, { e:'🍳', name:'フライパン', w:3 }, { e:'🚲', name:'自転車', w:8 },
+  { e:'🛵', name:'バイク', w:15 }, { e:'🚗', name:'自動車', w:40 }, { e:'🚚', name:'大型トラック', w:90 },
+  { e:'🚃', name:'電車', w:160 }, { e:'🚜', name:'ショベルカー', w:280 }, { e:'🚢', name:'船', w:450 },
+  { e:'✈️', name:'飛行機', w:680 }, { e:'🏗️', name:'ビル鉄骨', w:1000 }
+];
+const UPGS = [
+  { id:'magnet', nm:'🧲 磁力強化', ds:'1レベルごとに吸着量+1kg・範囲+2（緩やか）', base:100, grow:1.75, max:40 },
+  { id:'arm', nm:'🦾 アーム強化', ds:'アーム速度 +3%/レベル', base:90, grow:1.75, max:30 },
+  { id:'furnace', nm:'🔥 炉の改良', ds:'溶解速度 +12%/レベル（溜まると更に加速）', base:110, grow:1.85, max:40 },
+  { id:'mold', nm:'✨ 型枠改良', ds:'インゴットが大きく（+15%）・高く（+6%）なる/レベル', base:120, grow:1.85, max:40 },
+  { id:'ship', nm:'🚛 積載量アップ', ds:'輸送車が一度に運べる量 +1個/レベル', base:100, grow:1.75, max:20 },
+  { id:'truck', nm:'🚚 トラック強化', ds:'搬入間隔が短くなり、全トラックが速くなる', base:150, grow:1.8, max:15 },
+  { id:'contract', nm:'📦 搬入契約ランク', ds:'届く鉄くずの量と格が上がる（全11種）', base:200, grow:2.2, max:10 },
+  { id:'tap', nm:'👆 連打効率', ds:'1タップのゲージ上昇 +6%/レベル', base:130, grow:1.85, max:15 },
+  { id:'sustain', nm:'⏳ ゲージ持続', ds:'ゲージ下降が10%ずつゆるやかに', base:130, grow:1.85, max:15 },
+  { id:'limit', nm:'🚀 限界突破', ds:'ゲージMAX倍率 2倍→2.5倍→3倍→3.5倍', base:2000, grow:5.0, max:3 },
+  { id:'dia', nm:'💎 ダイヤ発見率', ds:'インゴット完成時のダイヤ確率 +0.3%/レベル', base:300, grow:2.0, max:10 }
+];
+const PERMS = [
+  { id:'magnet', nm:'🔗 永遠の磁石', ds:'吸着量 +2kg/レベル（永久）', base:3, grow:1.9, max:20 },
+  { id:'arm', nm:'💨 疾風の伝承', ds:'アーム速度 +6%/レベル（永久）', base:3, grow:1.9, max:15 },
+  { id:'furnace', nm:'🌋 不滅の炉心', ds:'溶解速度 ×1.12/レベル（永久）', base:6, grow:1.9, max:20 },
+  { id:'mold', nm:'👑 黄金の型枠', ds:'インゴット価格 ×1.15/レベル（永久）', base:6, grow:1.9, max:20 },
+  { id:'blood', nm:'🩸 効率の血筋', ds:'全収入 ×1.08/レベル（永久）', base:12, grow:2.0, max:25 },
+  { id:'neg', nm:'🤝 利息交渉術', ds:'利息 −4%/レベル（永久・最大−40%）', base:8, grow:1.9, max:10 },
+  { id:'tap', nm:'👆 連打の血筋', ds:'タップ効果 +8%/レベル（永久）', base:3, grow:1.9, max:10 },
+  { id:'heart', nm:'❤️ 強靭な心臓', ds:'ゲージ下降 −4%/レベル（永久）', base:3, grow:1.9, max:10 },
+  { id:'dia', nm:'👃 ダイヤの嗅覚', ds:'ダイヤ発見率 +0.25%/レベル（永久）', base:5, grow:1.9, max:8 },
+  { id:'blue', nm:'📐 初代の設計図', ds:'設備コスト −3%/レベル（永久）', base:5, grow:1.9, max:10 },
+  { id:'armPlus', nm:'🦾 アーム増設', ds:'マグネットアーム +1本（最大3本）', base:250, grow:2.8, max:2 },
+  { id:'truckPlus', nm:'🚛 トラック増便', ds:'搬入・搬出トラック +1台（最大2台）', base:400, grow:2, max:1 }
+];
+const DIA_SHOP = [
+  { id:'fever', nm:'🔥 フィーバー2分', ds:'全施設フル稼働を即発動', cost:10, kind:'use' },
+  { id:'boostall', nm:'🏭 全施設ブースト30分', ds:'全施設のゲージが30分MAX固定', cost:8, kind:'use' },
+  { id:'repay', nm:'💰 特別返済', ds:'収入レート30分ぶんを即返済（最低¥1,000）', cost:5, kind:'use' },
+  { id:'clock', nm:'⏪ 利息時計まき戻し', ds:'利息の加速を1時間ぶん巻き戻す', cost:6, kind:'use' },
+  { id:'goldframe', nm:'👑 金の型枠（永久）', ds:'インゴット価格 +10%/回（最大5回）', cost:15, kind:'perm', max:5 },
+  { id:'luck', nm:'🍀 幸運の炉心（永久）', ds:'ダイヤ発見率 +0.5%/回（最大4回）', cost:20, kind:'perm', max:4 }
+];
+const ACHS = [
+  { id:'ingot1', nm:'初インゴット', ds:'インゴットを初めて作る', dia:1, test:() => S.totalIngots >= 1 },
+  { id:'ingot100', nm:'量産体制', ds:'インゴット累計100個', dia:2, test:() => S.totalIngots >= 100 },
+  { id:'ingot1000', nm:'鉄の工場長', ds:'インゴット累計1,000個', dia:3, test:() => S.totalIngots >= 1000 },
+  { id:'gold1', nm:'黄金伝説', ds:'金の鉄くずを溶かす', dia:2, test:() => S.goldMelted >= 1 },
+  { id:'dia1', nm:'ダイヤ発見', ds:'炉でダイヤを見つける', dia:1, test:() => S.diaTotal >= 1 },
+  { id:'gen3', nm:'三代目', ds:'三代目に世代交代する', dia:2, test:() => S.gen >= 3 },
+  { id:'gen5', nm:'五代目', ds:'五代目に世代交代する', dia:3, test:() => S.gen >= 5 },
+  { id:'tekkon10', nm:'相続ポイントの継承者', ds:'相続ポイントを累計10個獲得', dia:2, test:() => S.tekkonTotal >= 10 },
+  { id:'repay1m', nm:'返済の鬼', ds:'総返済額 ¥100万に到達', dia:2, test:() => S.totalRepaid >= 1000000 },
+  { id:'half', nm:'折り返し地点', ds:'借金を半分以下にする', dia:5, test:() => S.debt <= DEBT0 / 2 }
+];
+const GEN_NAMES = ['二代目','三代目','四代目','五代目','六代目','七代目','八代目','九代目','十代目'];
+function freshState() {
+  return { debt: DEBT0, money: 100, dia: 0, ingots: 0, molten: 0, charge: 0, gen: 2,
+    totalRepaid: 0, runEarnings: 0, totalIngots: 0, tekkon: 0, tekkonTotal: 0,
+    diaTotal: 0, goldMelted: 0, miles: {}, ach: {}, diaUp: { goldframe: 0, luck: 0 },
+    set: { sfx: 1, sfxVol: 0.9, amb: 1, ambVol: 0.8 },
+    gauges: { in: 0, mag: 0, fire: 0, buy: 0 }, boost: { in: 0, mag: 0, fire: 0, buy: 0 },
+    feverUntil: 0, up: {}, perm: {}, rate: 0, runSecs: 0, playSecs: 0,
+    cleared: false, muted: false, lastSeen: Date.now(), adNext: Date.now() + 45000 };
+}
+function ensureLv(s) {
+  UPGS.forEach(u => { if (typeof s.up[u.id] !== 'number') s.up[u.id] = 0; });
+  PERMS.forEach(p => { if (typeof s.perm[p.id] !== 'number') s.perm[p.id] = 0; });
+  if (typeof s.diaTotal !== 'number') s.diaTotal = 0;
+  if (typeof s.goldMelted !== 'number') s.goldMelted = 0;
+  if (!s.miles) s.miles = {};
+  if (!s.ach) s.ach = {};
+  if (!s.diaUp) s.diaUp = { goldframe: 0, luck: 0 };
+  if (!s.set) s.set = { sfx: 1, sfxVol: 0.9, amb: 1, ambVol: 0.8 };
+  return s;
+}
+let S;
+function load() {
+  try { const r = localStorage.getItem('scrap_factory_v2'); if (r) { const p = JSON.parse(r); if (p && p.up) return ensureLv(Object.assign(freshState(), p)); } } catch (e) {}
+  return ensureLv(freshState());
+}
+S = load();
+function save() { try { S.lastSeen = Date.now(); localStorage.setItem('scrap_factory_v2', JSON.stringify(S)); } catch (e) {} }
+
+/* ================= 派生値 ================= */
+const $ = id => document.getElementById(id);
+function maxMult() { return 2 + 0.5 * S.up.limit; }
+function feverOn() { return Date.now() < S.feverUntil; }
+function boostOn(k) { return Date.now() < (S.boost[k] || 0) || feverOn(); }
+function effGauge(k) { return boostOn(k) ? 100 : S.gauges[k]; }
+function gMult(k) { return Math.pow(1 + (effGauge(k) / 100) * (maxMult() - 1), 0.7); }
+function fullOp() { return ['in','mag','fire','buy'].every(k => effGauge(k) >= 80); }
+function fullOpMult() { return fullOp() ? 1.25 : 1; }
+function magnetRadius() { return (38 + 2 * S.up.magnet) * (0.55 + 0.45 * gMult('mag')); }
+function factoryStage() { return Math.min(5, Math.floor((S.lifeUp || 0) / 30)); }
+function pieceScale(p) { const st = factoryStage(); return (1 + 0.10 * st) * (1 + Math.max(0, p.tier - 4) * 0.015 * st); }
+function ingotScale() { return (1 + 0.09 * factoryStage()) * Math.min(1.7, Math.pow(ingotKg() / 8, 0.3)); }
+function checkStageUp() {
+  const st = factoryStage();
+  if (S.stageSeen === undefined) { S.stageSeen = st; return; }
+  if (st > S.stageSeen) {
+    S.stageSeen = st; save();
+    floatText(camX + 206, 60, '🏭 工場増築！ 第' + st + '期工事 完了！', '#ffd34d');
+    sfx.fever();
+    for (let i = 0; i < 5; i++) burst(camX + 60 + i * 80, 110 + (i % 2) * 70, 14, ['#ffd34d', '#ff8c1a', '#7be495', '#7ee7ff'][i % 4]);
+  }
+}
+function magnetCapacity() { return (6 + S.up.magnet + 2 * S.perm.magnet) * Math.pow(1.04, S.up.magnet) * gMult('mag'); }
+function armSpeed() { return 100 * Math.pow(1.03, S.up.arm) * Math.pow(1.06, S.perm.arm); }
+function meltRate() {
+  // 基本速度アップ＋伸び率アップ。さらに charge が溜まっているほど炉が加速する（最大2倍）ので、滞留が自己解消する
+  const backlog = 1 + Math.min(1, S.charge / 250) + Math.min(2, S.charge / 2000);
+  return 1.4 * Math.pow(1.12, S.up.furnace) * Math.pow(1.12, S.perm.furnace) * gMult('fire') * fullOpMult() * backlog;
+}
+function ingotKg() { return 8 * (1 + 0.15 * S.up.mold); }
+function ingotPrice() { return Math.round(300 * (ingotKg() / 8) * Math.pow(1.06, S.up.mold) * Math.pow(1.15, S.perm.mold) * Math.pow(1.08, S.perm.blood) * (1 + 0.1 * (S.diaUp ? S.diaUp.goldframe : 0)) * gMult('buy') * fullOpMult()); }
+function diaChance() { return Math.min(0.5, (0.004 + 0.003 * S.up.dia + 0.0025 * S.perm.dia + 0.005 * (S.diaUp ? S.diaUp.luck : 0)) * (ingotKg() / 8)); }
+function interestAccel() { return Math.pow(1 + Math.max(0, S.runSecs - 120) / 1500, 1.3); }   // プレイ時間で利息が加速（最初の2分は加速なし）
+function interestGrace() { return Math.min(1, 0.35 + 0.65 * (S.runSecs / 600)); }   // 世代交代直後の猶予：利息は35%から10分かけて通常に
+function interestPerSec() { return S.debt * BASE_R * interestAccel() * interestGrace() * Math.pow(0.96, S.perm.neg); }
+function upgCost(u) { return Math.floor(u.base * Math.pow(u.grow, S.up[u.id]) * Math.pow(0.97, S.perm.blue)); }
+function permCost(p) { return Math.ceil(p.base * Math.pow(p.grow, S.perm[p.id])); }
+function pendingTekkon() { return Math.floor(S.runEarnings / 10000); }
+function genName() { return GEN_NAMES[Math.min(GEN_NAMES.length - 1, S.gen - 2)] || (S.gen + '代目'); }
+/* ================= 環境音 ================= */
+const amb = { on: false, bus: null, hum: null, crowd: null, eng: null };
+function ambVol() { const st = S && S.set; return !st ? 0.8 : (st.amb ? st.ambVol : 0); }
+function noiseBuffer(c, secs) { const len = Math.floor(c.sampleRate * secs), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0); let last = 0; for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; last = (last + 0.03 * w) / 1.03; d[i] = last * 3.2; } return buf; }
+function startAmbient() {
+  if (amb.on) return; const c = AC; if (!c) return; amb.on = true;
+  amb.bus = c.createGain(); amb.bus.gain.value = 1; amb.bus.connect(outDest(c));
+  const humOsc = c.createOscillator(); humOsc.type = 'sawtooth'; humOsc.frequency.value = 55;
+  const humOsc2 = c.createOscillator(); humOsc2.type = 'sine'; humOsc2.frequency.value = 110;
+  const humF = c.createBiquadFilter(); humF.type = 'lowpass'; humF.frequency.value = 220;
+  amb.hum = c.createGain(); amb.hum.gain.value = 0;
+  amb.humPan = c.createStereoPanner ? c.createStereoPanner() : null;
+  humOsc.connect(humF); humOsc2.connect(humF); humF.connect(amb.hum);
+  if (amb.humPan) { amb.hum.connect(amb.humPan); amb.humPan.connect(amb.bus); } else amb.hum.connect(amb.bus);
+  humOsc.start(); humOsc2.start();
+  const nb = noiseBuffer(c, 2);
+  const crowdSrc = c.createBufferSource(); crowdSrc.buffer = nb; crowdSrc.loop = true;
+  const crowdF = c.createBiquadFilter(); crowdF.type = 'bandpass'; crowdF.frequency.value = 520; crowdF.Q.value = 0.45;
+  amb.crowd = c.createGain(); amb.crowd.gain.value = 0;
+  amb.crowdPan = c.createStereoPanner ? c.createStereoPanner() : null;
+  crowdSrc.connect(crowdF); crowdF.connect(amb.crowd);
+  if (amb.crowdPan) { amb.crowd.connect(amb.crowdPan); amb.crowdPan.connect(amb.bus); } else amb.crowd.connect(amb.bus);
+  crowdSrc.start();
+  const engSrc = c.createBufferSource(); engSrc.buffer = nb; engSrc.loop = true; engSrc.playbackRate.value = 0.4;
+  const engF = c.createBiquadFilter(); engF.type = 'lowpass'; engF.frequency.value = 140;
+  amb.eng = c.createGain(); amb.eng.gain.value = 0;
+  amb.engPan = c.createStereoPanner ? c.createStereoPanner() : null;
+  engSrc.connect(engF); engF.connect(amb.eng);
+  if (amb.engPan) { amb.eng.connect(amb.engPan); amb.engPan.connect(amb.bus); } else amb.eng.connect(amb.bus);
+  engSrc.start();
+  // クレーンのサーボ音
+  const servoOsc = c.createOscillator(); servoOsc.type = 'sawtooth'; servoOsc.frequency.value = 120;
+  const servoF = c.createBiquadFilter(); servoF.type = 'bandpass'; servoF.frequency.value = 820; servoF.Q.value = 2.2;
+  amb.servo = c.createGain(); amb.servo.gain.value = 0; amb.servoOsc = servoOsc;
+  amb.servoPan = c.createStereoPanner ? c.createStereoPanner() : null;
+  servoOsc.connect(servoF); servoF.connect(amb.servo);
+  if (amb.servoPan) { amb.servo.connect(amb.servoPan); amb.servoPan.connect(amb.bus); } else amb.servo.connect(amb.bus);
+  servoOsc.start();
+  // 炉の轟音（ノイズ＋低域）
+  const roarSrc = c.createBufferSource(); roarSrc.buffer = noiseBuffer(c, 2); roarSrc.loop = true; roarSrc.playbackRate.value = 0.7;
+  const roarF = c.createBiquadFilter(); roarF.type = 'lowpass'; roarF.frequency.value = 380;
+  amb.roar = c.createGain(); amb.roar.gain.value = 0;
+  roarSrc.connect(roarF); roarF.connect(amb.roar); amb.roar.connect(amb.bus); roarSrc.start();
+  // マグネットの電磁ハム
+  const magOsc = c.createOscillator(); magOsc.type = 'square'; magOsc.frequency.value = 118;
+  const magF = c.createBiquadFilter(); magF.type = 'lowpass'; magF.frequency.value = 520;
+  amb.mag = c.createGain(); amb.mag.gain.value = 0;
+  amb.magPan = c.createStereoPanner ? c.createStereoPanner() : null;
+  magOsc.connect(magF); magF.connect(amb.mag);
+  if (amb.magPan) { amb.mag.connect(amb.magPan); amb.magPan.connect(amb.bus); } else amb.mag.connect(amb.bus);
+  magOsc.start();
+  // シャッターのガラガラ
+  const shutSrc = c.createBufferSource(); shutSrc.buffer = noiseBuffer(c, 2); shutSrc.loop = true; shutSrc.playbackRate.value = 1.7;
+  const shutF = c.createBiquadFilter(); shutF.type = 'bandpass'; shutF.frequency.value = 950; shutF.Q.value = 0.9;
+  amb.shut = c.createGain(); amb.shut.gain.value = 0;
+  shutSrc.connect(shutF); shutF.connect(amb.shut); amb.shut.connect(amb.bus); shutSrc.start();
+  amb.wnb = (() => { const len = Math.floor(c.sampleRate * 1.5), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1; return buf; })();
+  setInterval(ambTick, 250);
+}
+function ambWeights() {
+  const cc = camX + 206;
+  const left = Math.max(0, Math.min(1, (430 - cc) / 260));
+  const right = Math.max(0, Math.min(1, (cc - 1400) / 400));
+  return { left, right, mid: Math.max(0, 1 - left - right) };
+}
+function ambTick() {
+  if (!amb.on || !AC) return;
+  const v = ambVol(), w = ambWeights(), t = AC.currentTime;
+  amb.hum.gain.setTargetAtTime(0.055 * w.mid * v, t, 0.12);
+  amb.crowd.gain.setTargetAtTime(0.15 * w.right * v, t, 0.12);
+  const moving = dtrucks.some(tr => ['arrive', 'enter', 'exit', 'leave'].includes(tr.st)) || strucks.some(v2 => ['arrive', 'toBuilding', 'depart'].includes(v2.st));
+  const actT = dtrucks.find(tr => tr.st !== 'away') || strucks.find(v2 => v2.st !== 'away');
+  const tx = actT ? actT.x + 60 : -9999;
+  const near = Math.max(0.15, Math.min(1, 1.15 - Math.abs(tx - (camX + 206)) / 800));
+  amb.eng.gain.setTargetAtTime(moving ? 0.11 * near * v : 0, t, 0.15);
+  const cc = camX + 206;
+  const prox = x => Math.max(0.1, Math.min(1, 1.15 - Math.abs(x - cc) / 720));
+  const panTo = (x, range) => Math.max(-0.8, Math.min(0.8, (x - cc) / range));
+  if (amb.humPan) amb.humPan.pan.setTargetAtTime(panTo(740, 760), t, 0.15);
+  if (amb.crowdPan) amb.crowdPan.pan.setTargetAtTime(panTo(1900, 1000), t, 0.15);
+  if (amb.engPan) amb.engPan.pan.setTargetAtTime(panTo(tx, 620), t, 0.1);
+  const armMoving = arms.some(a => ['toPile', 'toFurnace', 'down', 'up', 'riseDrop'].includes(a.state));
+  const armVel = Math.abs(arms[0].x - (amb._ax != null ? amb._ax : arms[0].x)) * 4; amb._ax = arms[0].x;
+  amb.servo.gain.setTargetAtTime(armMoving ? 0.016 * w.mid * v : 0, t, 0.1);
+  if (amb.servoOsc) amb.servoOsc.frequency.setTargetAtTime(105 + Math.min(110, armVel * 0.9), t, 0.1);
+  if (amb.servoPan) amb.servoPan.pan.setTargetAtTime(panTo(arms[0].x, 560), t, 0.1);
+  const roarLv = (0.014 + Math.min(0.05, (S.charge + S.molten * 2) / 3000)) * (0.88 + Math.random() * 0.24);
+  amb.roar.gain.setTargetAtTime(roarLv * w.mid * v, t, 0.2);
+  const fieldArm = arms.find(a => ['down', 'attract', 'up'].includes(a.state));
+  amb.mag.gain.setTargetAtTime(fieldArm ? 0.013 * prox(fieldArm.x) * v : 0, t, 0.08);
+  if (amb.magPan && fieldArm) amb.magPan.pan.setTargetAtTime(panTo(fieldArm.x, 560), t, 0.08);
+  let dOpen = 0;
+  dtrucks.concat(strucks).forEach(o => { dOpen += Math.abs(o.open - (o._po || 0)); o._po = o.open; });
+  amb.shut.gain.setTargetAtTime(Math.min(0.085, dOpen * 2.4) * Math.max(prox(330), prox(1180)) * v, t, 0.05);
+  if (beltIngots.some(b2 => b2.st === 'belt' || b2.st === 'slide') && w.mid > 0.25) beltClick(0.028 * w.mid * v);
+  if (v <= 0) return;
+  if (w.left > 0.35 && Math.random() < 0.12) birdChirp(w.left * v);
+  if (w.left > 0.4 && Math.random() < 0.05) carPass(w.left * v);
+  if (w.left > 0.4 && Math.random() < 0.025) carHorn(w.left * v);
+  if (w.right > 0.45 && Math.random() < 0.05) carHorn(w.right * v);
+  if (w.mid > 0.5 && Math.random() < 0.03) steamHiss(w.mid * v);
+  if (w.mid > 0.5 && Math.random() < 0.09) factoryClank(w.mid * v);
+}
+function beltClick(vol) {
+  const c = AC; if (!c || !amb.bus || !amb.wnb) return; const t = c.currentTime;
+  amb._bc = !amb._bc;
+  const s = c.createBufferSource(); s.buffer = amb.wnb; s.playbackRate.value = amb._bc ? 1.3 : 1.05;
+  const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = amb._bc ? 2100 : 1650; f.Q.value = 2.5;
+  const g = c.createGain();
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+  s.connect(f); f.connect(g); g.connect(amb.bus); s.start(t); s.stop(t + 0.07);
+}
+function carPass(vol) {
+  const c = AC; if (!c || !amb.bus || !amb.wnb) return; const t = c.currentTime;
+  const s = c.createBufferSource(); s.buffer = amb.wnb;
+  const f = c.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.1;
+  f.frequency.setValueAtTime(320, t); f.frequency.exponentialRampToValueAtTime(980, t + 0.55); f.frequency.exponentialRampToValueAtTime(300, t + 1.25);
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.001, 0.085 * vol), t + 0.5); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.3);
+  s.connect(f); f.connect(g); g.connect(amb.bus); s.start(t); s.stop(t + 1.4);
+}
+function steamHiss(vol) {
+  const c = AC; if (!c || !amb.bus || !amb.wnb) return; const t = c.currentTime;
+  const s = c.createBufferSource(); s.buffer = amb.wnb; s.playbackRate.value = 1.4;
+  const f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 2600;
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.001, 0.11 * vol), t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+  s.connect(f); f.connect(g); g.connect(amb.bus); s.start(t); s.stop(t + 0.6);
+}
+function factoryClank(vol) {
+  const c = AC; if (!c || !amb.bus) return; const t = c.currentTime;
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = 'square'; o.frequency.value = 150 + Math.random() * 60;
+  g.gain.setValueAtTime(0.045 * vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+  o.connect(g); g.connect(amb.bus); o.start(t); o.stop(t + 0.1);
+}
+function birdChirp(vol) {
+  const c = AC; if (!c || !amb.bus) return; const t0 = c.currentTime;
+  const n = 2 + Math.floor(Math.random() * 2);
+  for (let i = 0; i < n; i++) {
+    const o = c.createOscillator(), g = c.createGain(), t = t0 + i * 0.16;
+    o.type = 'sine'; o.frequency.setValueAtTime(2500 + Math.random() * 700, t);
+    o.frequency.exponentialRampToValueAtTime(3300 + Math.random() * 600, t + 0.09);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.001, 0.05 * vol), t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
+    o.connect(g); g.connect(amb.bus); o.start(t); o.stop(t + 0.13);
+  }
+}
+function carHorn(vol) {
+  const c = AC; if (!c || !amb.bus) return; const t0 = c.currentTime;
+  [0, 0.22].forEach(off => {
+    const o = c.createOscillator(), g = c.createGain(), t = t0 + off;
+    o.type = 'square'; o.frequency.value = 660;
+    g.gain.setValueAtTime(0.028 * vol, t); g.gain.setValueAtTime(0.028 * vol, t + 0.11); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+    o.connect(g); g.connect(amb.bus); o.start(t); o.stop(t + 0.16);
+  });
+}
+
+function fmt(n) {
+  n = Math.floor(n);
+  if (n >= 1e12) return '¥' + (n / 1e12).toFixed(2) + '兆';
+  if (n >= 1e8) return '¥' + (n / 1e8).toFixed(2) + '億';
+  if (n >= 1e4) return '¥' + (n / 1e4).toFixed(1) + '万';
+  return '¥' + n.toLocaleString('ja-JP');
+}
+function fmtFull(n) { return '¥' + Math.floor(n).toLocaleString('ja-JP'); }
+
+/* ================= 音（WebAudio合成） ================= */
+let AC = null, MASTER = null;
+let VOICES = 0; const VOICE_MAX = 12; // 同時発音数の上限（吸着・連打の重なりで音が割れるのを防ぐ）
+let sfxPosX = null; // 音源のワールド座標（距離減衰・定位用）
+function panNode(c, posX) {
+  if (posX == null || !c.createStereoPanner) return null;
+  const p = c.createStereoPanner();
+  p.pan.value = Math.max(-0.85, Math.min(0.85, (posX - (camX + 206)) / 520));
+  return p;
+}
+function outDest(c) { return MASTER || c.destination; }
+function posVol() {
+  if (sfxPosX == null) return 1;
+  return Math.max(0.12, Math.min(1, 1.18 - Math.abs(sfxPosX - (camX + 206)) / 720));
+}
+function setVol() { const st = S && S.set; return !st ? 1 : (st.sfx ? st.sfxVol : 0); }
+function ac() {
+  if (!AC) {
+    try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
+    if (AC) {
+      MASTER = AC.createDynamicsCompressor();
+      MASTER.threshold.value = -18; MASTER.ratio.value = 4; MASTER.attack.value = 0.004; MASTER.release.value = 0.24;
+      MASTER.connect(AC.destination);
+    }
+  }
+  if (AC && AC.state === 'suspended') AC.resume(); if (AC) startAmbient(); return AC;
+}
+function tone(freq, dur, type, vol, when, slideTo) {
+  if (S.muted) return; const v = (vol || 0.06) * setVol() * posVol(); if (v <= 0.001) return;
+  if (VOICES >= VOICE_MAX) return;
+  const c = ac(); if (!c) return;
+  const t = c.currentTime + (when || 0);
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = type || 'square'; o.frequency.setValueAtTime(freq, t);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  const pn = panNode(c, sfxPosX);
+  if (pn) { o.connect(g); g.connect(pn); pn.connect(outDest(c)); } else { o.connect(g); g.connect(outDest(c)); }
+  VOICES++; o.onended = () => { VOICES--; };
+  o.start(t); o.stop(t + dur + 0.02);
+}
+function noiseBurst(dur, vol, freq, when) {
+  if (S.muted) return; const v = (vol || 0.12) * setVol() * posVol(); if (v <= 0.001) return;
+  if (VOICES >= VOICE_MAX) return;
+  const c = ac(); if (!c) return;
+  const len = Math.floor(c.sampleRate * dur), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  const src = c.createBufferSource(); src.buffer = buf;
+  const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq || 1800; f.Q.value = 0.8;
+  const g = c.createGain(); g.gain.value = v;
+  const pn = panNode(c, sfxPosX);
+  if (pn) { src.connect(f); f.connect(g); g.connect(pn); pn.connect(outDest(c)); } else { src.connect(f); f.connect(g); g.connect(outDest(c)); }
+  VOICES++; src.onended = () => { VOICES--; };
+  src.start(c.currentTime + (when || 0));
+}
+// 重要キュー（ダイヤ・MAX・フィーバー）の間だけ環境音を少し下げて聞き取りやすくする
+function duckAmb(sec) {
+  if (!amb.bus || !AC) return; const t = AC.currentTime, g = amb.bus.gain;
+  g.cancelScheduledValues(t); g.setTargetAtTime(0.3, t, 0.03); g.setTargetAtTime(1, t + (sec || 0.45), 0.18);
+}
+const sfx = {
+  tap(g) { tone(300 + g * 5, 0.06, 'square', 0.05); noiseBurst(0.03, 0.018, 2600); },
+  clink() { const pw = 1 + 0.12 * factoryStage(); const f0 = 1100 + Math.random() * 1100; noiseBurst(0.04, 0.05 * pw, 3200); tone(f0, 0.07, 'triangle', 0.06 * pw); tone(f0 * 2.76, 0.045, 'sine', 0.034 * pw); tone(f0 * 5.4, 0.025, 'sine', 0.02 * pw, 0.004); if (factoryStage() >= 3) tone(2100 + Math.random() * 600, 0.06, 'triangle', 0.05, 0.03); },
+  gashan() { const pw = 1 + 0.1 * factoryStage(); noiseBurst(0.22, 0.2 * pw, 700); tone(120, 0.2, 'sine', 0.16 * pw, 0, 55); noiseBurst(0.1, 0.07 * pw, 1500, 0.07); noiseBurst(0.08, 0.05 * pw, 2400, 0.13); },
+  drop() { noiseBurst(0.3, 0.14, 500); tone(200, 0.25, 'sawtooth', 0.05, 0, 60); },
+  ingot() { tone(2093, 0.16, 'sine', 0.09); tone(2637, 0.22, 'sine', 0.07, 0.06); },
+  coin() { [880, 1174, 1568].forEach((f, i) => tone(f, 0.09, 'square', 0.05, i * 0.05)); },
+  max() { duckAmb(0.5); [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.11, 'square', 0.06, i * 0.06)); },
+  dia() { duckAmb(0.5); [2637, 3135, 4186].forEach((f, i) => tone(f, 0.14, 'sine', 0.08, i * 0.05)); },
+  fever() { duckAmb(0.7); [392, 523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, 0.13, 'square', 0.07, i * 0.07)); },
+  debt() { tone(196, 0.15, 'sawtooth', 0.06); tone(147, 0.2, 'sawtooth', 0.06, 0.1); },
+  shutter() { noiseBurst(0.28, 0.1, 900); noiseBurst(0.2, 0.08, 600, 0.12); tone(90, 0.25, 'sine', 0.08, 0, 50); },
+  thud() { noiseBurst(0.07, 0.1, 320); tone(95, 0.08, 'sine', 0.1, 0, 55); }
+};
+
+
+/* ================= 工場の世界 ================= */
+const cv = $('cv'), ctx = cv.getContext('2d');
+const W = 412, H = 360, FLOOR = 318;
+const WORLD = 2400; // 外→工場内1→工場内2→繁華街→黒金ビル
+let camX = 330, camTX = 330; // カメラ（スワイプで自由移動）
+const HOP = { x: 375, w: 150, floor: 292, rim: 252 }; // 受け皿（床置き・排出口と分離）
+const PILE_X = 450, FURNACE_X = 760, MOLD_X = 846;
+const BELT = { x0: 872, x1: 1006, y: 290 };
+const PALLET_X = 1052;
+let pieces = [], particles = [], beltIngots = [], palletCount = 0;
+let arms = [];
+function makeArm(i) { return { x: PILE_X, y: 54, state: 'toPile', timer: 0, stuck: [], sway: 0, px: PILE_X, dropKg: 0, idx: i }; }
+arms.push(makeArm(0));
+function armOff(a) { return (a.idx - (arms.length - 1) / 2) * 52; }
+function pileTarget(a) {
+  const pile = pieces.filter(p => p.state === 'pile');
+  if (!pile.length) return PILE_X + armOff(a);
+  let bx = PILE_X, bs = -1;
+  for (const p of pile) {
+    const c = pile.filter(q => Math.abs(q.x - p.x) < 36).length;
+    if (c > bs) { bs = c; bx = p.x; }
+  }
+  return Math.max(HOP.x + 16, Math.min(HOP.x + HOP.w - 16, bx)) + armOff(a) * 0.4;
+}
+function furnaceTarget(a) { return FURNACE_X + armOff(a); }
+function syncArms() { const want = 1 + (S.perm.armPlus || 0); while (arms.length < want) arms.push(makeArm(arms.length)); arms.forEach((a, i) => { a.idx = i; }); }
+let deliverTimer = 3, shipTimer = 6, smokeTimer = 0;
+const flash = { in: 0, mag: 0, fire: 0, buy: 0 };
+
+const VARIANTS = [
+  ['🥫', 'can'], ['🍳', '⚙️', 'plate'], ['🚲', '🛞', 'rebar'], ['🛵', '⛓️', 'pipe'],
+  ['🚗', '🚙', 'cube'], ['🚚', '🚛', 'cube'], ['🚃', '🚋', 'rebar'], ['🚜', '⚙️', 'cube'],
+  ['🚢', '⛴️', 'pipe'], ['✈️', '🛩️', 'plate'], ['🏗️', 'rebar', 'coil']
+];
+function pickTier(expo) {
+  const maxTier = Math.min(TIERS.length - 1, S.up.contract);
+  if (maxTier <= 0) return 0;
+  return Math.min(maxTier, Math.floor(Math.pow(Math.random(), expo || 1.6) * (maxTier + 1)));
+}
+function makePiece(tier, state) {
+  const vs = VARIANTS[tier];
+  return { x: 18 + Math.random() * 88, y: FLOOR - 17 - Math.random() * 20, vx: 0, vy: 0, tier, state: state || 'pile', ox: 0, oy: 0, rot: (Math.random() - 0.5) * 0.7, vr: 0, v: vs[Math.floor(Math.random() * vs.length)], gold: Math.random() < 0.012 };
+}
+function spawnScrap(n) {
+  for (let i = 0; i < n; i++) {
+    if (pieces.filter(p => p.state === 'pile').length >= 30) break;
+    const p = makePiece(pickTier());
+    p.x = HOP.x + 12 + Math.random() * (HOP.w - 24);
+    p.y = HOP.floor - 17 - Math.random() * 18;
+    pieces.push(p);
+  }
+}
+// 搬入トラック：左の外から来てシャッターをくぐり、荷降ろしタイミングで受け口から鉄くずが落ちる
+let pendingDeliv = 0;
+function makeDTruck() { return { st: 'away', x: -180, t: 0, open: 0, dir: 1, _po: 0 }; }
+function makeVan() { return { st: 'away', x: 2520, t: 4, open: 0, dir: -1, gain: 0, n: 0, wait: 0, _po: 0 }; }
+let dtrucks = [makeDTruck()];
+let strucks = [makeVan()];
+function syncTrucks() {
+  const want = 1 + (S.perm.truckPlus || 0);
+  while (dtrucks.length < want) dtrucks.push(makeDTruck());
+  while (strucks.length < want) { const v = makeVan(); v.t = 10; strucks.push(v); }
+}
+function truckSpd() { return 1 + 0.05 * (S.up.truck || 0); }
+function dShutterOpen() { return Math.max(0, ...dtrucks.map(t => t.open)); }
+function sShutterOpen() { return Math.max(0, ...strucks.map(v => v.open)); }
+const fallQ = { queue: [], spawnT: 0 };
+function deliver() {
+  pendingDeliv = Math.min(3, pendingDeliv + 1);
+  floatText(180, 120, '🚚 搬入トラック接近', '#aee9ff');
+}
+function startUnload() {
+  // 便ごとに重さの性格を振り分ける（軽い便は個数多め、重い便は少数精鋭）
+  const roll = Math.random();
+  const expo = roll < 0.35 ? 2.4 : (roll < 0.8 ? 1.6 : 0.7);
+  let n = 2 + Math.floor(Math.random() * 2) + Math.floor(S.up.contract * 0.8);
+  n += expo > 2 ? 2 : (expo < 1 ? -1 : 0);
+  n = Math.max(2, n);
+  const room = 30 - (pieces.filter(p => p.state === 'pile' || p.state === 'fall').length + fallQ.queue.length);
+  n = Math.min(n, Math.max(0, room));
+  for (let i = 0; i < n; i++) fallQ.queue.push(pickTier(expo));
+  // 軽い鉄くず（缶・フライパン）を最低2個は保証する（重い物だけになって詰むのを防ぐ）
+  let light = pieces.filter(p => (p.state === 'pile' || p.state === 'fall') && p.tier <= 1).length + fallQ.queue.filter(t => t <= 1).length;
+  while (light < 2) { fallQ.queue.push(light % 2); light++; }
+  sfx.shutter();
+}
+function worldStep(dt) {
+  dtrucks.forEach(tr => stepDTruck(tr, dt));
+  strucks.forEach(v => stepVan(v, dt));
+  worldStep2(dt);
+}
+function stepDTruck(tr, dt) {
+  const ts = truckSpd();
+  const dOpenTgt = ['openWait', 'enter', 'unload', 'exit'].includes(tr.st) ? 1 : 0;
+  tr.open += Math.sign(dOpenTgt - tr.open) * Math.min(Math.abs(dOpenTgt - tr.open), dt * 1.8);
+  if (tr.st === 'away') { if (pendingDeliv > 0 && !dtrucks.some(o => o !== tr && o.st !== 'away' && o.st !== 'leave')) { pendingDeliv--; tr.st = 'arrive'; } }
+  else if (tr.st === 'arrive') { tr.dir = 1; tr.x += 135 * ts * dt; if (tr.x >= 168) { tr.x = 168; tr.st = 'openWait'; } }
+  else if (tr.st === 'openWait') { if (tr.open > 0.92) tr.st = 'enter'; }
+  else if (tr.st === 'enter') { tr.x += 95 * ts * dt; if (tr.x >= 302) { tr.st = 'unload'; tr.t = 2.3; startUnload(); } }
+  else if (tr.st === 'unload') { tr.t -= dt; if (tr.t <= 0) { tr.st = 'exit'; tr.dir = -1; } }
+  else if (tr.st === 'exit') { tr.x -= 95 * ts * dt; if (tr.x <= 168) { tr.x = 168; tr.st = 'closeWait'; } }
+  else if (tr.st === 'closeWait') { if (tr.open < 0.08) tr.st = 'leave'; }
+  else if (tr.st === 'leave') { tr.x -= 150 * ts * dt; if (tr.x < -190) { tr.x = -190; tr.st = 'away'; } }
+}
+function stepVan(v, dt) {
+  const ts = truckSpd();
+  const sOpenTgt = ['openWait', 'load'].includes(v.st) ? 1 : 0;
+  v.open += Math.sign(sOpenTgt - v.open) * Math.min(Math.abs(sOpenTgt - v.open), dt * 1.8);
+  if (v.st === 'away') { v.t -= dt; if (v.t <= 0) { if (!strucks.some(o => o !== v && o.st !== 'away')) { v.st = 'arrive'; v.dir = -1; v.x = 2520; } else v.t = 1.2; } }
+  else if (v.st === 'arrive') { v.x -= 300 * ts * dt; if (v.x <= 1162) { v.x = 1162; v.st = 'openWait'; v.wait = 0; } }
+  else if (v.st === 'openWait') {
+    v.wait += dt;
+    if (v.open > 0.92 && S.ingots > 0) {
+      v.n = Math.min(S.ingots, 4 + S.up.ship);
+      S.ingots -= v.n; v.gain = v.n * ingotPrice();
+      v.st = 'load'; v.t = 1.6;
+    } else if (v.wait > 6) { v.n = 0; v.gain = 0; v.st = 'closeWait'; }
+  }
+  else if (v.st === 'load') {
+    v.t -= dt;
+    if (v.t <= 0) {
+      let vn = v.n;
+      const fromPallet = Math.min(palletCount, vn); palletCount -= fromPallet; vn -= fromPallet;
+      while (vn > 0 && beltIngots.length) { beltIngots.pop(); vn--; }
+      v.st = 'closeWait';
+    }
+  }
+  else if (v.st === 'closeWait') { if (v.open < 0.08) { v.dir = 1; v.st = v.gain > 0 ? 'toBuilding' : 'depart'; } }
+  else if (v.st === 'toBuilding') {
+    v.x += 300 * ts * dt;
+    if (v.x >= 2251) {
+      v.x = 2251; v.st = 'sellStop'; v.t = 1.5;
+      const gain = v.gain; v.gain = 0;
+      S.money += gain;
+      repay(gain, '-' + fmt(gain) + ' 返済！');
+      S.rate = S.rate * 0.6 + (gain / Math.max(3, 9 * Math.pow(0.97, S.up.ship))) * 0.4;
+      sfxPosX = 2315; sfx.coin(); sfxPosX = null;
+    }
+  }
+  else if (v.st === 'sellStop') { v.t -= dt; if (v.t <= 0) v.st = 'depart'; }
+  else if (v.st === 'depart') { v.x += 320 * ts * dt; if (v.x > 2540) { v.x = 2540; v.st = 'away'; v.t = 3 + Math.random() * 3; } }
+}
+function worldStep2(dt) {
+  /* --- 受け口への落下 --- */
+  if (fallQ.queue.length) {
+    fallQ.spawnT -= dt;
+    if (fallQ.spawnT <= 0) {
+      fallQ.spawnT = 0.17;
+      const p = makePiece(fallQ.queue.shift(), 'fall');
+      p.x = PILE_X + (Math.random() - 0.5) * 30; p.y = 116; p.vy = 10; p.vx = (Math.random() - 0.5) * 22;
+      const near0 = pieces.filter(q => q.state === 'pile' && Math.abs(q.x - p.x) < 18).length;
+      p.gy = HOP.floor - 17 - Math.min(34, near0 * 5);
+      pieces.push(p);
+    }
+  }
+  pieces.forEach(p => {
+    if (p.state !== 'fall') return;
+    p.vy += 980 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vx * 0.004;
+    if (p.x < HOP.x + 10) { p.x = HOP.x + 10; p.vx = Math.abs(p.vx) * 0.5; }
+    if (p.x > HOP.x + HOP.w - 10) { p.x = HOP.x + HOP.w - 10; p.vx = -Math.abs(p.vx) * 0.5; }
+    const near = pieces.filter(q => q.state === 'pile' && Math.abs(q.x - p.x) < 18).length;
+    const gy = (p.gy !== undefined) ? p.gy : HOP.floor - 17 - Math.min(30, near * 5);
+    if (p.y >= gy) {
+      p.y = gy;
+      if (p.vy > 150) { p.vy = -p.vy * 0.36; p.vx *= 0.6; if (Math.random() < 0.6) { sfxPosX = PILE_X; sfx.thud(); sfxPosX = null; } }
+      else {
+        const lN = pieces.filter(q => q.state === 'pile' && q.x < p.x && q.x > p.x - 30).length;
+        const rN = pieces.filter(q => q.state === 'pile' && q.x > p.x && q.x < p.x + 30).length;
+        if (lN !== rN) p.x += (lN > rN ? 1 : -1) * Math.min(26, Math.abs(lN - rN) * 7 + Math.random() * 8);
+        p.x = Math.max(HOP.x + 10, Math.min(HOP.x + HOP.w - 10, p.x));
+        p.state = 'pile'; p.vx = 0; p.vy = 0; p.rot = (Math.random() - 0.5) * 0.8;
+      }
+    }
+  });
+  // 山の崩れ：自分の足元が高いピースが、低い隣へ少しずつ転がる
+  const pileN = pieces.filter(q => q.state === 'pile').length;
+  if (pileN >= 8) pieces.forEach(p => {
+    if (p.state !== 'pile' || Math.random() > 0.05) return;
+    if (p.lastRoll && Date.now() - p.lastRoll < 1000) return; // 崩れは1秒に1回まで（端で回り続けるのを防ぐ）
+    const cnt = cx => pieces.filter(q => q.state === 'pile' && Math.abs(q.x - cx) < 16).length;
+    const c0 = cnt(p.x), cL = cnt(p.x - 26), cR = cnt(p.x + 26);
+    if (c0 > Math.min(cL, cR) + 2) {
+      const dir = cL <= cR ? -1 : 1;
+      const nx = Math.max(HOP.x + 10, Math.min(HOP.x + HOP.w - 10, p.x + dir * (6 + Math.random() * 6)));
+      if (Math.abs(nx - p.x) < 4) return; // 端で動けない時は回らない
+      p.x = nx;
+      p.lastRoll = Date.now();
+      const ny = HOP.floor - 17 - Math.min(30, cnt(nx) * 5) + Math.random() * 2;
+      if (ny > p.y - 4) p.y = ny;
+      p.rot += dir * 0.15;
+    }
+  });
+  /* --- 炉へのパラパラ投入（落下中） --- */
+  for (let i = pieces.length - 1; i >= 0; i--) {
+    const p = pieces[i];
+    if (p.state !== 'dropIn') continue;
+    p.vy += 900 * dt; p.x += p.vx * dt + (FURNACE_X - p.x) * 1.6 * dt; p.y += p.vy * dt; p.rot += 3 * dt;
+    if (p.y >= 150) {
+      const kg = TIERS[p.tier].w * (p.gold ? 10 : 1);
+      S.charge += kg; if (p.arm) { p.arm.dropKg = (p.arm.dropKg || 0) + kg; p.arm = null; }
+      if (p.gold) { S.goldMelted++; floatText(FURNACE_X, 92, '🌟 金の鉄くず!!', '#ffd34d'); sfxPosX = FURNACE_X; sfx.dia(); sfxPosX = null; }
+      sfxPosX = FURNACE_X; sfx.gashan(); sfxPosX = null;
+      burst(FURNACE_X + (Math.random() - 0.5) * 16, 158, 6, '#ff9a3d');
+      pieces.splice(i, 1);
+    }
+  }
+  /* --- ベルトコンベアのインゴット --- */
+  beltIngots.forEach(b => {
+    if (b.st === 'pour') { b.t -= dt; if (b.t <= 0) { b.st = 'slide'; b.x = MOLD_X; b.y = 246; } }
+    else if (b.st === 'slide') { b.x += 74 * dt; b.y += 105 * dt; if (b.y >= BELT.y - 8) { b.y = BELT.y - 8; b.st = 'belt'; } }
+    else { b.x += 42 * gMult('fire') * dt; }
+  });
+  for (let i = beltIngots.length - 1; i >= 0; i--) {
+    if (beltIngots[i].st === 'belt' && beltIngots[i].x >= BELT.x1) { beltIngots.splice(i, 1); palletCount = Math.min(12, palletCount + 1); }
+  }
+}
+function floatText(x, y, txt, color) {
+  const vx = x - camX;
+  if (vx < -90 || vx > W + 90) return; // 画面外のメッセージは出さない
+  const el = document.createElement('div');
+  el.className = 'float-txt'; el.textContent = txt; el.style.color = color || '#ffd34d';
+  const wrap = $('stage').getBoundingClientRect();
+  const rawL = vx / W * wrap.width - 10;
+  const est = txt.length * 9.5 + 10;
+  el.style.left = Math.max(2, Math.min(wrap.width - est, rawL)) + 'px';
+  el.style.top = (y / H * wrap.height) + 'px';
+  $('float-layer').appendChild(el); setTimeout(() => el.remove(), 2450);
+}
+function burst(x, y, n, color) {
+  const st = factoryStage();
+  const m = Math.round(n * (1 + 0.6 * st));
+  for (let i = 0; i < m; i++) particles.push({ x, y, vx: (Math.random() - 0.5) * (130 + 30 * st), vy: -Math.random() * 130 - 20, life: 0.5 + Math.random() * 0.4, color, size: (1.5 + Math.random() * 2.2) * (1 + 0.15 * st) });
+}
+function stuckWeight(a) { return a.stuck.reduce((s, p) => s + TIERS[p.tier].w, 0); }
+
+function attractTick(a, dt) {
+  // 磁力範囲に入った瞬間から吸着（下降中・上昇中も）— 連続カチャカチャが気持ちいい
+  const R = magnetRadius(), cap = magnetCapacity();
+  pieces.forEach(p => {
+    if (p.state === 'stuck' || p.state === 'fall' || p.state === 'dropIn') return; // 落下中は吸着しない
+    if (p.state === 'fly' && p.arm !== a) return; // 他のアームが引き寄せ中
+    const dx = a.x - p.x, dy = (a.y + 18) - p.y, d = Math.hypot(dx, dy);
+    if (p.state === 'pile' && d < R && (stuckWeight(a) + TIERS[p.tier].w <= cap * 1.15 || a.stuck.length === 0)) { p.state = 'fly'; p.arm = a; p.vr = (Math.random() - 0.5) * 7; }
+    if (p.state === 'fly') {
+      const damp = Math.pow(0.86, dt * 60);
+      p.vx += dx * 14 * dt; p.vy += dy * 14 * dt; p.vx *= damp; p.vy *= damp; p.x += p.vx; p.y += p.vy; p.rot += p.vr * dt;
+      if (d < 15) {
+        p.state = 'stuck';
+        p.ox = (a.stuck.length % 3 - 1) * 10 + (Math.random() - 0.5) * 3;
+        p.oy = 21 + Math.floor(a.stuck.length / 3) * 12;
+        p.rot = (Math.random() - 0.5) * 0.5;
+        a.stuck.push(p);
+        sfxPosX = a.x; sfx.clink(); sfxPosX = null;
+        burst(p.x, p.y, 3, '#ffe27a');
+      }
+    }
+  });
+}
+function armStep(dt) { arms.forEach(a => stepArm(a, dt)); }
+function stepArm(a, dt) {
+  // 過積載ペナルティ：容量を超えた分だけアームが遅くなる（単体なら重くても運べる）
+  const capNow = magnetCapacity();
+  const sw = stuckWeight(a);
+  const cf = sw <= capNow ? 1 : Math.max(0.35, capNow / sw);
+  const sp = armSpeed() * cf, vf = 0.5 + 0.5 * cf, magY = 240;
+  const PT = pileTarget(a), FT = furnaceTarget(a);
+  if (a.state === 'toPile') {
+    a.x += Math.sign(PT - a.x) * sp * dt;
+    if (Math.abs(a.x - PT) < 3) { a.x = PT; a.state = 'down'; }
+  } else if (a.state === 'down') {
+    a.y += 115 * vf * dt;
+    attractTick(a, dt); // 降りながら吸着開始
+    if (a.y >= magY) { a.y = magY; a.state = 'attract'; a.timer = 0.8; }
+  } else if (a.state === 'attract') {
+    a.timer -= dt;
+    attractTick(a, dt);
+    if (a.timer <= 0) {
+      if (a.stuck.length) {
+        sfxPosX = a.x; sfx.gashan(); sfxPosX = null;
+        floatText(a.x, a.y - 8, a.stuck.length + '個 吸着！', '#ffe27a');
+        if (a.stuck.length >= 6) { // 一網打尽ボーナス
+          const bonus = a.stuck.length * Math.max(25, Math.round(ingotPrice() * 0.12));
+          S.money += bonus; repay(bonus);
+          floatText(a.x, a.y - 34, '🎉 一網打尽 +' + fmt(bonus), '#7be495'); sfx.max();
+        }
+      }
+      a.state = 'up';
+    }
+  } else if (a.state === 'up') {
+    a.y -= 125 * vf * dt;
+    attractTick(a, dt); // 上がりながらも吸着継続
+    if (a.y <= 54) { a.y = 54; a.state = a.stuck.length ? 'toFurnace' : 'toPile'; }
+  } else if (a.state === 'toFurnace') {
+    a.x += Math.sign(FT - a.x) * sp * dt;
+    if (Math.abs(a.x - FT) < 3) { a.x = FT; a.state = 'riseDrop'; }
+  } else if (a.state === 'riseDrop') {
+    a.y -= 135 * vf * dt; // 天井位置まで上昇
+    if (a.y <= 62) { a.y = 62; a.state = 'paraDrop'; a.timer = 0; a.dropKg = 0; }
+  } else if (a.state === 'paraDrop') {
+    // 磁力キャンセルでパラパラ落とす
+    a.timer -= dt;
+    if (a.timer <= 0 && a.stuck.length) {
+      a.timer = 0.13;
+      const p = a.stuck.pop();
+      p.state = 'dropIn'; p.arm = a; p.vx = (Math.random() - 0.5) * 14; p.vy = 0;
+      p.x = a.x + p.ox * 0.6; p.y = a.y + 24;
+    }
+    if (!a.stuck.length && !pieces.some(p => p.state === 'dropIn' && p.arm === a)) {
+      if (a.dropKg > 0) floatText(FURNACE_X, 108, '+' + a.dropKg + 'kg 投入！', '#ffb27a');
+      a.state = 'toPile';
+    }
+  }
+  // 吸着物の揺れ：アームの横移動に遅れて振れる
+  const velX = dt > 0 ? (a.x - a.px) / dt : 0;
+  a.px = a.x;
+  const swayT = Math.max(-9, Math.min(9, -velX * 0.045));
+  a.sway += (swayT - a.sway) * Math.min(1, dt * 7);
+  a.stuck.forEach(p => { p.x = a.x + p.ox + a.sway * (p.oy / 34); p.y = a.y + p.oy; });
+  if (!['down', 'attract', 'up'].includes(a.state)) {
+    pieces.forEach(p => {
+      if (p.state !== 'fly' || p.arm !== a) return;
+      p.vy += 900 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.98;
+      if (p.y >= HOP.floor - 8) {
+        p.x = Math.max(HOP.x + 10, Math.min(HOP.x + HOP.w - 10, p.x));
+        p.y = HOP.floor - 17 - Math.random() * 10; p.state = 'pile'; p.arm = null; p.vx = 0; p.vy = 0;
+      }
+    });
+  }
+}
+function repay(amount, label) {
+  if (amount <= 0) return;
+  S.runEarnings += amount; S.totalRepaid += amount;
+  const before = S.debt;
+  S.debt = Math.max(0, S.debt - amount);
+  if (label) floatText(2340, 150, label, '#7be495');
+  if (!S.miles) S.miles = {};
+  [0.75, 0.5, 0.25].forEach(t => {
+    const key = 'm' + t;
+    if (!S.miles[key] && before > DEBT0 * t && S.debt <= DEBT0 * t && S.debt > 0) {
+      S.miles[key] = 1;
+      floatText(camX + 206, 56, '🎉 借金 残り' + Math.round(t * 100) + '%！', '#ffd34d');
+      sfx.fever();
+    }
+  });
+  if (before > 0 && S.debt <= 0 && !S.cleared) onCleared();
+}
+function onCleared() {
+  S.cleared = true;
+  $('clear-text').textContent = genName() + 'の代で、ついに借金 ¥100,000,000 を完済しました！総返済額 ' + fmtFull(S.totalRepaid) + '／総インゴット ' + S.totalIngots + '個。工場はこれから自由に回せます。';
+  $('clear-modal').style.display = 'flex';
+  sfx.fever();
+}
+
+function produceStep(dt) {
+  S.runSecs += dt; S.playSecs += dt;
+  // 利息（プレイ時間で加速）
+  if (S.debt > 0) S.debt += interestPerSec() * dt;
+  // 搬入
+  deliverTimer -= dt * gMult('in') * fullOpMult();
+  if (deliverTimer <= 0) { deliver(); deliverTimer = 12 * Math.pow(0.94, S.up.truck || 0); }
+  worldStep(dt);
+  // 溶解
+  if (S.charge > 0) {
+    const melt = Math.min(S.charge, meltRate() * dt);
+    S.charge -= melt; S.molten += melt;
+    if (Math.random() < dt * 2) burst(FURNACE_X + (Math.random() - 0.5) * 30, 205, 1, '#ffcf5e');
+  }
+  while (S.molten >= ingotKg()) {
+    S.molten -= ingotKg(); S.ingots++; S.totalIngots++;
+    if (beltIngots.length + palletCount < 24) beltIngots.push({ x: MOLD_X, st: 'pour', t: 0.9, y: 246 });
+    sfxPosX = MOLD_X; sfx.ingot(); sfxPosX = null; floatText(MOLD_X, 208, '✨インゴット！', '#ffe27a');
+    if (Math.random() < diaChance()) {
+      S.dia++; S.diaTotal++; sfxPosX = FURNACE_X; sfx.dia(); sfxPosX = null; floatText(FURNACE_X, 178, '💎 ダイヤ発見!!', '#7ee7ff'); burst(FURNACE_X + 20, 215, 16, '#7ee7ff');
+    }
+  }
+  S.rate *= Math.pow(0.5, dt / 30); // 収入レートは売上がなければ徐々に下がる（表示とオフライン計算の実態合わせ）
+  // ゲージ減衰
+  const decay = 2.2 * Math.pow(0.9, S.up.sustain) * Math.pow(0.96, S.perm.heart);
+  ['in','mag','fire','buy'].forEach(k => { S.gauges[k] = Math.max(0, S.gauges[k] - decay * dt); });
+  // 煙・パーティクル
+  smokeTimer -= dt;
+  if (smokeTimer <= 0) { smokeTimer = 0.4; particles.push({ x: FURNACE_X + 29, y: 58, vx: 6, vy: -34, life: 1.3, color: 'rgba(200,200,200,0.5)', size: 5 + Math.random() * 4 }); }
+  particles.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy -= 12 * dt; p.life -= dt; });
+  particles = particles.filter(p => p.life > 0);
+  ['in','mag','fire','buy'].forEach(k => { if (flash[k] > 0) flash[k] -= dt; });
+}
+
+/* ================= 描画 ================= */
+const ZONES = {
+  in:   { x: 370,  y: 100, w: 170, h: 260 },
+  mag:  { x: 540,  y: 170, w: 120, h: 190 },
+  fire: { x: 700,  y: 60,  w: 170, h: 300 },
+  buy:  { x: 1150, y: 100, w: 1250, h: 260 }
+};
+const DRAWN = { can: 1, rebar: 1, plate: 1, pipe: 1, coil: 1, cube: 1 };
+function drawScrap(g, kind, big, gold) {
+  const steel = gold ? '#e6c34d' : '#9fb0c0', mid = gold ? '#c9a227' : '#7d8ea0', dark = gold ? '#8a6414' : '#4c5966';
+  g.save(); if (big) g.scale(1.35, 1.35);
+  g.lineCap = 'round';
+  if (kind === 'can') { // 潰れた空き缶
+    g.fillStyle = mid; g.fillRect(-8, -5, 16, 10);
+    g.strokeStyle = dark; g.lineWidth = 1.4;
+    g.beginPath(); g.moveTo(-8, -1); g.lineTo(0, -4); g.lineTo(8, -1); g.moveTo(-8, 3); g.lineTo(0, 0); g.lineTo(8, 3); g.stroke();
+  } else if (kind === 'rebar') { // 鉄筋の束
+    g.strokeStyle = steel; g.lineWidth = 3;
+    for (let i = -1; i <= 1; i++) { g.beginPath(); g.moveTo(-12, i * 5 - 3); g.lineTo(12, i * 5 + 3); g.stroke(); }
+    g.strokeStyle = dark; g.lineWidth = 1.6;
+    [-6, 5].forEach(x => { g.beginPath(); g.moveTo(x - 2, -8); g.lineTo(x + 2, 8); g.stroke(); });
+  } else if (kind === 'plate') { // 鉄板
+    g.fillStyle = mid; g.fillRect(-11, -7, 22, 14);
+    g.strokeStyle = dark; g.lineWidth = 1.6; g.strokeRect(-11, -7, 22, 14);
+    g.fillStyle = dark;
+    [[-8, -4], [8, -4], [-8, 4], [8, 4]].forEach(pt => { g.beginPath(); g.arc(pt[0], pt[1], 1.4, 0, 7); g.fill(); });
+  } else if (kind === 'pipe') { // パイプ
+    g.fillStyle = steel; g.fillRect(-12, -5, 24, 10);
+    g.fillStyle = mid; g.fillRect(-12, -5, 24, 3);
+    g.fillStyle = dark; g.beginPath(); g.ellipse(-12, 0, 3, 5, 0, 0, 7); g.fill();
+    g.fillStyle = '#20262c'; g.beginPath(); g.ellipse(-12, 0, 1.6, 3, 0, 0, 7); g.fill();
+  } else if (kind === 'coil') { // バネ・コイル
+    g.strokeStyle = steel; g.lineWidth = 2.4; g.beginPath();
+    for (let x = -12; x <= 12; x += 4) { const y = ((x / 4) % 2 === 0) ? -4.5 : 4.5; if (x === -12) g.moveTo(x, 0); else g.lineTo(x, y); }
+    g.stroke();
+  } else if (kind === 'cube') { // 圧縮ブロック
+    g.fillStyle = mid; g.fillRect(-9, -8, 18, 16);
+    g.strokeStyle = dark; g.lineWidth = 1.6; g.strokeRect(-9, -8, 18, 16);
+    g.beginPath(); g.moveTo(-9, -8); g.lineTo(9, 8); g.moveTo(9, -8); g.lineTo(-9, 8); g.stroke();
+  }
+  g.restore();
+}
+function drawTruck(g, x, dir, color, loaded) {
+  g.save();
+  if (dir < 0) { g.translate(x + 122, 0); g.scale(-1, 1); x = 0; }
+  g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.ellipse(x + 61, 317, 62, 4.5, 0, 0, 7); g.fill();
+  g.fillStyle = '#241f19'; g.fillRect(x + 2, 284, 118, 5);
+  if (loaded) {
+    // 鉄くずの山（あおりからはみ出すくらいに）
+    g.fillStyle = '#43464e'; g.strokeStyle = '#23242a'; g.lineWidth = 1.5;
+    g.beginPath();
+    g.moveTo(x + 4, 254); g.lineTo(x + 14, 238); g.lineTo(x + 24, 244); g.lineTo(x + 34, 231); g.lineTo(x + 46, 240); g.lineTo(x + 56, 230); g.lineTo(x + 68, 241); g.lineTo(x + 78, 254); g.closePath(); g.fill(); g.stroke();
+    g.save(); g.translate(x + 60, 232); g.rotate(-0.5); g.scale(0.55, 0.55); drawScrap(g, 'pipe', false, false); g.restore();
+    g.save(); g.translate(x + 24, 242); g.scale(0.66, 0.66); drawScrap(g, 'bars', false, false); g.restore();
+    g.save(); g.translate(x + 52, 236); g.scale(0.74, 0.74); drawScrap(g, 'coil', false, false); g.restore();
+    g.save(); g.translate(x + 68, 244); g.scale(0.58, 0.58); drawScrap(g, 'plate', false, false); g.restore();
+    g.strokeStyle = '#1d1f24'; g.lineWidth = 3; g.beginPath(); g.arc(x + 38, 230, 6.5, 0, 7); g.stroke();
+  }
+  // 平ボディ荷台（しっかりした高さのあおり）
+  g.fillStyle = color; g.strokeStyle = '#14100a'; g.lineWidth = 1.5;
+  g.fillRect(x + 2, 252, 78, 24); g.strokeRect(x + 2, 252, 78, 24);
+  g.fillStyle = 'rgba(255,255,255,0.13)'; g.fillRect(x + 2, 252, 78, 5);
+  g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(x + 2, 268, 78, 8);
+  g.fillStyle = '#14100a'; [14, 40, 66].forEach(dx => g.fillRect(x + dx, 258, 3, 3));
+  // 荷台下（フレーム・燃料タンク・工具箱・サイドガード・フェンダー）
+  g.fillStyle = '#33291d'; g.fillRect(x + 2, 276, 80, 7);
+  g.fillStyle = '#565b63'; g.fillRect(x + 34, 283, 34, 15); g.strokeRect(x + 34, 283, 34, 15);
+  g.fillStyle = '#3a332a'; g.fillRect(x + 72, 283, 16, 12); g.strokeRect(x + 72, 283, 16, 12);
+  g.fillStyle = '#6a5a40'; g.fillRect(x + 4, 297, 76, 3);
+  g.strokeStyle = color; g.lineWidth = 4;
+  [x + 21, x + 103].forEach(wx => { g.beginPath(); g.arc(wx, 307, 13.5, Math.PI * 1.08, Math.PI * 1.92); g.stroke(); });
+  // キャブオーバー型キャブ
+  const cx = x + 82;
+  g.fillStyle = color; g.beginPath();
+  g.moveTo(cx, 306); g.lineTo(cx, 250); g.lineTo(cx + 36, 250); g.lineTo(cx + 38, 262); g.lineTo(cx + 38, 306); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#bcd6ea'; g.fillRect(cx + 4, 256, 28, 15);
+  g.fillStyle = '#8fb3cc'; g.fillRect(cx + 4, 274, 20, 9);
+  g.fillStyle = '#14100a'; g.fillRect(cx + 30, 276, 5, 3);
+  g.fillStyle = '#ffd34d'; g.beginPath(); g.arc(cx + 35, 294, 3.2, 0, 7); g.fill();
+  g.fillStyle = '#d8433a'; g.fillRect(cx, 292, 3, 6);
+  // 車輪（後輪はダブル）
+  g.fillStyle = '#14100a';
+  [x + 16, x + 27, x + 103].forEach(wx => { g.beginPath(); g.arc(wx, 308, 10, 0, 7); g.fill(); });
+  g.fillStyle = '#6a6a72';
+  [x + 16, x + 27, x + 103].forEach(wx => { g.beginPath(); g.arc(wx, 308, 4, 0, 7); g.fill(); });
+  g.restore();
+}
+function drawCashVan(g, x, dir) {
+  // 現金輸送車：装甲バン
+  g.save();
+  if (dir < 0) { g.translate(x + 134, 0); g.scale(-1, 1); x = 0; }
+  g.fillStyle = '#b9c0c7'; g.strokeStyle = '#4a545e'; g.lineWidth = 1.5;
+  g.fillRect(x + 14, 244, 92, 62); g.strokeRect(x + 14, 244, 92, 62);
+  g.strokeStyle = 'rgba(70,80,90,0.6)'; g.lineWidth = 1;
+  [46, 74].forEach(dx => { g.beginPath(); g.moveTo(x + dx, 246); g.lineTo(x + dx, 304); g.stroke(); });
+  g.fillStyle = '#3a4656'; g.fillRect(x + 14, 268, 92, 11);
+  g.fillStyle = '#c9a227'; g.fillRect(x + 54, 251, 11, 11);
+  g.fillStyle = '#22303c'; g.fillRect(x + 22, 252, 15, 7); g.fillRect(x + 80, 252, 15, 7);
+  g.strokeStyle = '#4a545e'; g.beginPath(); g.moveTo(x + 14, 244); g.lineTo(x + 30, 260); g.moveTo(x + 30, 244); g.lineTo(x + 14, 260); g.stroke();
+  const cx = x + 106;
+  g.fillStyle = '#aeb6bd'; g.beginPath();
+  g.moveTo(cx, 306); g.lineTo(cx, 260); g.lineTo(cx + 18, 268); g.lineTo(cx + 28, 282); g.lineTo(cx + 28, 306); g.closePath(); g.fill();
+  g.strokeStyle = '#4a545e'; g.stroke();
+  g.fillStyle = '#22303c'; g.fillRect(cx + 5, 266, 15, 10);
+  if (Math.floor(Date.now() / 500) % 2 === 0) { g.fillStyle = '#ffb02e'; g.fillRect(x + 52, 237, 15, 6); g.fillStyle = 'rgba(255,176,46,0.3)'; g.beginPath(); g.arc(x + 59, 240, 9, 0, 7); g.fill(); }
+  else { g.fillStyle = '#8a6f3c'; g.fillRect(x + 52, 237, 15, 6); }
+  g.fillStyle = '#14100a';
+  [x + 36, x + 112].forEach(wx => { g.beginPath(); g.arc(wx, 308, 10, 0, 7); g.fill(); });
+  g.fillStyle = '#6a6a72';
+  [x + 36, x + 112].forEach(wx => { g.beginPath(); g.arc(wx, 308, 4, 0, 7); g.fill(); });
+  g.fillStyle = '#ffd34d'; g.beginPath(); g.arc(x + 132, 292, 3, 0, 7); g.fill();
+  g.restore();
+}function drawShutterSlats(g, x, y, w, h, open) {
+  g.fillStyle = '#0d0906'; g.fillRect(x, y, w, h);
+  const sh = h * (1 - open * 0.92);
+  for (let i = 0; i < 8; i++) {
+    g.fillStyle = i % 2 ? '#5d5140' : '#66593f';
+    g.fillRect(x + 2, y + i * (sh / 8), w - 4, Math.max(1.5, sh / 8 - 1.5));
+  }
+}
+function drawIngotShape(g, x, y, w, h) {
+  g.beginPath(); g.moveTo(x, y + h); g.lineTo(x + w, y + h); g.lineTo(x + w - 3, y); g.lineTo(x + 3, y); g.closePath();
+  g.fillStyle = '#e8b93b'; g.fill();
+  g.fillStyle = '#ffe98a'; g.fillRect(x + 4, y + 1, w - 8, 2.5);
+}
+const BARPOS = { in: [342, 188], mag: [648, 198], fire: [812, 160], buy: [2214, 168] };
+function drawParkedCar(g, x, y, color, type) {
+  g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.ellipse(x + 46, y + 15, 48, 3.5, 0, 0, 7); g.fill();
+  g.fillStyle = color; g.strokeStyle = '#0c0c0e'; g.lineWidth = 1.2;
+  if (type === 'kei') { // 軽自動車（背高ボックス）
+    g.beginPath();
+    g.moveTo(x, y + 14); g.lineTo(x, y - 12); g.lineTo(x + 6, y - 20); g.lineTo(x + 62, y - 20); g.lineTo(x + 70, y - 12); g.lineTo(x + 84, y - 2); g.lineTo(x + 84, y + 14); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#cfe4f2'; g.fillRect(x + 8, y - 16, 22, 10); g.fillRect(x + 36, y - 16, 22, 10);
+  } else { // ワゴン
+    g.beginPath();
+    g.moveTo(x, y + 14); g.lineTo(x + 2, y - 2); g.lineTo(x + 16, y - 6); g.lineTo(x + 26, y - 18); g.lineTo(x + 78, y - 18); g.lineTo(x + 88, y - 4); g.lineTo(x + 96, y + 2); g.lineTo(x + 96, y + 14); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#cfe4f2'; g.fillRect(x + 30, y - 15, 18, 9); g.fillRect(x + 52, y - 15, 18, 9); g.fillRect(x + 74, y - 15, 10, 9);
+  }
+  g.fillStyle = '#101013';
+  [x + 18, x + 72].forEach(wx => { g.beginPath(); g.arc(wx, y + 14, 7, 0, 7); g.fill(); });
+  g.fillStyle = '#8b8b93';
+  [x + 18, x + 72].forEach(wx => { g.beginPath(); g.arc(wx, y + 14, 2.8, 0, 7); g.fill(); });
+  g.fillStyle = '#ffd34d'; g.fillRect(x + 82, y + 4, 4, 4);
+}
+function drawSedan(g, x, y) {
+  g.save();
+  g.fillStyle = '#0a0a0c';
+  g.beginPath();
+  g.moveTo(x, y); g.lineTo(x + 6, y - 13); g.lineTo(x + 26, y - 15); g.lineTo(x + 38, y - 27); g.lineTo(x + 74, y - 27); g.lineTo(x + 88, y - 15); g.lineTo(x + 108, y - 12); g.lineTo(x + 112, y); g.closePath(); g.fill();
+  g.fillStyle = '#232a33'; g.fillRect(x + 42, y - 24, 30, 9);
+  g.strokeStyle = 'rgba(220,230,240,0.5)'; g.lineWidth = 1.4;
+  g.beginPath(); g.moveTo(x + 8, y - 14); g.lineTo(x + 104, y - 13); g.stroke();
+  g.fillStyle = '#ffd34d'; g.fillRect(x + 106, y - 9, 4, 3);
+  g.fillStyle = '#e33'; g.fillRect(x + 1, y - 9, 3, 3);
+  g.fillStyle = '#050506';
+  [x + 24, x + 90].forEach(wx => { g.beginPath(); g.arc(wx, y, 8.5, 0, 7); g.fill(); });
+  g.fillStyle = '#9aa4ae';
+  [x + 24, x + 90].forEach(wx => { g.beginPath(); g.arc(wx, y, 3.2, 0, 7); g.fill(); });
+  g.restore();
+}
+function draw() {
+  const g = ctx;
+  const tSky = Math.max(0, Math.min(1, camX / Math.max(1, WORLD - W)));
+  const lerpC = (a, b, t) => 'rgb(' + Math.round(a[0] + (b[0] - a[0]) * t) + ',' + Math.round(a[1] + (b[1] - a[1]) * t) + ',' + Math.round(a[2] + (b[2] - a[2]) * t) + ')';
+  const tRaw = Math.max(0, Math.min(1, (tSky - 0.16) / 0.58)); // 夜への移行を早める
+  const lerp3 = (day, dusk, night) => tRaw < 0.5 ? lerpC(day, dusk, tRaw * 2) : lerpC(dusk, night, tRaw * 2 - 1);
+  const sky = g.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, lerp3([110, 180, 240], [90, 90, 150], [22, 17, 34]));
+  sky.addColorStop(0.65, lerp3([205, 232, 250], [255, 178, 122], [43, 30, 18]));
+  sky.addColorStop(1, lerp3([245, 228, 185], [214, 130, 80], [30, 21, 10]));
+  g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  if (tRaw < 0.75) { g.globalAlpha = Math.max(0, 1 - tRaw * 1.4); g.fillStyle = '#ffe9a8'; g.beginPath(); g.arc(58, 52, 17, 0, 7); g.fill(); g.globalAlpha = 1; }
+  if (tRaw > 0.3) { g.globalAlpha = Math.min(1, (tRaw - 0.3) * 1.8); g.fillStyle = '#e8e4d2'; g.beginPath(); g.arc(W - 58, 48, 13, 0, 7); g.fill(); g.fillStyle = 'rgba(22,17,34,0.5)'; g.beginPath(); g.arc(W - 64, 44, 11, 0, 7); g.fill(); g.globalAlpha = 1; }
+  if (feverOn()) { g.fillStyle = 'rgba(255,180,0,0.08)'; g.fillRect(0, 0, W, H); }
+  g.save();
+  g.translate(-Math.round(camX), 0);
+  /* ===== 地面・道路 ===== */
+  g.fillStyle = '#1d1509'; g.fillRect(0, FLOOR + 8, WORLD, H - FLOOR);
+  g.fillStyle = '#3a3630'; g.fillRect(0, 296, 300, 22);
+  g.fillStyle = '#2e2a24'; g.fillRect(1150, 296, 1250, 22);
+  g.fillStyle = '#c9b48a';
+  for (let x = 8; x < 290; x += 36) g.fillRect(x, 306, 18, 3);
+  g.fillStyle = '#8a7a4a';
+  for (let x = 1158; x < 2390; x += 36) g.fillRect(x, 306, 18, 3);
+  /* ===== 左外（昼の町並み） ===== */
+  g.fillStyle = '#5d5344';
+  g.fillRect(18, 218, 52, 78); g.fillRect(88, 196, 38, 100); g.fillRect(150, 232, 64, 64); g.fillRect(238, 210, 44, 86);
+  g.fillStyle = '#3f382e';
+  for (let x = 4; x < 296; x += 26) g.fillRect(x, 282, 4, 16);
+  g.fillRect(0, 280, 298, 3);
+  g.fillStyle = '#3f382e'; g.fillRect(282, 196, 5, 104);
+  g.fillStyle = '#2c2620'; g.beginPath(); g.arc(284, 192, 5, 0, 7); g.fill();
+  /* ===== 搬入トラック＋左外壁＋シャッター ===== */
+  dtrucks.forEach(tr => { if (tr.x < 302) drawTruck(g, tr.x, tr.dir || 1, '#7a4a21', ['arrive', 'openWait', 'enter', 'unload'].includes(tr.st)); });
+  drawShutterSlats(g, 300, 214, 62, 104, dShutterOpen());
+  g.fillStyle = '#4a3a22'; g.fillRect(296, 16, 66, 198); g.fillRect(362, 214, 14, 104); g.fillRect(296, 214, 5, 104);
+  g.fillStyle = '#5d4c2e'; g.fillRect(296, 16, 66, 6);
+  g.fillStyle = '#1c1a17'; g.fillRect(325, 196, 12, 7);
+  if (dShutterOpen() > 0.1 && Math.floor(Date.now() / 280) % 2 === 0) {
+    g.fillStyle = 'rgba(255,59,48,0.25)'; g.beginPath(); g.arc(331, 193, 11, 0, 7); g.fill();
+    g.fillStyle = '#ff3b30'; g.beginPath(); g.arc(331, 193, 5.5, 0, 7); g.fill();
+  } else { g.fillStyle = '#5a2320'; g.beginPath(); g.arc(331, 193, 5.5, 0, 7); g.fill(); }
+  /* ===== 工場内装 ===== */
+  g.fillStyle = '#2a2113'; g.fillRect(330, 34, 820, 284);
+  g.fillStyle = '#57462a'; g.fillRect(318, 22, 832, 12);
+  g.fillStyle = '#191309'; g.fillRect(330, 312, 820, 6);
+  g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 1;
+  for (let x = 372; x < 1140; x += 82) { g.beginPath(); g.moveTo(x, 36); g.lineTo(x, 312); g.stroke(); }
+  /* ===== 排出シュート（高い位置・受け皿と分離） ===== */
+  g.fillStyle = '#4c4232'; g.fillRect(428, 28, 44, 90);
+  g.fillStyle = '#66593f'; g.fillRect(428, 56, 44, 5); g.fillRect(428, 92, 44, 5);
+  g.beginPath(); g.moveTo(420, 118); g.lineTo(480, 118); g.lineTo(472, 134); g.lineTo(428, 134); g.closePath();
+  g.fillStyle = '#5d5140'; g.fill(); g.strokeStyle = '#33291a'; g.stroke();
+  /* ===== 受け皿（床置き） ===== */
+  g.fillStyle = '#241c11'; g.fillRect(375, 252, 150, 40);
+  g.fillStyle = '#3a3a40'; g.fillRect(381, 292, 8, 22); g.fillRect(511, 292, 8, 22);
+  /* ===== 操作盤＋柱 ===== */
+  g.fillStyle = '#39434f'; g.fillRect(592, 44, 14, 208);
+  g.fillStyle = '#2c333c'; g.fillRect(585, 116, 28, 22);
+  g.fillStyle = '#ffb02e'; g.beginPath(); g.arc(599, 127, 3, 0, 7); g.fill();
+  const pb = g.createLinearGradient(556, 252, 556, 318);
+  pb.addColorStop(0, '#2e3a48'); pb.addColorStop(1, '#1b242e');
+  g.fillStyle = pb; g.fillRect(556, 252, 80, 66);
+  g.strokeStyle = '#54687e'; g.lineWidth = 2; g.strokeRect(556, 252, 80, 66);
+  g.fillStyle = '#141a20';
+  [[562, 258], [630, 258], [562, 312], [630, 312]].forEach(pt => { g.beginPath(); g.arc(pt[0], pt[1], 2, 0, 7); g.fill(); });
+  const lampOn = Math.floor(Date.now() / 450) % 2 === 0;
+  g.fillStyle = lampOn ? '#ff3b30' : '#5c1712'; g.beginPath(); g.arc(572, 268, 6, 0, 7); g.fill();
+  if (lampOn) { g.fillStyle = 'rgba(255,59,48,0.25)'; g.beginPath(); g.arc(572, 268, 11, 0, 7); g.fill(); }
+  g.fillStyle = fullOp() ? '#3fe05a' : '#173d1e'; g.beginPath(); g.arc(590, 268, 6, 0, 7); g.fill();
+  g.fillStyle = feverOn() ? '#ffb02e' : '#4d3a10'; g.beginPath(); g.arc(608, 268, 6, 0, 7); g.fill();
+  g.strokeStyle = '#c8d2dc'; g.lineWidth = 2; g.beginPath(); g.arc(620, 292, 10, 0, 7); g.stroke();
+  const na = Math.PI * 0.75 + (effGauge('mag') / 100) * Math.PI * 1.5;
+  g.strokeStyle = '#ff7847'; g.beginPath(); g.moveTo(620, 292); g.lineTo(620 + Math.cos(na) * 8, 292 + Math.sin(na) * 8); g.stroke();
+  const levA = -0.55 + (arms[0].state === 'toPile' || arms[0].state === 'toFurnace' ? Math.sin(Date.now() / 420) * 0.38 : (arms[0].state === 'attract' || arms[0].state === 'down' || arms[0].state === 'up' ? -0.15 : 0.25));
+  g.strokeStyle = '#c8d2dc'; g.lineWidth = 5; g.beginPath(); g.moveTo(578, 300); g.lineTo(578 + Math.sin(levA) * 30, 300 - Math.cos(levA) * 30); g.stroke();
+  g.fillStyle = '#e33'; g.beginPath(); g.arc(578 + Math.sin(levA) * 30, 300 - Math.cos(levA) * 30, 6.5, 0, 7); g.fill();
+  g.fillStyle = '#141a20'; g.beginPath(); g.arc(578, 300, 5, 0, 7); g.fill();
+  /* ===== 溶解炉 ===== */
+  g.save(); g.translate(760, 318); { const fs = factoryStage(); g.scale(1 + 0.09 * fs, 1 + 0.045 * fs); } g.translate(-760, -318);
+  g.fillStyle = '#4a3826'; g.fillRect(776, 62, 26, 70); g.fillRect(772, 56, 34, 8);
+  g.fillStyle = '#503a26'; g.fillRect(716, 130, 88, 132);
+  g.strokeStyle = '#2e2013'; g.lineWidth = 2; g.strokeRect(716, 130, 88, 132);
+  g.fillStyle = '#66593f'; g.fillRect(710, 122, 100, 9);
+  g.fillStyle = '#2e2013';
+  [[724, 140], [796, 140], [724, 252], [796, 252]].forEach(pt => { g.beginPath(); g.arc(pt[0], pt[1], 2.2, 0, 7); g.fill(); });
+  const glow = S.charge > 0 ? (0.65 + Math.sin(Date.now() / 90) * 0.25) : 0.3;
+  g.fillStyle = '#1c1410'; g.beginPath(); g.arc(760, 198, 29, 0, 7); g.fill();
+  const fl = 1 + Math.sin(Date.now() / 70) * 0.06 + Math.sin(Date.now() / 23) * 0.04;
+  const fg = g.createRadialGradient(760, 198, 4, 760, 198, 30 * fl);
+  fg.addColorStop(0, 'rgba(255,240,180,' + glow + ')'); fg.addColorStop(0.45, 'rgba(255,140,40,' + glow * 0.85 + ')'); fg.addColorStop(1, 'rgba(120,30,0,0.12)');
+  g.fillStyle = fg; g.beginPath(); g.arc(760, 198, 30 * fl, 0, 7); g.fill();
+  const fg2 = g.createRadialGradient(760, 204, 1, 760, 204, 13 * fl);
+  fg2.addColorStop(0, 'rgba(255,255,230,' + glow + ')'); fg2.addColorStop(1, 'rgba(255,180,60,0)');
+  g.fillStyle = fg2; g.beginPath(); g.arc(760, 204, 13 * fl, 0, 7); g.fill();
+  g.strokeStyle = '#8a6f3c'; g.lineWidth = 3; g.beginPath(); g.arc(760, 198, 29, 0, 7); g.stroke();
+  g.fillStyle = '#160f08'; g.fillRect(798, 148, 7, 92);
+  const mh = Math.min(1, S.molten / 40) * 88;
+  const mg = g.createLinearGradient(0, 240 - mh, 0, 240);
+  mg.addColorStop(0, '#ffd34d'); mg.addColorStop(1, '#ff6a00');
+  g.fillStyle = mg; g.fillRect(799.5, 240 - mh, 4, mh);
+  g.fillStyle = '#66593f'; g.fillRect(804, 146, 36, 8);
+  // 炉下の注ぎ口
+  g.fillStyle = '#3a2c1c'; g.fillRect(788, 252, 12, 12);
+  g.fillStyle = '#0d1410'; g.fillRect(724, 234, 66, 17);
+  g.fillStyle = '#7be495'; g.font = '10px monospace'; g.fillText(Math.floor(S.charge) + 'kg', 730, 246);
+  g.restore();
+  /* ===== 金型（マグマが注がれる） ===== */
+  g.fillStyle = '#3a4656'; g.fillRect(830, 262, 34, 32);
+  g.fillStyle = '#57606c'; g.fillRect(827, 236, 40, 26);
+  g.strokeStyle = '#22282f'; g.lineWidth = 2; g.strokeRect(827, 236, 40, 26);
+  g.fillStyle = '#14181d'; g.fillRect(834, 241, 26, 9);
+  beltIngots.filter(b => b.st === 'pour').forEach(b => {
+    const pr = 1 - Math.max(0, b.t) / 0.9, now = Date.now();
+    const pg = g.createLinearGradient(789, 258, 845, 250);
+    pg.addColorStop(0, '#ff6a00'); pg.addColorStop(1, '#ffb02e');
+    g.beginPath();
+    g.moveTo(789, 258); g.quadraticCurveTo(806, 271, 836, 250);
+    g.lineTo(854, 250); g.quadraticCurveTo(822, 265, 801, 256);
+    g.closePath(); g.fillStyle = pg; g.fill();
+    g.beginPath();
+    g.moveTo(792, 258); g.quadraticCurveTo(808, 267, 839, 250);
+    g.lineTo(848, 250); g.quadraticCurveTo(820, 262, 799, 256);
+    g.closePath(); g.fillStyle = 'rgba(255,230,150,0.85)'; g.fill();
+    g.fillStyle = '#ffcf5e';
+    for (let i = 0; i < 4; i++) {
+      const u = ((now * 0.0035 + i * 0.27) % 1);
+      g.beginPath(); g.arc(794 + 51 * u, 260 - 12 * u + u * u * 6, 2.1, 0, 7); g.fill();
+    }
+    g.fillStyle = '#ff8a2a'; g.fillRect(836, 246 - pr * 3, 22, 3 + pr * 3);
+    g.fillStyle = 'rgba(255,180,60,0.35)'; g.beginPath(); g.arc(847, 246, 10 + pr * 6, 0, 7); g.fill();
+  });
+  beltIngots.filter(b => b.st === 'slide' || b.st === 'belt').forEach(b => { const is = ingotScale(); drawIngotShape(g, b.x - 8 * is, b.y - 8 * (is - 1), 17 * is, 8 * is); });
+  /* ===== ベルトコンベア（短め） ===== */
+  g.fillStyle = '#2c2c30'; g.fillRect(BELT.x0, BELT.y, 228, 10);
+  g.fillStyle = '#45454c'; g.fillRect(BELT.x0, BELT.y, 228, 3);
+  g.fillStyle = '#585860';
+  for (let x = BELT.x0 + 12; x < BELT.x0 + 222; x += 26) { g.beginPath(); g.arc(x, BELT.y + 5, 3.6, 0, 7); g.fill(); }
+  g.fillStyle = '#3a3a40';
+  for (let x = BELT.x0 + 24; x < BELT.x0 + 222; x += 92) g.fillRect(x, BELT.y + 10, 6, 18);
+  /* ===== パレット ===== */
+  g.fillStyle = '#8a6f3c'; g.fillRect(1020, 302, 86, 5);
+  g.fillStyle = '#6e5830'; g.fillRect(1024, 307, 10, 6); g.fillRect(1048, 307, 10, 6); g.fillRect(1072, 307, 10, 6);
+  for (let i = 0; i < palletCount; i++) {
+    const px = 1024 + (i % 4) * 20, py = 302 - 8 - Math.floor(i / 4) * 9;
+    drawIngotShape(g, px, py, 18 * Math.min(1.3, ingotScale()), 8 * Math.min(1.3, ingotScale()));
+  }
+  /* ===== 鉄くず ===== */
+  pieces.forEach(p => {
+    g.save(); g.translate(p.x, p.y); g.rotate(p.rot); { const ps = pieceScale(p); g.scale(ps, ps); }
+    if (p.gold) { g.shadowColor = '#ffd34d'; g.shadowBlur = 14; }
+    if (DRAWN[p.v]) drawScrap(g, p.v, p.tier >= 4, p.gold);
+    else { g.font = (p.tier >= 4 ? 30 : 21) + 'px serif'; g.textAlign = 'center'; g.fillText(p.v, 0, 8); }
+    g.restore();
+  });
+  g.textAlign = 'left';
+  // 受け皿の前面パネル
+  g.fillStyle = '#4c4232'; g.fillRect(375, 272, 150, 20);
+  g.fillStyle = '#66593f'; g.fillRect(375, 272, 150, 3); g.fillRect(375, 252, 6, 40); g.fillRect(519, 252, 6, 40);
+  g.fillStyle = '#241c11';
+  [392, 450, 508].forEach(x => { g.beginPath(); g.arc(x, 282, 2, 0, 7); g.fill(); });
+  // 増築ぶんの煙突（ステージごとに増える）
+  for (let i = 0; i < factoryStage(); i++) {
+    const sx = 636 + i * 42;
+    g.fillStyle = '#5d5140'; g.fillRect(sx, 12, 15, 34);
+    g.fillStyle = '#4c4232'; g.fillRect(sx - 2, 8, 19, 6);
+    g.fillStyle = 'rgba(220,220,220,0.35)';
+    const pu = (Date.now() / 900 + i * 1.7) % 3;
+    g.beginPath(); g.arc(sx + 7 + pu * 3, 4 - pu * 7, 3 + pu * 2.2, 0, 7); g.fill();
+  }
+  if (S.charge > 0 && Math.random() < 0.05 + 0.06 * factoryStage()) particles.push({ x: 742 + Math.random() * 36, y: 148, vx: (Math.random() - 0.5) * 40, vy: -60 - Math.random() * 70, life: 0.5 + Math.random() * 0.3, color: Math.random() < 0.5 ? '#ffb02e' : '#ff7847', size: 1.6 + Math.random() * 1.8 });
+  /* ===== クレーン＋マグネット ===== */
+  g.fillStyle = '#6b5836'; g.fillRect(360, 38, 530, 7);
+  g.fillStyle = '#57462a';
+  for (let x = 390; x < 880; x += 108) g.fillRect(x, 26, 5, 12);
+  arms.forEach(a => {
+    g.fillStyle = '#8a6f3c'; g.fillRect(a.x - 17, 29, 34, 14);
+    g.fillStyle = '#14100a'; g.beginPath(); g.arc(a.x - 10, 45, 3.4, 0, 7); g.arc(a.x + 10, 45, 3.4, 0, 7); g.fill();
+    g.strokeStyle = '#222'; g.lineWidth = 3; g.beginPath(); g.moveTo(a.x, 43); g.lineTo(a.x, a.y); g.stroke();
+    if (['down', 'attract', 'up'].includes(a.state)) {
+      g.strokeStyle = 'rgba(255,220,90,0.5)'; g.lineWidth = 1.5;
+      g.beginPath(); g.arc(a.x, a.y + 18, magnetRadius(), 0, 7); g.stroke();
+      g.fillStyle = 'rgba(255,220,90,0.05)'; g.beginPath(); g.arc(a.x, a.y + 18, magnetRadius(), 0, 7); g.fill();
+    }
+    g.fillStyle = '#39424e'; g.fillRect(a.x - 19, a.y, 38, 16);
+    g.strokeStyle = '#14181d'; g.lineWidth = 1.5; g.strokeRect(a.x - 19, a.y, 38, 16);
+    g.fillStyle = '#c96a26'; [-13, -4, 5].forEach(dx => g.fillRect(a.x + dx, a.y + 2, 6, 12));
+    g.fillStyle = '#20262e'; g.fillRect(a.x - 19, a.y + 16, 15, 5); g.fillRect(a.x + 4, a.y + 16, 15, 5);
+    if (['down', 'attract', 'up'].includes(a.state)) { g.fillStyle = 'rgba(255,230,130,0.5)'; g.fillRect(a.x - 19, a.y + 21, 15, 2); g.fillRect(a.x + 4, a.y + 21, 15, 2); }
+  });
+  /* ===== 出荷口シャッター ===== */
+  drawShutterSlats(g, 1150, 226, 62, 92, sShutterOpen());
+  g.fillStyle = '#4a3a22'; g.fillRect(1144, 16, 74, 210); g.fillRect(1212, 226, 10, 92); g.fillRect(1144, 226, 6, 92);
+  g.fillStyle = '#1c1a17'; g.fillRect(1175, 208, 12, 7);
+  if (sShutterOpen() > 0.1 && Math.floor(Date.now() / 280) % 2 === 0) {
+    g.fillStyle = 'rgba(255,59,48,0.25)'; g.beginPath(); g.arc(1181, 205, 11, 0, 7); g.fill();
+    g.fillStyle = '#ff3b30'; g.beginPath(); g.arc(1181, 205, 5.5, 0, 7); g.fill();
+  } else { g.fillStyle = '#5a2320'; g.beginPath(); g.arc(1181, 205, 5.5, 0, 7); g.fill(); }
+  /* ===== 繁華街の背景 ===== */
+  g.fillStyle = '#120d16'; g.fillRect(1226, 120, 44, 176); g.fillRect(1276, 88, 52, 208);
+  g.fillStyle = '#ff5da2'; g.fillRect(1234, 140, 10, 44);
+  g.fillStyle = '#54e0ff'; g.fillRect(1286, 112, 10, 52);
+  g.fillStyle = '#ffd34d'; g.fillRect(1304, 150, 8, 30);
+  g.fillStyle = '#0d0a06'; g.font = 'bold 8px sans-serif'; g.textAlign = 'center';
+  'カラオケ'.split('').forEach((ch, i) => g.fillText(ch, 1239, 150 + i * 10));
+  '酒場'.split('').forEach((ch, i) => g.fillText(ch, 1291, 124 + i * 11));
+  g.textAlign = 'left';
+  g.fillStyle = 'rgba(255,93,162,0.13)'; g.fillRect(1226, 120, 44, 176);
+  g.fillStyle = 'rgba(84,224,255,0.10)'; g.fillRect(1276, 88, 52, 208);
+  g.fillStyle = '#150e18'; g.fillRect(1560, 96, 58, 200); g.fillRect(1700, 130, 46, 166); g.fillRect(1980, 84, 62, 212);
+  g.fillStyle = '#ffb02e'; g.fillRect(1572, 118, 10, 56);
+  g.fillStyle = '#ff5da2'; g.fillRect(1710, 148, 9, 40);
+  g.fillStyle = '#54e0ff'; g.fillRect(1994, 108, 11, 60);
+  g.fillStyle = '#0d0a06'; g.font = 'bold 8px sans-serif'; g.textAlign = 'center';
+  'ホテル'.split('').forEach((ch, i) => g.fillText(ch, 1577, 130 + i * 11));
+  'パチンコ'.split('').forEach((ch, i) => g.fillText(ch, 1999, 120 + i * 11));
+  g.textAlign = 'left';
+  g.fillStyle = 'rgba(255,176,46,0.10)'; g.fillRect(1560, 96, 58, 200);
+  g.fillStyle = 'rgba(84,224,255,0.10)'; g.fillRect(1980, 84, 62, 212);
+  for (let lx = 1420; lx < 2180; lx += 250) {
+    g.fillStyle = '#241c10'; g.fillRect(lx, 216, 4, 82);
+    g.fillStyle = '#ffd34d'; g.beginPath(); g.arc(lx + 2, 212, 4, 0, 7); g.fill();
+    g.fillStyle = 'rgba(255,211,77,0.07)'; g.beginPath(); g.moveTo(lx + 2, 216); g.lineTo(lx - 16, 296); g.lineTo(lx + 20, 296); g.closePath(); g.fill();
+  }
+  /* ===== 黒金ビル（工場より大きい） ===== */
+  g.fillStyle = '#171208'; g.fillRect(2230, 26, 170, 292);
+  g.strokeStyle = '#8a6f3c'; g.lineWidth = 2; g.strokeRect(2230, 26, 170, 292);
+  g.fillStyle = '#0a0805'; g.fillRect(2238, 40, 30, 168);
+  g.strokeStyle = '#ffd34d'; g.lineWidth = 1.5; g.strokeRect(2238, 40, 30, 168);
+  g.fillStyle = '#ffd34d'; g.font = 'bold 19px sans-serif'; g.textAlign = 'center';
+  '黒金ビル'.split('').forEach((ch, i) => g.fillText(ch, 2253, 72 + i * 36));
+  g.fillStyle = '#2a2113';
+  for (let r = 0; r < 6; r++) for (let c = 0; c < 3; c++) {
+    if ((r * 3 + c) % 4 === 1) g.fillStyle = '#57431c';
+    g.fillRect(2284 + c * 36, 48 + r * 30, 24, 18); g.fillStyle = '#2a2113';
+  }
+  // 黒金商事（テナント）：1階の看板と入口
+  g.fillStyle = '#0a0805'; g.fillRect(2292, 232, 96, 22);
+  g.strokeStyle = '#ffd34d'; g.lineWidth = 1; g.strokeRect(2292, 232, 96, 22);
+  g.fillStyle = '#ffd34d'; g.font = 'bold 13px sans-serif'; g.fillText('黒金商事', 2340, 247);
+  g.fillStyle = '#241a0d'; g.fillRect(2318, 262, 40, 56);
+  g.fillStyle = '#e33'; g.beginPath(); g.arc(2298, 224, 5, 0, 7); g.fill();
+  g.fillStyle = 'rgba(255,60,50,0.16)'; g.beginPath(); g.arc(2298, 224, 11, 0, 7); g.fill();
+  g.textAlign = 'left';
+  /* ===== 黒塗りセダン＋出荷トラック ===== */
+    // タワー（スカイツリー風）
+  g.strokeStyle = '#241c30'; g.lineWidth = 5;
+  g.beginPath(); g.moveTo(1376, 296); g.lineTo(1397, 74); g.moveTo(1426, 296); g.lineTo(1405, 74); g.stroke();
+  g.lineWidth = 2;
+  for (let y = 282; y > 84; y -= 24) { const t = (296 - y) / 222; g.beginPath(); g.moveTo(1376 + 21 * t, y); g.lineTo(1426 - 21 * t, y); g.stroke(); }
+  g.fillStyle = '#241c30'; g.beginPath(); g.ellipse(1401, 128, 17, 7, 0, 0, 7); g.fill();
+  g.strokeStyle = '#241c30'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(1401, 74); g.lineTo(1401, 30); g.stroke();
+  if (Math.floor(Date.now() / 600) % 2 === 0) { g.fillStyle = '#ff3b30'; g.beginPath(); g.arc(1401, 28, 3, 0, 7); g.fill(); }
+  g.fillStyle = '#54e0ff'; g.fillRect(1394, 122, 3, 5); g.fillRect(1405, 122, 3, 5);
+  // 居酒屋（低い建物）
+  g.fillStyle = '#17100c'; g.fillRect(1760, 234, 96, 62);
+  g.fillStyle = '#241610'; g.fillRect(1754, 226, 108, 9);
+  g.fillStyle = '#ffb45e'; g.fillRect(1768, 248, 20, 16); g.fillRect(1796, 248, 20, 16);
+  g.fillStyle = '#3a2415'; g.fillRect(1826, 244, 22, 52);
+  g.fillStyle = 'rgba(255,59,48,0.25)'; g.beginPath(); g.arc(1776, 240, 8, 0, 7); g.fill();
+  g.fillStyle = '#ff3b30'; g.beginPath(); g.arc(1776, 240, 4.5, 0, 7); g.fill();
+  g.fillStyle = '#f5efe2'; g.font = 'bold 8px sans-serif'; g.textAlign = 'center';
+  '居酒屋'.split('').forEach((ch, i) => g.fillText(ch, 1837, 254 + i * 10));
+  g.textAlign = 'left';
+  // コンビニ（低い建物・明るい）
+  g.fillStyle = '#10151c'; g.fillRect(2058, 242, 118, 54);
+  g.fillStyle = '#37b24d'; g.fillRect(2058, 242, 118, 11);
+  g.fillStyle = '#ffffff'; g.fillRect(2058, 248, 118, 3);
+  g.fillStyle = '#dff2fb'; g.fillRect(2064, 260, 48, 30); g.fillRect(2118, 260, 24, 30);
+  g.fillStyle = '#8fb8cc'; g.fillRect(2086, 260, 3, 30); g.fillRect(2144, 260, 22, 30);
+  g.fillStyle = '#ffffff'; g.font = 'bold 9px sans-serif'; g.textAlign = 'center';
+  g.fillText('コンビニ', 2087, 251);
+  g.fillStyle = '#ffd34d'; g.fillText('24H', 2152, 251);
+  g.textAlign = 'left';
+drawParkedCar(g, 1470, 302, '#b03a30', 'kei');
+  drawParkedCar(g, 1900, 302, '#d8d8dc', 'wagon');
+  g.fillStyle = '#24201a'; g.fillRect(2274, 298, 150, 20);
+  drawSedan(g, 2284, 302);
+  strucks.forEach(v => { if (v.x < 2540) drawCashVan(g, v.x, v.dir || -1); });
+  /* ===== ゲージバー（縦） ===== */
+  ['in', 'mag', 'fire', 'buy'].forEach(k => {
+    const bp = BARPOS[k], gv = effGauge(k);
+    g.fillStyle = 'rgba(10,7,3,0.68)'; g.fillRect(bp[0], bp[1], 11, 64);
+    g.strokeStyle = 'rgba(255,211,77,0.5)'; g.lineWidth = 1; g.strokeRect(bp[0], bp[1], 11, 64);
+    g.fillStyle = gv >= 80 ? '#ff7847' : '#ffb02e';
+    const fh = 64 * gv / 100;
+    g.fillRect(bp[0] + 1.5, bp[1] + 64 - fh, 8, fh);
+  });
+  /* ===== ゾーンフラッシュ ===== */
+  ['in','mag','fire','buy'].forEach(k => {
+    if (flash[k] > 0) { const z = ZONES[k]; g.fillStyle = 'rgba(255,230,130,' + (flash[k] * 1.6) + ')'; g.fillRect(z.x, z.y, z.w, z.h); }
+  });
+  /* ===== パーティクル ===== */
+  particles.forEach(p => { g.globalAlpha = Math.max(0, Math.min(1, p.life)); g.fillStyle = p.color; g.beginPath(); g.arc(p.x, p.y, p.size, 0, 7); g.fill(); });
+  g.globalAlpha = 1;
+  g.restore();
+  /* ===== 画面固定UI ===== */
+  if (camX > 4) { g.fillStyle = 'rgba(255,230,160,0.6)'; g.font = '22px sans-serif'; g.textAlign = 'center'; g.fillText('◀', 18, 188); }
+  if (camX < WORLD - W - 4) { g.fillStyle = 'rgba(255,230,160,0.6)'; g.font = '22px sans-serif'; g.textAlign = 'center'; g.fillText('▶', W - 18, 188); }
+  g.textAlign = 'left';
+  if (fullOp()) { g.fillStyle = '#ffd34d'; g.font = 'bold 14px sans-serif'; g.fillText('⚡フル稼働 ×1.25', 8, 20); }
+  if (S.cleared) { g.fillStyle = '#ffd34d'; g.font = 'bold 14px sans-serif'; g.fillText('🎉 完済！自由モード', 250, 20); }
+}function drawIngotShapeHot(g, x, y, w, h) {
+  g.beginPath(); g.moveTo(x, y + h); g.lineTo(x + w, y + h); g.lineTo(x + w - 3, y); g.lineTo(x + 3, y); g.closePath();
+  g.fillStyle = '#ff8a2a'; g.fill();
+}</script>
+
+<script>
+'use strict';
+/* ================= 連打：工場画面タップ ================= */
+function tapGauge(k, amt) {
+  const before = S.gauges[k];
+  S.gauges[k] = Math.min(100, S.gauges[k] + amt);
+  flash[k] = 0.18;
+  sfxPosX = ZONES[k].x + ZONES[k].w / 2; sfx.tap(S.gauges[k]); sfxPosX = null;
+  if (before < 100 && S.gauges[k] >= 100) { sfx.max(); floatText(camX + 206, 56, 'MAX!!', '#ffea00'); }
+}
+function tapAmount() { return (4 + S.up.tap * 0.24) * (1 + 0.08 * S.perm.tap); }
+function zoneAt(x, y) {
+  const order = ['buy', 'fire', 'mag', 'in'];
+  for (const k of order) { const z = ZONES[k]; if (x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h) return k; }
+  return null;
+}
+const holdMap = {};
+function canvasPos(e) {
+  const r = cv.getBoundingClientRect();
+  return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H, rx: (e.clientX - r.left) / r.width };
+}
+// スワイプ＝カメラ移動／タップ・長押し＝ゲージ（動きで判別）
+const ptrs = {};
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault(); ac();
+  const p = canvasPos(e);
+  ptrs[e.pointerId] = { sx: p.x, sy: p.y, cam0: camTX, t: Date.now(), scrolling: false, zone: null, holdTimer: null, lx: p.x, lt: Date.now(), vel: 0 };
+  const rec = ptrs[e.pointerId];
+  rec.holdTimer = setTimeout(() => {
+    if (rec.scrolling) return;
+    const k = zoneAt(rec.sx + camX, rec.sy);
+    if (!k) return;
+    rec.zone = k;
+    clearInterval(holdMap[e.pointerId]);
+    holdMap[e.pointerId] = setInterval(() => tapGauge(k, tapAmount() / 10), 200); // 長押しは半効率
+  }, 380);
+});
+cv.addEventListener('pointermove', e => {
+  const rec = ptrs[e.pointerId]; if (!rec) return;
+  const p = canvasPos(e);
+  const dx = p.x - rec.sx, dy = p.y - rec.sy;
+  if (!rec.scrolling && Math.hypot(dx, dy) > 11) {
+    rec.scrolling = true;
+    clearTimeout(rec.holdTimer); clearInterval(holdMap[e.pointerId]);
+  }
+  if (rec.scrolling) {
+    camTX = Math.max(0, Math.min(WORLD - W, rec.cam0 - dx * 1.35)); // 移動幅を大きめに
+    const now = Date.now(), dtv = Math.max(1, now - rec.lt);
+    rec.vel = rec.vel * 0.6 + ((p.x - rec.lx) / dtv) * 0.4; // 速度（px/ms）を追跡
+    rec.lx = p.x; rec.lt = now;
+  }
+});
+function ptrEnd(e) {
+  const rec = ptrs[e.pointerId]; if (!rec) return;
+  clearTimeout(rec.holdTimer); clearInterval(holdMap[e.pointerId]);
+  delete ptrs[e.pointerId];
+  if (rec.scrolling) { // フリックで慣性スライド
+    camTX = Math.max(0, Math.min(WORLD - W, camTX - rec.vel * 240));
+    return;
+  }
+  const p = canvasPos(e);
+  if (Date.now() - rec.t < 380) {
+    // 端のシェブロンでページ移動
+    if (p.y > 140 && p.y < 220 && p.x < 38 && camTX > 4) { camTX = Math.max(0, camTX - W); return; }
+    if (p.y > 140 && p.y < 220 && p.x > W - 38 && camTX < WORLD - W - 4) { camTX = Math.min(WORLD - W, camTX + W); return; }
+    const k = zoneAt(p.x + camX, p.y);
+    if (k) tapGauge(k, tapAmount());
+  }
+}
+['pointerup', 'pointercancel'].forEach(ev => cv.addEventListener(ev, ptrEnd));
+cv.addEventListener('wheel', e => { e.preventDefault(); camTX = Math.max(0, Math.min(WORLD - W, camTX + e.deltaY)); }, { passive: false });
+cv.addEventListener('contextmenu', e => e.preventDefault());
+
+/* ================= タブ ================= */
+function showPanel(t) {
+  ['upg', 'prestige', 'shop', 'record'].forEach(x => { $('tab-' + x).style.display = (x === t) ? 'block' : 'none'; });
+  document.querySelectorAll('.tabbtn').forEach(x => x.classList.toggle('on', x.dataset.tab === t));
+  if (t === 'prestige') renderPrestige();
+  if (t === 'shop') renderDiaShop();
+  if (t === 'record') renderRecord();
+}
+function hidePanels() {
+  ['upg', 'prestige', 'shop', 'record'].forEach(x => { $('tab-' + x).style.display = 'none'; });
+  document.querySelectorAll('.tabbtn').forEach(x => x.classList.remove('on'));
+}
+document.querySelectorAll('.tabbtn').forEach(b => {
+  b.onclick = () => {
+    const t = b.dataset.tab;
+    if ($('tab-' + t).style.display !== 'none') hidePanels(); // 同じタブを押したら閉じる
+    else showPanel(t);
+  };
+});
+
+$('records-btn').onclick = () => {
+  if ($('tab-record').style.display !== 'none') hidePanels();
+  else showPanel('record');
+};
+
+/* ================= 設備アップグレード（借金で買う） ================= */
+function renderUpgrades() {
+  const box = $('upgrades'); box.innerHTML = '';
+  UPGS.forEach(u => {
+    const lv = S.up[u.id], maxed = lv >= u.max, cost = upgCost(u);
+    const div = document.createElement('div'); div.className = 'upg';
+    div.innerHTML = '<div class="info"><div class="nm">' + u.nm + ' <span class="lv">Lv.' + lv + (maxed ? ' MAX' : '') + '</span></div><div class="ds">' + u.ds + '</div></div>';
+    const b = document.createElement('button'); b.className = 'buybtn';
+    b.innerHTML = maxed ? 'MAX' : '購入<small>' + fmt(cost) + '</small>';
+    b.disabled = maxed || S.money < cost;
+    b.onclick = () => {
+      if (maxed || S.money < cost) return;
+      S.money -= cost;
+      S.up[u.id]++; S.lifeUp = (S.lifeUp || 0) + 1; tone(660, 0.08, 'square', 0.06); tone(990, 0.1, 'square', 0.06, 0.07);
+      renderUpgrades(); save();
+    };
+    div.appendChild(b); box.appendChild(div);
+  });
+}
+
+/* ================= 転生・鉄魂 ================= */
+function renderPrestige() {
+  const pend = pendingTekkon();
+  $('tekkon-owned').textContent = S.tekkon;
+  const btn = $('prestige-btn');
+  btn.disabled = pend < 1;
+  btn.textContent = pend < 1 ? '世代交代（相続ポイント1個から可能）' : '👨‍👦 世代交代して ' + pend + ' ポイント相続する';
+  const box = $('perm-shop'); box.innerHTML = '';
+  PERMS.forEach(p => {
+    const lv = S.perm[p.id], maxed = lv >= p.max, cost = permCost(p);
+    const div = document.createElement('div'); div.className = 'upg';
+    div.innerHTML = '<div class="info"><div class="nm">' + p.nm + ' <span class="lv">Lv.' + lv + (maxed ? ' MAX' : '') + '</span></div><div class="ds">' + p.ds + '</div></div>';
+    const b = document.createElement('button'); b.className = 'buybtn tk';
+    b.innerHTML = maxed ? 'MAX' : '📜 ' + cost + ' 個';
+    b.disabled = maxed || S.tekkon < cost;
+    b.onclick = () => {
+      if (S.tekkon < cost || maxed) return;
+      S.tekkon -= cost; S.perm[p.id]++; S.lifeUp = (S.lifeUp || 0) + 1; sfx.max();
+      if (p.id === 'armPlus') syncArms();
+      if (p.id === 'truckPlus') syncTrucks();
+      renderPrestige(); save();
+    };
+    div.appendChild(b); box.appendChild(div);
+  });
+  renderDiaShop();
+}
+function renderDiaShop() {
+  const box = $('dia-shop'); if (!box) return;
+  box.innerHTML = '';
+  DIA_SHOP.forEach(it => {
+    const lv = it.kind === 'perm' ? (S.diaUp[it.id] || 0) : 0;
+    const maxed = it.kind === 'perm' && lv >= it.max;
+    const div = document.createElement('div'); div.className = 'upg';
+    div.innerHTML = '<div class="info"><div class="nm">' + it.nm + (it.kind === 'perm' ? ' <span class="lv">' + lv + '/' + it.max + '</span>' : '') + '</div><div class="ds">' + it.ds + '</div></div>';
+    const b = document.createElement('button'); b.className = 'buybtn dia';
+    b.textContent = maxed ? 'MAX' : '💎 ' + it.cost;
+    b.disabled = maxed || S.dia < it.cost;
+    b.onclick = () => {
+      if (S.dia < it.cost || maxed) return;
+      S.dia -= it.cost;
+      if (it.id === 'fever') startFever(120);
+      else if (it.id === 'boostall') { const t = Date.now() + 30 * 60 * 1000; ['in','mag','fire','buy'].forEach(k => { S.boost[k] = t; }); floatText(camX + 206, 80, '🏭 全施設ブースト！', '#7ee7ff'); }
+      else if (it.id === 'repay') { const gain = Math.max(1000, Math.round(S.rate * 1800)); repay(gain); floatText(camX + 206, 80, '特別返済 -' + fmt(gain), '#7be495'); }
+      else if (it.id === 'clock') { S.runSecs = Math.max(0, S.runSecs - 3600); floatText(camX + 206, 80, '⏪ 利息時計まき戻し！', '#7ee7ff'); }
+      else if (it.kind === 'perm') { S.diaUp[it.id] = lv + 1; S.lifeUp = (S.lifeUp || 0) + 1; }
+      sfx.coin(); renderDiaShop(); save();
+    };
+    div.appendChild(b); box.appendChild(div);
+  });
+}
+function checkAch() {
+  if (!S.ach) S.ach = {};
+  ACHS.forEach(a => {
+    if (S.ach[a.id]) return;
+    let ok = false;
+    try { ok = a.test(); } catch (e) {}
+    if (ok) {
+      S.ach[a.id] = 1; S.dia += a.dia;
+      floatText(camX + 206, 86, '🏆 実績「' + a.nm + '」💎+' + a.dia, '#7ee7ff');
+      sfx.dia();
+    }
+  });
+}
+function doPrestige() {
+  const pend = pendingTekkon();
+  if (pend < 1) return false;
+  S.tekkon += pend; S.tekkonTotal += pend;
+  S.gen++; S.runEarnings = 0; S.runSecs = 0;
+  S.ingots = 0; S.molten = 0; S.charge = 0; S.money = 100; S.rate = 0;
+  UPGS.forEach(u => { S.up[u.id] = 0; });
+  ['in','mag','fire','buy'].forEach(k => { S.gauges[k] = 0; S.boost[k] = 0; });
+  pieces = []; arms.forEach(a => { a.stuck = []; a.state = 'toPile'; a.x = pileTarget(a); a.y = 54; });
+  spawnScrap(5);
+  sfx.fever(); floatText(camX + 206, 80, '🔥 ' + genName() + '、始動！', '#ffb27a');
+  renderPrestige(); renderUpgrades(); save();
+  return true;
+}
+$('prestige-btn').onclick = () => {
+  const pend = pendingTekkon();
+  if (pend < 1) return;
+  if (!confirm(genName() + 'から次の代へ。\n工場・設備・在庫・所持金は初期化され、利息の加速もリセットされます。\n借金（' + fmtFull(S.debt) + '）と相続ポイントは受け継がれます。\n相続ポイント ' + pend + ' 個を獲得します。よろしいですか？')) return;
+  doPrestige();
+};
+
+/* ================= 記録 ================= */
+function renderRecord() {
+  const net = S.rate - interestPerSec();
+  $('record-stats').innerHTML =
+    '現在の代：<b>' + genName() + '</b>（' + S.gen + '代目）<br>' +
+    '工場増築：<b>第' + factoryStage() + '期</b>（次の増築まで あと' + Math.max(0, 30 - (S.lifeUp || 0) % 30) + 'レベルぶん）<br>' +
+    '借金残高：<b>' + fmtFull(S.debt) + '</b>（利息加速 ×' + interestAccel().toFixed(2) + '）<br>' +
+    '総返済額：<b>' + fmtFull(S.totalRepaid) + '</b>／総インゴット：<b>' + S.totalIngots + '個</b><br>' +
+    'この代の返済額：<b>' + fmt(S.runEarnings) + '</b>（相続できるポイント：<b>📜 ' + pendingTekkon() + ' 個</b>）<br>' +
+    '相続ポイント：所持 <b>📜 ' + S.tekkon + ' 個</b>／累計獲得 <b>' + S.tekkonTotal + ' 個</b><br>' +
+    '累計プレイ：<b>' + Math.floor(S.playSecs / 60) + '分</b>／この代：<b>' + Math.floor(S.runSecs / 60) + '分</b>';
+  $('ach-list').innerHTML = ACHS.map(a => {
+    const done = S.ach && S.ach[a.id];
+    return '<span style="color:' + (done ? '#ffd34d' : '#8a7a5c') + '">' + (done ? '✅' : '🔒') + ' <b>' + a.nm + '</b>（' + a.ds + '）💎+' + a.dia + '</span>';
+  }).join('<br>');
+}
+
+/* ================= 広告（右上ポップアップ／ランダム効果） ================= */
+function startFever(sec) { S.feverUntil = Date.now() + sec * 1000; sfx.fever(); floatText(camX + 206, 56, '🔥 フィーバー!!', '#ffea00'); }
+const AD_REWARDS = [
+  { id: 'boost', label: '🏭 施設ブースト5分' },
+  { id: 'fever', label: '🔥 フィーバー20秒' },
+  { id: 'repay', label: '💰 特別返済（稼ぎ15分ぶん）' },
+  { id: 'dia', label: '💎 ダイヤ +3' }
+];
+let adPop = null; // {reward, expiresAt, watching}
+function applyAdReward(r) {
+  const now = Date.now();
+  if (r === 'boost') {
+    const ks = ['in', 'mag', 'fire', 'buy'];
+    const lowest = ks.reduce((a, k) => (effGauge(k) < effGauge(a) ? k : a), ks[0]);
+    S.boost[lowest] = now + 5 * 60 * 1000;
+    floatText(camX + 206, 80, '🏭 施設ブースト！', '#7ee7ff');
+  } else if (r === 'fever') { startFever(20); }
+  else if (r === 'repay') { const gain = Math.max(500, Math.round(S.rate * 900)); repay(gain); floatText(camX + 206, 80, '特別返済 -' + fmt(gain), '#7be495'); }
+  else if (r === 'dia') { S.dia += 3; sfx.dia(); }
+  sfx.coin();
+}
+function adTick() {
+  const now = Date.now();
+  if (!adPop) {
+    if (now >= S.adNext && !document.hidden) {
+      const rw = AD_REWARDS[Math.floor(Math.random() * AD_REWARDS.length)];
+      adPop = { reward: rw.id, expiresAt: now + 12000, watching: false };
+      $('ad-pop-reward').textContent = rw.label;
+      $('ad-mini-icon').textContent = rw.label.split(' ')[0];
+      $('ad-pop-btn').disabled = false;
+      $('ad-pop-btn').textContent = '▶ 広告を見てもらう';
+      $('ad-mini').style.display = 'flex';
+      $('ad-detail').style.display = 'none';
+      $('ad-pop').style.display = 'block';
+    }
+    return;
+  }
+  if (adPop.watching) return;
+  const left = adPop.expiresAt - now;
+  if (left <= 0) {
+    $('ad-pop').style.display = 'none';
+    adPop = null;
+    S.adNext = now + 150000; save();
+    return;
+  }
+  $('ad-mini-sec').textContent = Math.ceil(left / 1000);
+  $('ad-pop-bar').style.width = (left / 12000 * 100) + '%';
+}
+$('ad-mini').onclick = () => { $('ad-mini').style.display = 'none'; $('ad-detail').style.display = 'block'; };
+$('ad-pop-btn').onclick = () => {
+  if (!adPop || adPop.watching) return;
+  adPop.watching = true;
+  const btn = $('ad-pop-btn');
+  btn.disabled = true; btn.textContent = '▶ 広告再生中…（ダミー）';
+  let p = 0;
+  const iv = setInterval(() => {
+    p += 4;
+    $('ad-pop-bar').style.width = p + '%';
+    $('ad-mini-sec').textContent = '…';
+    if (p >= 100) {
+      clearInterval(iv);
+      const r = adPop.reward;
+      $('ad-pop').style.display = 'none';
+      adPop = null;
+      S.adNext = Date.now() + 180000;
+      applyAdReward(r); save();
+    }
+  }, 120);
+};
+
+/* ================= その他 ================= */
+$('btn-fever-dia').onclick = () => {
+  if (S.dia < 10) { alert('💎が足りません（10個必要）'); return; }
+  S.dia -= 10; startFever(120); save();
+};
+function syncSetUI() {
+  $('set-sfx-on').textContent = S.set.sfx ? 'ON' : 'OFF'; $('set-sfx-on').className = 'setbtn' + (S.set.sfx ? '' : ' off');
+  $('set-amb-on').textContent = S.set.amb ? 'ON' : 'OFF'; $('set-amb-on').className = 'setbtn' + (S.set.amb ? '' : ' off');
+  $('set-sfx-vol').value = Math.round(S.set.sfxVol * 100);
+  $('set-amb-vol').value = Math.round(S.set.ambVol * 100);
+}
+$('set-sfx-on').onclick = () => { S.set.sfx = S.set.sfx ? 0 : 1; syncSetUI(); save(); };
+$('set-amb-on').onclick = () => { S.set.amb = S.set.amb ? 0 : 1; ac(); syncSetUI(); save(); };
+$('set-sfx-vol').oninput = e => { S.set.sfxVol = e.target.value / 100; save(); };
+$('set-amb-vol').oninput = e => { S.set.ambVol = e.target.value / 100; ac(); save(); };
+$('btn-reset').onclick = () => { if (!confirm('データを消して二代目の最初からにしますか？')) return; localStorage.removeItem('scrap_factory_v2'); location.reload(); };
+$('offline-ok').onclick = () => { $('offline-modal').style.display = 'none'; };
+$('clear-ok').onclick = () => { $('clear-modal').style.display = 'none'; };
+
+/* ================= 表示更新 ================= */
+function renderStats() {
+  $('st-debt').textContent = S.cleared ? '🎉 完済！' : fmtFull(S.debt);
+  $('st-debt').className = S.cleared ? 'cleared' : '';
+  $('st-dia').textContent = S.dia;
+  $('st-gen').textContent = genName() + '社長';
+  $('st-rate').textContent = fmt(S.rate);
+  $('st-interest').textContent = fmt(interestPerSec());
+  const net = S.rate - interestPerSec();
+  const netEl = $('st-net');
+  netEl.textContent = (net >= 0 ? '+' : '−') + fmt(Math.abs(net));
+  netEl.className = net >= 0 ? 'plus' : 'minus';
+  $('st-money').textContent = fmt(S.money);
+  const f = feverOn();
+  $('fever-banner').style.display = f ? 'block' : 'none';
+  if (f) $('fever-time').textContent = Math.ceil((S.feverUntil - Date.now()) / 1000);
+  ['in', 'mag', 'fire', 'buy'].forEach(k => {
+    const g = effGauge(k);
+    const fill = $('of-' + k);
+    fill.style.height = g + '%';
+    fill.className = 'vfill' + (g >= 80 ? ' hot' : '');
+  });
+}
+
+/* ================= メインループ ================= */
+let lastT = performance.now(), uiTimer = 0, saveTimer = 0, earnedWindow = 0, lastRepaid = S.totalRepaid;
+function loop(t) {
+  const dt = Math.min(0.05, (t - lastT) / 1000); lastT = t;
+  camX += (camTX - camX) * Math.min(1, dt * 9);
+  if (Math.abs(camTX - camX) < 0.4) camX = camTX;
+  if (amb.on && Math.abs(camX - (amb._lc || 0)) > 50) { amb._lc = camX; ambTick(); }
+  armStep(dt); produceStep(dt); draw();
+  uiTimer += dt; saveTimer += dt;
+  if (uiTimer > 0.12) { uiTimer = 0; renderStats(); checkAch(); checkStageUp(); }
+  if (saveTimer > 5) {
+    saveTimer = 0;
+    const dr = S.totalRepaid - lastRepaid; lastRepaid = S.totalRepaid;
+    S.rate = S.rate * 0.5 + (dr / 5) * 0.5;
+    save();
+  }
+  adTick();
+  requestAnimationFrame(loop);
+}
+
+/* ================= 初期化 ================= */
+(function init() {
+  if (S.lifeUp === undefined) { S.lifeUp = Object.values(S.up).reduce((a, b) => a + b, 0) + Object.values(S.perm).reduce((a, b) => a + b, 0) * 2; S.stageSeen = factoryStage(); }
+  syncSetUI();
+  if (!pieces.length) spawnScrap(5);
+  palletCount = Math.min(12, S.ingots);
+  syncArms(); syncTrucks();
+  // オフライン：工場は半効率で返済、利息は基本分のみ軽く加算
+  const away = Math.floor((Date.now() - (S.lastSeen || Date.now())) / 1000);
+  if (away > 180 && S.debt > 0) {
+    const earned = Math.floor(Math.min(away, 8 * 3600) * S.rate * 0.5);
+    const interest = Math.floor(S.debt * BASE_R * Math.min(away, 8 * 3600) * 0.35);
+    if (earned > 0) { repay(earned); S.money += earned; }
+    S.debt += interest;
+    if (earned > 0 || interest > 0) {
+      $('offline-text').innerHTML = '不在のあいだ工場は半効率で回り、<b>' + fmt(earned) + '</b> を返済しました。<br>しかし利息も <b>' + fmt(interest) + '</b> 膨らんでいます…。';
+      $('offline-modal').style.display = 'flex';
+    }
+  }
+  renderUpgrades();
+  setInterval(save, 15000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { save(); if (AC && AC.state === 'running') AC.suspend(); }
+    else if (AC && AC.state === 'suspended') AC.resume();
+  });
+  setInterval(() => {
+    renderUpgrades();
+    if ($('tab-prestige').style.display !== 'none') renderPrestige();
+    if ($('tab-shop').style.display !== 'none') renderDiaShop();
+    if ($('tab-record').style.display !== 'none') renderRecord();
+  }, 2000);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
