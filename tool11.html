@@ -86,6 +86,9 @@
     table.ltbl th, table.ltbl td { border: 1px solid #c9c9c7; padding: 2px 1px; text-align: center; min-width: 24px; height: 30px; }
     table.ltbl thead th { background: #f4f4f2; position: sticky; top: 0; z-index: 2; font-size: 15px; font-weight: bold; }
     table.ltbl th.nm, table.ltbl td.nm { position: sticky; left: 0; z-index: 1; text-align: left; font-weight: bold; font-size: 14px; padding: 2px 4px; min-width: 96px; }
+    table.ltbl.nmf-surname th.nm, table.ltbl.nmf-surname td.nm { min-width: 80px; }
+    table.ltbl.nmf-initial th.nm, table.ltbl.nmf-initial td.nm { min-width: 44px; }
+    table.ltbl.nmf-initial td.nm.tot { white-space: normal; line-height: 1.15; font-size: 12px; }
     table.ltbl thead th.nm { z-index: 3; }
     table.ltbl td.tomo, table.ltbl th.tomo { background: #fef9c3; }
     table.ltbl tr.t-seishain td.nm { background: #ffffff; }
@@ -198,10 +201,23 @@ function hlRgba() {
   const r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
   return 'rgba(' + r + ',' + g + ',' + b + ',' + (LV.hlOpacity / 100) + ')';
 }
+const NM_BASE = { seishain: '#ffffff', keiyaku: '#f0fdf4', part: '#fdf2f8', itaku: '#eff6ff' };
+function hlOpaque(baseHex) {
+  const hex = /^#[0-9a-fA-F]{6}$/.test(LV.hlColor || '') ? LV.hlColor : '#facc15';
+  const a = Math.min(1, Math.max(0, (LV.hlOpacity ?? 40) / 100));
+  const c1 = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  const c2 = [1, 3, 5].map(i => parseInt((baseHex || '#ffffff').slice(i, i + 2), 16));
+  return 'rgb(' + c1.map((v, i) => Math.round(v * a + c2[i] * (1 - a))).join(',') + ')';
+}
 function applyHlLive() {
   if (!LV.hlOn || isAdmin()) return;
   const rgba = hlRgba();
-  document.querySelectorAll('#view-list table.ltbl tr.lv-mine td').forEach(td => { td.style.background = rgba; });
+  document.querySelectorAll('#view-list table.ltbl tr.lv-mine td').forEach(td => {
+    if (td.classList.contains('nm')) {
+      const t = [...td.closest('tr').classList].find(c => c.startsWith('t-'));
+      td.style.background = hlOpaque(t ? NM_BASE[t.slice(2)] : '#ffffff');
+    } else td.style.background = rgba;
+  });
 }
 /* 一覧表：A4横1枚に収まる範囲で文字と行高を最大化する（印刷直前に計算） */
 function fitPrint() {
@@ -246,6 +262,13 @@ function saveListImage() {
   const fail = () => alert('画像の保存に失敗しました。「A4で印刷」からPDFで保存してください。');
   const table = document.querySelector('#view-list table.ltbl');
   if (!table || !table.offsetWidth || !table.offsetHeight) { fail(); return; }
+  // 名前列は position:sticky のため、横スクロールした状態で実測すると名前だけ表示位置（固定位置）で
+  // 測れてしまい、日付列と重なって描かれる。計測の間だけ祖先スクローラーのスクロールを0に戻す。
+  const scrollers = [];
+  for (let el = table.parentElement; el && el !== document.body; el = el.parentElement) {
+    if (el.scrollLeft || el.scrollTop) { scrollers.push([el, el.scrollLeft, el.scrollTop]); el.scrollLeft = 0; el.scrollTop = 0; }
+  }
+  const restoreScroll = () => scrollers.forEach(([el, l, t]) => { el.scrollLeft = l; el.scrollTop = t; });
   try {
     const scale = 2, pad = 16, titleH = 48;
     const tR = table.getBoundingClientRect();
@@ -326,6 +349,7 @@ function saveListImage() {
       }
       flush();
     }
+    restoreScroll();
     cv.toBlob(b => {
       if (!b) { fail(); return; }
       const a = document.createElement('a');
@@ -334,7 +358,7 @@ function saveListImage() {
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     }, 'image/png');
-  } catch (e) { fail(); }
+  } catch (e) { restoreScroll(); fail(); }
 }
 const WD = ['日','月','火','水','木','金','土'];
 
@@ -626,14 +650,15 @@ function renderList() {
   h += '<div class="lv-controls"><button class="btn ghost small" id="lvToggle">表示設定' + (lvPanelOpen ? ' ▲' : ' ▼') + '</button><button class="btn small" id="btnPrint">A4で印刷</button><button class="btn small" id="btnImg">画像で保存</button></div>';
   if (lvPanelOpen) h += lvPanelHtml();
   h += '<div class="print-title">' + viewY + '年 ' + viewM + '月 休日一覧表</div>';
-  h += '<div class="card" style="padding:8px;"><div class="tblwrap"><table class="ltbl"><thead>';
+  h += '<div class="card" style="padding:8px;"><div class="tblwrap"><table class="ltbl nmf-' + LV.nameFmt + '"><thead>';
   h += '<tr><th class="nm"></th>' + dates.map(ds => { const d = parseD(ds); return '<th class="' + (rokuyoOf(ds) === '友引' ? 'tomo' : '') + '"' + (d.getDay() === 0 ? ' style="color:#dc2626;"' : d.getDay() === 6 ? ' style="color:#1d4ed8;"' : '') + '>' + WD[d.getDay()] + '</th>'; }).join('') + '<th>休計</th></tr>';
   h += '<tr><th class="nm"></th>' + dates.map(ds => { const d = parseD(ds); return '<th class="' + (rokuyoOf(ds) === '友引' ? 'tomo' : '') + '">' + d.getDate() + '</th>'; }).join('') + '<th></th></tr></thead><tbody>';
   visible.forEach(m => {
     let offCount = 0;
     const mine = myId && m.id === myId;
     const cellStyle = (mine && hl) ? ' style="background:' + hl + '"' : '';
-    h += '<tr class="t-' + m.type + (mine ? ' lv-mine' : '') + '"><td class="nm"' + cellStyle + '>' + (LV.showNo ? (m.no || actives.indexOf(m) + 1) + '. ' : '') + esc(displayName(m)) + '</td>';
+    const nmStyle = (mine && hl) ? ' style="background:' + hlOpaque(NM_BASE[m.type] || '#ffffff') + '"' : '';
+    h += '<tr class="t-' + m.type + (mine ? ' lv-mine' : '') + '"><td class="nm"' + nmStyle + '>' + (LV.showNo ? (m.no || actives.indexOf(m) + 1) + '. ' : '') + esc(displayName(m)) + '</td>';
     dates.forEach(ds => {
       const mk = cellMark(m, ds);
       if (mk.html.includes('>休<') || mk.html.includes('>有<')) offCount++;
@@ -642,7 +667,7 @@ function renderList() {
     });
     h += '<td' + cellStyle + '><b>' + offCount + '</b></td></tr>';
   });
-  h += '<tr><td class="nm" style="background:#f4f4f2;">休みの人数</td>' + dates.map(ds => {
+  h += '<tr><td class="nm tot" style="background:#f4f4f2;">休みの人数</td>' + dates.map(ds => {
     let n = 0;
     visible.forEach(m => { const wd = parseD(ds).getDay(); const off = (m.fixedOff && m.fixedOff.includes(wd) && !myReq(m.id, ds, 'cut')) || myReq(m.id, ds, 'kibou') || myReq(m.id, ds, 'yukyu'); if (off) n++; });
     return '<td style="background:#f4f4f2;"><b>' + n + '</b></td>';
