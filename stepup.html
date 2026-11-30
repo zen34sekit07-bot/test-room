@@ -155,6 +155,9 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
     .quiz-role .theme { display: block; font-size: 14px; font-weight: 400; color: #2563eb; margin-top: 2px; }
     .progress-bar { height: 10px; background: #e3e3e1; border-radius: 9999px; overflow: hidden; }
     #progress-fill { height: 100%; width: 0%; background: #2563eb; border-radius: 9999px; transition: width 0.25s ease; }
+    @media (prefers-reduced-motion: reduce) {
+      #progress-fill { transition: none; }
+    }
     .progress-text { font-size: 14px; font-weight: 700; color: #3d3d3d; margin-top: 6px; text-align: right; }
     .scale-legend { font-size: 12.5px; color: #6f6f6f; line-height: 1.6; margin-top: 10px; border-top: 1px solid #e3e3e1; padding-top: 10px; }
     .axis-head {
@@ -183,12 +186,12 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
     }
     .ans-btn.selected { background: #2563eb; border-color: #2563eb; color: #ffffff; }
     .ans-btn:active { transform: scale(0.96); }
-    .ans-caption { display: flex; justify-content: space-between; font-size: 11.5px; color: #8f8f8f; margin-top: 5px; }
+    .ans-caption { display: flex; justify-content: space-between; font-size: 11.5px; color: #6f6f6f; margin-top: 5px; }
     .sticky-bar {
       position: sticky;
       bottom: 0;
       background: rgba(244, 244, 242, 0.97);
-      padding: 10px 0 4px;
+      padding: 10px 0 calc(4px + env(safe-area-inset-bottom));
       display: flex;
       gap: 10px;
       align-items: stretch;
@@ -269,7 +272,7 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
       color: #6f6f6f;
       font-size: 12px;
       font-weight: 600;
-      padding: 6px 14px;
+      padding: 10px 16px;
       cursor: pointer;
       touch-action: manipulation;
     }
@@ -298,9 +301,9 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
     .modal-box p.intro { font-size: 14px; color: #3d3d3d; line-height: 1.6; margin: 0 0 12px 0; }
     .modal-box ul { font-size: 14px; color: #262626; line-height: 1.6; margin: 0 0 16px 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; }
     .modal-close-x {
-      position: absolute; top: 12px; right: 12px;
+      position: absolute; top: 3px; right: 3px;
       background: transparent; border: none; color: #171717;
-      cursor: pointer; padding: 4px; font-size: 18px;
+      cursor: pointer; padding: 12px; font-size: 18px; line-height: 1;
     }
   </style>
 </head>
@@ -314,7 +317,7 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
     <!-- 画面0：診断選択（ホーム） -->
     <section id="screen-home">
       <div class="card">
-        <h2 class="sec-title">診断を選んでください</h2>
+        <h2 class="sec-title" id="home-title" tabindex="-1">診断を選んでください</h2>
         <p class="lead">受けたい診断を選んでください。どちらも「今の自分」で答える自己チェックです。</p>
         <button type="button" class="module-card" id="btn-module-stepup">
           <span class="module-name">ステップアップ診断</span>
@@ -333,16 +336,16 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
     <section id="screen-role" class="hidden">
       <div class="home-nav"><button type="button" id="btn-back-home" class="btn-sub">‹ 診断の選択へもどる</button></div>
       <div class="card">
-        <h2 class="sec-title" id="role-screen-title">今の自分の状態を知る</h2>
+        <h2 class="sec-title" id="role-screen-title" tabindex="-1">今の自分の状態を知る</h2>
         <p class="lead" id="role-screen-lead">現在の役職を選んで、15の質問に「今の自分」で答えてください。結果はレーダーチャートと達成度で表示され、「今どこにいて、次に何を伸ばすか」が分かります。</p>
         <label class="fld-label" for="input-name">氏名（任意）</label>
         <input id="input-name" type="text" placeholder="例：山田 太郎" autocomplete="name">
         <p class="fld-label">現在の役職を選んでください</p>
         <div class="role-grid">
-          <button type="button" class="role-btn" data-role="shinjin">新入社員<span>1人前を目指す</span></button>
-          <button type="button" class="role-btn" data-role="ippan">一般社員<span>主任を目指す</span></button>
-          <button type="button" class="role-btn" data-role="shunin">主任<span>係長を目指す</span></button>
-          <button type="button" class="role-btn" data-role="kakaricho">係長<span>課長を目指す</span></button>
+          <button type="button" class="role-btn" data-role="shinjin" aria-pressed="false">新入社員<span>1人前を目指す</span></button>
+          <button type="button" class="role-btn" data-role="ippan" aria-pressed="false">一般社員<span>主任を目指す</span></button>
+          <button type="button" class="role-btn" data-role="shunin" aria-pressed="false">主任<span>係長を目指す</span></button>
+          <button type="button" class="role-btn" data-role="kakaricho" aria-pressed="false">係長<span>課長を目指す</span></button>
         </div>
         <button type="button" id="btn-start" class="btn-primary" disabled>アンケートに答える</button>
         <p id="role-hint" class="hint">まず役職を選んでください</p>
@@ -350,7 +353,8 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
       <details class="settings">
         <summary>結果の保存先設定（管理者用）</summary>
         <p>診断結果を送る Google Apps Script（ウェブアプリ）のURLを設定します。設定すると、結果画面で自動的に送信されます。未設定のときは、結果画面の「結果をPDFでダウンロード」から保存できます。</p>
-        <input id="input-gas-url" type="url" placeholder="https://script.google.com/macros/s/…/exec">
+        <label class="fld-label" for="input-gas-url">結果の保存先URL（管理者用）</label>
+        <input id="input-gas-url" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
         <button type="button" id="btn-save-gas" class="btn-sub">設定を保存する</button>
         <p id="gas-saved-msg" class="hint"></p>
       </details>
@@ -362,22 +366,22 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
     <!-- 画面2：アンケート -->
     <section id="screen-quiz" class="hidden">
       <div class="card">
-        <div class="quiz-role"><span id="quiz-role-label"></span><span class="theme" id="quiz-theme-label"></span></div>
+        <div class="quiz-role" id="quiz-title" tabindex="-1"><span id="quiz-role-label"></span><span class="theme" id="quiz-theme-label"></span></div>
         <div class="progress-bar"><div id="progress-fill"></div></div>
-        <div class="progress-text" id="progress-text">0 / 15 回答済み</div>
+        <div class="progress-text" id="progress-text" aria-live="polite">0 / 15 回答済み</div>
         <div class="scale-legend">1：まだできていない　2：あまりできていない　3：ある程度できている　4：できている　5：十分できている</div>
       </div>
       <div id="quiz-body"></div>
       <div class="sticky-bar">
         <button type="button" id="btn-back-role" class="btn-sub">役職選択へもどる</button>
-        <button type="button" id="btn-show-result" class="btn-primary" disabled>結果を見る</button>
+        <button type="button" id="btn-show-result" class="btn-primary" aria-describedby="progress-text" disabled>結果を見る</button>
       </div>
     </section>
 
     <!-- 画面3：結果 -->
     <section id="screen-result" class="hidden">
       <div class="card center">
-        <p class="result-role" id="result-role-label"></p>
+        <p class="result-role" id="result-role-label" tabindex="-1"></p>
         <p class="result-name" id="result-name-label"></p>
         <div class="total-pct"><span id="total-pct">0</span><span class="pct-unit">%</span></div>
         <p class="total-label">全体の達成度</p>
@@ -402,7 +406,7 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
       <div class="card">
         <div class="result-actions">
           <button type="button" id="btn-download" class="btn-primary">結果をPDFでダウンロード</button>
-          <p id="download-note" class="hint"></p>
+          <p id="download-note" class="hint" aria-live="polite"></p>
           <button type="button" id="btn-retry" class="btn-sub">もう一度診断する</button>
           <a class="btn-link" href="index.html">ポータルへ戻る</a>
         </div>
@@ -412,9 +416,9 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
 
   <!-- 出典・根拠モーダル -->
   <div id="sources-modal" class="modal-overlay hidden">
-    <div class="modal-box">
-      <button id="btn-close-sources-x" class="modal-close-x" type="button">✕</button>
-      <h3>出典・根拠</h3>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="sources-title">
+      <button id="btn-close-sources-x" class="modal-close-x" type="button" aria-label="閉じる">✕</button>
+      <h3 id="sources-title">出典・根拠</h3>
       <p class="intro">配布資料「キャリアステップ・ガイド」と「ステップアップ診断」のアンケートは、次の資料をもとに作成しています。</p>
       <ul>
         <li>経済産業省「人生100年時代の社会人基礎力について」（2018年）― 3つの能力（前に踏み出す力・考え抜く力・チームで働く力）と12の能力要素</li>
@@ -2198,6 +2202,8 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
     function showScreen(name) {
       Object.keys(screens).forEach((k) => screens[k].classList.toggle('hidden', k !== name));
       window.scrollTo(0, 0);
+      const t = screens[name].querySelector('[tabindex="-1"]');
+      if (t) t.focus({ preventScroll: true });
     }
 
     // ===== 画面0：診断選択（ホーム） =====
@@ -2225,8 +2231,9 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
     const btnStart = $('btn-start');
     document.querySelectorAll('.role-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
-        document.querySelectorAll('.role-btn').forEach((b) => b.classList.remove('selected'));
+        document.querySelectorAll('.role-btn').forEach((b) => { b.classList.remove('selected'); b.setAttribute('aria-pressed', 'false'); });
         btn.classList.add('selected');
+        btn.setAttribute('aria-pressed', 'true');
         state.role = btn.dataset.role;
         btnStart.disabled = false;
         $('role-hint').textContent = state.module === 'dodai'
@@ -2264,7 +2271,7 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
       role.axes.forEach((axis, ai) => {
         const card = document.createElement('div');
         card.className = 'card';
-        const head = document.createElement('p');
+        const head = document.createElement('h3');
         head.className = 'axis-head';
         head.textContent = '軸' + (ai + 1) + '：' + axis.name;
         card.appendChild(head);
@@ -2272,9 +2279,12 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
           const idx = ai * 3 + qi;
           const block = document.createElement('div');
           block.className = 'q-block';
+          block.setAttribute('role', 'group');
           const text = document.createElement('p');
           text.className = 'q-text';
+          text.id = 'q-text-' + idx;
           text.innerHTML = '<span class="q-no">Q' + (idx + 1) + '</span>' + q;
+          block.setAttribute('aria-labelledby', text.id);
           block.appendChild(text);
           const row = document.createElement('div');
           row.className = 'ans-row';
@@ -2285,6 +2295,7 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
             b.textContent = v;
             b.dataset.q = idx;
             b.dataset.v = v;
+            b.setAttribute('aria-pressed', 'false');
             b.addEventListener('click', () => selectAnswer(idx, v));
             row.appendChild(b);
           }
@@ -2372,7 +2383,7 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
       themes.forEach((theme) => {
         const card = document.createElement('div');
         card.className = 'card';
-        const head = document.createElement('p');
+        const head = document.createElement('h3');
         head.className = 'axis-head';
         head.textContent = theme.name;
         card.appendChild(head);
@@ -2380,9 +2391,12 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
           const idx = themes.indexOf(theme) * 3 + qi;
           const block = document.createElement('div');
           block.className = 'q-block';
+          block.setAttribute('role', 'group');
           const text = document.createElement('p');
           text.className = 'q-text';
+          text.id = 'q-text-' + idx;
           text.innerHTML = '<span class="q-no">Q' + (idx + 1) + '</span>' + item.q;
+          block.setAttribute('aria-labelledby', text.id);
           block.appendChild(text);
           const row = document.createElement('div');
           row.className = 'ans-row';
@@ -2393,6 +2407,7 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
             b.textContent = v;
             b.dataset.q = idx;
             b.dataset.v = v;
+            b.setAttribute('aria-pressed', 'false');
             b.addEventListener('click', () => selectAnswer(idx, v));
             row.appendChild(b);
           }
@@ -2411,7 +2426,9 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
     function selectAnswer(idx, v) {
       state.answers[idx] = v;
       document.querySelectorAll('.ans-btn[data-q="' + idx + '"]').forEach((b) => {
-        b.classList.toggle('selected', Number(b.dataset.v) === v);
+        const sel = Number(b.dataset.v) === v;
+        b.classList.toggle('selected', sel);
+        b.setAttribute('aria-pressed', sel ? 'true' : 'false');
       });
       updateProgress();
     }
@@ -2515,6 +2532,7 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
           options: {
             responsive: true,
             maintainAspectRatio: true,
+            animation: (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? false : undefined,
             layout: { padding: { left: 12, right: 12, top: 8, bottom: 8 } },
             scales: {
               r: {
@@ -2628,8 +2646,11 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
           toggle.type = 'button';
           toggle.className = 'dd-toggle';
           toggle.textContent = 'もっと知りたい（疑問を選んで解説を読む）';
+          toggle.setAttribute('aria-expanded', 'false');
+          toggle.setAttribute('aria-controls', 'dd-panel-' + w.idx);
           const panel = document.createElement('div');
           panel.className = 'dd-panel';
+          panel.id = 'dd-panel-' + w.idx;
           panel.style.display = 'none';
           const lead = document.createElement('p');
           lead.className = 'dd-lead';
@@ -2662,6 +2683,7 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
           toggle.addEventListener('click', () => {
             const open = panel.style.display !== 'none';
             panel.style.display = open ? 'none' : 'block';
+            toggle.setAttribute('aria-expanded', open ? 'false' : 'true');
             toggle.textContent = open ? 'もっと知りたい（疑問を選んで解説を読む）' : '閉じる';
           });
           ddWrap.appendChild(toggle);
@@ -3029,11 +3051,31 @@ AIアシスタント: Gemini (Google) / Muse (Meta)
     });
     // 出典・根拠モーダル
     const sourcesModal = $('sources-modal');
-    $('btn-open-sources').addEventListener('click', () => sourcesModal.classList.remove('hidden'));
-    const closeSources = () => sourcesModal.classList.add('hidden');
+    const sourcesOpener = $('btn-open-sources');
+    function openSources() {
+      sourcesModal.classList.remove('hidden');
+      $('btn-close-sources-x').focus();
+    }
+    function closeSources() {
+      if (sourcesModal.classList.contains('hidden')) return;
+      sourcesModal.classList.add('hidden');
+      sourcesOpener.focus();
+    }
+    sourcesOpener.addEventListener('click', openSources);
     $('btn-close-sources').addEventListener('click', closeSources);
     $('btn-close-sources-x').addEventListener('click', closeSources);
     sourcesModal.addEventListener('click', (e) => { if (e.target === sourcesModal) closeSources(); });
+    document.addEventListener('keydown', (e) => {
+      if (sourcesModal.classList.contains('hidden')) return;
+      if (e.key === 'Escape') { closeSources(); return; }
+      if (e.key !== 'Tab') return;
+      const focusables = sourcesModal.querySelectorAll('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+      if (!focusables.length) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
   </script>
 </body>
 </html>

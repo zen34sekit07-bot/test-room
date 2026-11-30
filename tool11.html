@@ -26,7 +26,8 @@
     .card { background: #ffffff; border: 2px solid #d9d9d7; border-radius: 14px; padding: 14px; margin-bottom: 14px; }
     .userbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .userbar select { font-size: 16px; padding: 10px; border: 2px solid #262626; border-radius: 10px; background: #ffffff; flex: 1; min-width: 150px; }
-    .tabs { position: fixed; left: 0; right: 0; bottom: 0; background: #ffffff; border-top: 2px solid #d9d9d7; display: flex; z-index: 40; }
+    .tabs { position: fixed; left: 0; right: 0; bottom: 0; background: #ffffff; border-top: 2px solid #d9d9d7; display: flex; z-index: 40; padding-bottom: env(safe-area-inset-bottom); }
+    button, .cell { touch-action: manipulation; }
     .tabs button { flex: 1; background: none; border: none; font-size: 12px; font-weight: bold; color: #555555; padding: 10px 1px 14px; cursor: pointer; white-space: nowrap; }
     .tabs button.on { color: #1d4ed8; box-shadow: inset 0 3px 0 #2563eb; }
     .monthbar { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
@@ -57,12 +58,13 @@
     .warn.red { background: #fee2e2; border-color: #dc2626; }
     .okbox { background: #dcfce7; border: 2px solid #16a34a; border-radius: 10px; padding: 12px; font-size: 15px; line-height: 1.6; margin: 10px 0; }
     .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 50; display: none; }
-    .sheet { position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%); width: min(94vw, 520px); max-height: 88dvh; overflow-y: auto; background: #ffffff; border-radius: 16px; padding: 18px; z-index: 51; display: none; }
+    .sheet { position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%); width: min(94vw, 520px); max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain; background: #ffffff; border-radius: 16px; padding: 18px; z-index: 51; display: none; }
     .sheet.open, .sheet-bg.open { display: block; }
-    .sheet h3 { font-size: 19px; margin: 0 0 8px; }
+    .sheet h2, .sheet h3 { font-size: 19px; margin: 0 0 8px; }
     .kv { font-size: 15px; line-height: 1.7; }
     .kv b { color: #1d4ed8; }
     table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+    table.ltbl, table.tbl { font-variant-numeric: tabular-nums; }
     table.tbl th, table.tbl td { border: 1px solid #d9d9d7; padding: 6px 4px; text-align: center; }
     table.tbl th { background: #f4f4f2; }
     table.tbl td.name, table.tbl th.name { text-align: left; font-weight: bold; white-space: nowrap; }
@@ -105,7 +107,7 @@
     table.ltbl td.off-auto { background: #ffedd5; }
     table.ltbl td.off-fixed.tomo { background: #fee2e2; }
     .mk-duty { display: block; font-size: 11px; color: #2563eb; font-weight: bold; }
-    .mk-cut { color: #9ca3af; font-size: 13px; }
+    .mk-cut { color: #6b7280; font-size: 13px; }
     /* 一覧表：表示設定パネル */
     .lv-controls { display: flex; gap: 8px; margin-bottom: 10px; }
     .lv-panel .grp { margin-bottom: 14px; }
@@ -147,7 +149,7 @@
 
     <div class="card">
         <div class="userbar">
-            <span style="font-weight:bold;">利用者：</span>
+            <label for="userSelect" style="font-weight:bold;">利用者：</label>
             <select id="userSelect"></select>
         </div>
         <div id="mySummary" style="margin-top:10px;"></div>
@@ -171,7 +173,7 @@
 </div>
 
 <div class="sheet-bg" id="sheetBg"></div>
-<div class="sheet" id="daySheet"></div>
+<div class="sheet" id="daySheet" role="dialog" aria-modal="true"></div>
 
 <script>
 'use strict';
@@ -586,7 +588,7 @@ function renderCal() {
       } else if (myReq(m.id, ds, 'kibou')) { mine = '<div class="mine" style="color:#1d4ed8;">希望休</div>'; myOff = true; }
       else if (myReq(m.id, ds, 'yukyu')) { mine = '<div class="mine" style="color:#7c3aed;">有給</div>'; myOff = true; }
     }
-    h += '<div class="cell' + (ds === todayStr ? ' today' : '') + (isConflict(ds) ? ' conflict' : '') + (myOff ? ' myoff' : '') + '" data-date="' + ds + '">'
+    h += '<div class="cell' + (ds === todayStr ? ' today' : '') + (isConflict(ds) ? ' conflict' : '') + (myOff ? ' myoff' : '') + '" data-date="' + ds + '" tabindex="0" role="button">'
       + '<span class="dnum">' + d.getDate() + '</span> <span class="rokuyo">' + (rokuyoOf(ds) || '') + '</span>'
       + '<span class="busy busy-' + lv + '">' + BUSY_MARK[lv] + '</span>'
       + (duty.early.length ? '<div class="duty">早:' + duty.early.map(n => '<span class="pn">' + n.split(' ')[0] + '</span>').join('・') + '</div>' : '')
@@ -598,7 +600,10 @@ function renderCal() {
   el.innerHTML = h;
   $('prevM').addEventListener('click', () => { viewM--; if (viewM < 1) { viewM = 12; viewY--; } renderAll(); });
   $('nextM').addEventListener('click', () => { viewM++; if (viewM > 12) { viewM = 1; viewY++; } renderAll(); });
-  el.querySelectorAll('.cell').forEach(c => c.addEventListener('click', () => openDay(c.dataset.date)));
+  el.querySelectorAll('.cell').forEach(c => {
+    c.addEventListener('click', () => { lastCellEl = c; openDay(c.dataset.date); });
+    c.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); lastCellEl = c; openDay(c.dataset.date); } });
+  });
 }
 
 /* ================= 一覧表 ================= */
@@ -647,7 +652,7 @@ function renderList() {
   const myId = isAdmin() ? null : currentUserId;
   const hl = (LV.hlOn && myId) ? hlRgba() : null;
   let h = '<div class="monthbar"><button class="mnav" id="prevM2">‹ 前月</button><div class="mtitle">' + viewY + '年 ' + viewM + '月 休日一覧表</div><button class="mnav" id="nextM2">翌月 ›</button></div>';
-  h += '<div class="lv-controls"><button class="btn ghost small" id="lvToggle">表示設定' + (lvPanelOpen ? ' ▲' : ' ▼') + '</button><button class="btn small" id="btnPrint">A4で印刷</button><button class="btn small" id="btnImg">画像で保存</button></div>';
+  h += '<div class="lv-controls"><button class="btn ghost small" id="lvToggle" aria-expanded="' + (lvPanelOpen ? 'true' : 'false') + '" aria-controls="lvPanel">表示設定' + (lvPanelOpen ? ' ▲' : ' ▼') + '</button><button class="btn small" id="btnPrint">A4で印刷</button><button class="btn small" id="btnImg">画像で保存</button></div>';
   if (lvPanelOpen) h += lvPanelHtml();
   h += '<div class="print-title">' + viewY + '年 ' + viewM + '月 休日一覧表</div>';
   h += '<div class="card" style="padding:8px;"><div class="tblwrap"><table class="ltbl nmf-' + LV.nameFmt + '"><thead>';
@@ -699,12 +704,13 @@ function renderList() {
 }
 
 /* ================= 日シート ================= */
+let lastCellEl = null;
 function openDay(ds) {
   const d = parseD(ds);
   const lv = busyLevel(ds);
   const duty = dutyOn(ds);
   const m = me();
-  let h = '<h3>' + (d.getMonth()+1) + '月' + d.getDate() + '日（' + WD[d.getDay()] + '） ' + (rokuyoOf(ds) || '') + '</h3>';
+  let h = '<h2>' + (d.getMonth()+1) + '月' + d.getDate() + '日（' + WD[d.getDay()] + '） ' + (rokuyoOf(ds) || '') + '</h2>';
   h += '<div class="kv">混雑：<b class="busy-' + lv + '">' + BUSY_MARK[lv] + ' ' + BUSY_LABEL[lv] + '</b> ／ 希望休の枠：' + DB.settings.capacity[lv] + '人（現在 ' + kibouCount(ds) + '人）</div>';
   h += '<div class="kv">当番：早番 ' + (duty.early.join('、') || 'なし') + ' ／ 遅番 ' + (duty.late.join('、') || 'なし') + '</div>';
   const offList = [];
@@ -713,14 +719,14 @@ function openDay(ds) {
   reqsOn(ds, 'yukyu').forEach(r => { const mm = memberOf(r.memberId); if (mm) offList.push(esc(mm.name) + '（有給' + (r.status === 'auto' ? '・自動' : '') + '）'); });
   reqsOn(ds, 'half').forEach(r => { const mm = memberOf(r.memberId); if (mm) offList.push(esc(mm.name) + '（' + esc(r.note || '半日休み') + '）'); });
   h += '<div class="kv">休みの人：' + (offList.join('、') || 'なし') + '</div>';
-  if (isConflict(ds)) h += '<div class="warn red"><b>希望が枠を超えています（競合）。</b><br>' + DB.settings.discussDay + '日までに話し合って ' + DB.settings.capacity[lv] + ' 人に絞ってください。決まらない場合は ' + DB.settings.lotteryDay + ' 日にランダム抽選で決まります。</div>';
+  if (isConflict(ds)) h += '<div class="warn red" role="alert"><b>希望が枠を超えています（競合）。</b><br>' + DB.settings.discussDay + '日までに話し合って ' + DB.settings.capacity[lv] + ' 人に絞ってください。決まらない場合は ' + DB.settings.lotteryDay + ' 日にランダム抽選で決まります。</div>';
 
   if (m) {
     const t = typeOf(m);
     const myDuties = myDuty(m, ds);
     const isFixed = m.fixedOff && m.fixedOff.includes(d.getDay());
-    if (myDuties.length) h += '<div class="warn">⚠ この日はあなたの<b>' + myDuties.join('・') + '当番</b>です。休む場合は代わりを探すなど、事前に調整してください。</div>';
-    if (lv === 'busy') h += '<div class="warn">⚠ この日は「できれば休みをつけないで」の日です。</div>';
+    if (myDuties.length) h += '<div class="warn" role="alert">⚠ この日はあなたの<b>' + myDuties.join('・') + '当番</b>です。休む場合は代わりを探すなど、事前に調整してください。</div>';
+    if (lv === 'busy') h += '<div class="warn" role="alert">⚠ この日は「できれば休みをつけないで」の日です。</div>';
     h += '<div style="margin-top:6px;">';
     if (isFixed) {
       const cut = myReq(m.id, ds, 'cut');
@@ -749,6 +755,7 @@ function openDay(ds) {
   $('daySheet').classList.add('open');
   $('sheetBg').classList.add('open');
   $('closeSheet').addEventListener('click', closeDay);
+  $('closeSheet').focus();
   if (m) {
     const add = (kind) => () => { DB.requests.push({ id: 'r' + Date.now() + Math.floor(Math.random()*999), memberId: m.id, date: ds, kind, status: 'pending', note: '' }); save(); closeDay(); renderAll(); };
     const del = (kind) => () => { DB.requests = DB.requests.filter(r => !(r.memberId === m.id && r.date === ds && r.kind === kind)); save(); closeDay(); renderAll(); };
@@ -765,8 +772,12 @@ function openDay(ds) {
     }));
   }
 }
-function closeDay() { $('daySheet').classList.remove('open'); $('sheetBg').classList.remove('open'); }
+function closeDay() {
+  $('daySheet').classList.remove('open'); $('sheetBg').classList.remove('open');
+  if (lastCellEl && document.contains(lastCellEl)) lastCellEl.focus();
+}
 $('sheetBg').addEventListener('click', closeDay);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('daySheet').classList.contains('open')) closeDay(); });
 
 /* ================= 自分の状況 ================= */
 function renderMine() {
@@ -875,12 +886,12 @@ function renderAdmin() {
   // 設定
   const s = DB.settings;
   h += '<div class="card"><h2 class="sec" style="margin-top:0;">全体設定</h2>'
-    + '<label class="f">希望休の枠：○の日</label><input class="t" type="number" id="capCalm" value="' + s.capacity.calm + '">'
-    + '<label class="f">△の日</label><input class="t" type="number" id="capMid" value="' + s.capacity.mid + '">'
-    + '<label class="f">☓の日</label><input class="t" type="number" id="capBusy" value="' + s.capacity.busy + '">'
-    + '<label class="f">締切（希望）／話し合い期限／抽選日</label><div style="display:flex;gap:6px;">'
-    + '<input class="t" type="number" id="dlDay" value="' + s.deadlineDay + '"><input class="t" type="number" id="dcDay" value="' + s.discussDay + '"><input class="t" type="number" id="ltDay" value="' + s.lotteryDay + '"></div>'
-    + '<label class="f">公休の目標日数</label><input class="t" type="number" id="kokyuTarget" value="' + s.kokyuTarget + '">'
+    + '<label class="f" for="capCalm">希望休の枠：○の日</label><input class="t" type="number" id="capCalm" value="' + s.capacity.calm + '">'
+    + '<label class="f" for="capMid">△の日</label><input class="t" type="number" id="capMid" value="' + s.capacity.mid + '">'
+    + '<label class="f" for="capBusy">☓の日</label><input class="t" type="number" id="capBusy" value="' + s.capacity.busy + '">'
+    + '<label class="f" for="dlDay">締切（希望）／話し合い期限／抽選日</label><div style="display:flex;gap:6px;">'
+    + '<input class="t" type="number" id="dlDay" value="' + s.deadlineDay + '" aria-label="締切（希望）"><input class="t" type="number" id="dcDay" value="' + s.discussDay + '" aria-label="話し合い期限"><input class="t" type="number" id="ltDay" value="' + s.lotteryDay + '" aria-label="抽選日"></div>'
+    + '<label class="f" for="kokyuTarget">公休の目標日数</label><input class="t" type="number" id="kokyuTarget" value="' + s.kokyuTarget + '">'
     + '<button class="btn" id="saveSettings">設定を保存</button></div>';
 
   // メンバー管理
@@ -928,16 +939,17 @@ function memberForm(id) {
   const m = id ? memberOf(id) : { id: null, name: '', type: DB.types[0].id, dept: '施工課', fixedOff: [1,2], tobanEarly: [], tobanLate: [], loseCount: 0, active: true };
   const box = $('memberForm');
   box.innerHTML = '<form id="mf" class="card" style="background:#f9fafb;"><h2 class="sec" style="margin-top:0;">' + (id ? 'メンバー編集' : 'メンバー追加') + '</h2>'
-    + '<label class="f">番号（一覧表の番号）</label><input class="t" type="number" name="no" value="' + (m.no || '') + '">'
-    + '<label class="f">名前</label><input class="t" name="name" value="' + esc(m.name) + '">'
-    + '<label class="f">雇用形態</label><select class="t" name="type">' + DB.types.map(t => '<option value="' + t.id + '"' + (t.id === m.type ? ' selected' : '') + '>' + esc(t.name) + '</option>').join('') + '</select>'
-    + '<label class="f">所属</label><input class="t" name="dept" value="' + esc(m.dept) + '">'
+    + '<label class="f" for="mfNo">番号（一覧表の番号）</label><input class="t" type="number" id="mfNo" name="no" value="' + (m.no || '') + '">'
+    + '<label class="f" for="mfName">名前</label><input class="t" id="mfName" name="name" value="' + esc(m.name) + '">'
+    + '<div id="mfNameErr" style="display:none;color:#dc2626;font-weight:bold;font-size:14px;margin-top:6px;">名前を入力してください</div>'
+    + '<label class="f" for="mfType">雇用形態</label><select class="t" id="mfType" name="type">' + DB.types.map(t => '<option value="' + t.id + '"' + (t.id === m.type ? ' selected' : '') + '>' + esc(t.name) + '</option>').join('') + '</select>'
+    + '<label class="f" for="mfDept">所属</label><input class="t" id="mfDept" name="dept" value="' + esc(m.dept) + '">'
     + '<label class="f">定休日（曜日）</label>' + wdChecks('fixedOff', m.fixedOff)
     + '<label style="display:flex;gap:8px;align-items:center;font-size:15px;margin-top:8px;"><input type="checkbox" name="noFixed" style="width:20px;height:20px;"' + (m.fixedOff === null ? ' checked' : '') + '> 固定なし（希望ベース）</label>'
     + '<label class="f">早番の当番（曜日）</label>' + wdChecks('tobanEarly', m.tobanEarly)
     + '<label class="f">遅番の当番（曜日）</label>' + wdChecks('tobanLate', m.tobanLate)
-    + '<label class="f">有給消化期間（退職時など）開始日</label><input class="t" type="date" name="leaveFrom" value="' + (m.leaveFrom || '') + '">'
-    + '<label class="f">有給消化期間 終了日</label><input class="t" type="date" name="leaveTo" value="' + (m.leaveTo || '') + '">'
+    + '<label class="f" for="mfLeaveFrom">有給消化期間（退職時など）開始日</label><input class="t" type="date" id="mfLeaveFrom" name="leaveFrom" value="' + (m.leaveFrom || '') + '">'
+    + '<label class="f" for="mfLeaveTo">有給消化期間 終了日</label><input class="t" type="date" id="mfLeaveTo" name="leaveTo" value="' + (m.leaveTo || '') + '">'
     + '<div class="kv" style="color:#555555;">期間を入れると、定休日以外の日が自動で有給（消化）として記録されます。</div>'
     + '<label style="display:flex;gap:8px;align-items:center;font-size:15px;margin-top:12px;"><input type="checkbox" name="active" style="width:20px;height:20px;"' + (m.active ? ' checked' : '') + '> 有効なメンバー</label>'
     + '<button class="btn" type="submit">保存する</button></form>';
@@ -945,9 +957,15 @@ function memberForm(id) {
   $('mf').addEventListener('submit', e => {
     e.preventDefault();
     const f = e.target;
+    if (!f.name.value.trim()) {
+      $('mfNameErr').style.display = 'block';
+      f.name.focus();
+      return;
+    }
+    $('mfNameErr').style.display = 'none';
     const data = {
       no: Number(f.no.value) || null,
-      name: f.name.value.trim() || '無名',
+      name: f.name.value.trim(),
       type: f.type.value, dept: f.dept.value.trim() || '施工課',
       fixedOff: f.noFixed.checked ? null : readChecks(f, 'fixedOff'),
       tobanEarly: readChecks(f, 'tobanEarly'), tobanLate: readChecks(f, 'tobanLate'),
@@ -969,18 +987,25 @@ function typeForm(id) {
   const box = $('typeForm');
   const yn = (name, val) => '<div class="chkrow"><label><input type="radio" name="' + name + '" value="1"' + (val ? ' checked' : '') + '> あり</label><label><input type="radio" name="' + name + '" value="0"' + (!val ? ' checked' : '') + '> なし</label></div>';
   box.innerHTML = '<form id="tf" class="card" style="background:#f9fafb;"><h2 class="sec" style="margin-top:0;">' + (id ? '雇用形態の編集' : '雇用形態の追加') + '</h2>'
-    + '<label class="f">名称</label><input class="t" name="name" value="' + esc(t.name) + '">'
+    + '<label class="f" for="tfName">名称</label><input class="t" id="tfName" name="name" value="' + esc(t.name) + '">'
+    + '<div id="tfNameErr" style="display:none;color:#dc2626;font-weight:bold;font-size:14px;margin-top:6px;">名前を入力してください</div>'
     + '<label class="f">公休ルール</label>' + yn('kokyu', t.kokyu)
     + '<label class="f">公休超過時の警告</label>' + yn('warnOver', t.warnOver)
     + '<label class="f">早番・遅番の当番</label>' + yn('toban', t.toban)
     + '<label class="f">有給</label>' + yn('yukyu', t.yukyu)
-    + '<label class="f">有給の付与日数（年）</label><input class="t" type="number" name="grant" value="' + t.yukyuGrant + '">'
+    + '<label class="f" for="tfGrant">有給の付与日数（年）</label><input class="t" type="number" id="tfGrant" name="grant" value="' + t.yukyuGrant + '">'
     + '<button class="btn" type="submit">保存する</button></form>';
   box.scrollIntoView({ behavior: 'smooth' });
   $('tf').addEventListener('submit', e => {
     e.preventDefault();
     const f = e.target;
-    const data = { name: f.name.value.trim() || '無名', kokyu: f.kokyu.value === '1', warnOver: f.warnOver.value === '1', toban: f.toban.value === '1', yukyu: f.yukyu.value === '1', yukyuGrant: Number(f.grant.value) || 0 };
+    if (!f.name.value.trim()) {
+      $('tfNameErr').style.display = 'block';
+      f.name.focus();
+      return;
+    }
+    $('tfNameErr').style.display = 'none';
+    const data = { name: f.name.value.trim(), kokyu: f.kokyu.value === '1', warnOver: f.warnOver.value === '1', toban: f.toban.value === '1', yukyu: f.yukyu.value === '1', yukyuGrant: Number(f.grant.value) || 0 };
     if (id) Object.assign(DB.types.find(x => x.id === id), data);
     else DB.types.push(Object.assign({ id: 't' + Date.now() }, data));
     save(); renderAll();
@@ -991,6 +1016,12 @@ function runLottery(ds) {
   const cap = DB.settings.capacity[busyLevel(ds)];
   const cands = DB.requests.filter(r => r.date === ds && r.kind === 'kibou' && r.status === 'pending');
   if (cands.length <= cap) return;
+  const d = parseD(ds);
+  const msg = (d.getMonth()+1) + '月' + d.getDate() + '日（' + WD[d.getDay()] + '）の抽選を実行します。\n'
+    + '対象：希望 ' + cands.length + ' 人（枠 ' + cap + ' 人）\n'
+    + '実行すると当たり・外れが確定し、抽選の記録が残ります。\n'
+    + 'この操作は元に戻せません。実行しますか？';
+  if (!confirm(msg)) return;
   // 外れた回数が多い人ほど当たりやすく（重み = 1 + 外れ回数）
   const pool = [...cands];
   const winners = [];
@@ -1027,7 +1058,11 @@ function finalizeMonth() {
 function renderAll() {
   renderUserBar();
   ['cal','list','mine','leave','rules','admin'].forEach(k => $('view-' + k).classList.toggle('hidden', k !== currentTab));
-  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === currentTab));
+  document.querySelectorAll('.tabs button').forEach(b => {
+    const on = b.dataset.tab === currentTab;
+    b.classList.toggle('on', on);
+    if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
   if (currentTab === 'cal') renderCal();
   if (currentTab === 'list') renderList();
   if (currentTab === 'mine') renderMine();
