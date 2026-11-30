@@ -52,7 +52,7 @@
     .notfound { font-size: 14px; color: #b91c1c; font-weight: bold; margin-top: 10px; display: none; }
     .code-echo { display: none; margin-top: 14px; text-align: center; }
     .code-echo .label { font-size: 13px; color: #555555; margin-bottom: 4px; }
-    .code-echo .chars { font-size: 38px; font-weight: bold; letter-spacing: 4px; }
+    .code-echo .chars { font-size: 38px; font-weight: bold; letter-spacing: 4px; font-variant-numeric: tabular-nums; }
     .code-echo .chars .diff-char { color: #dc2626; background: #fee2e2; border-radius: 6px; padding: 0 3px; }
     .code-echo .pair-note { font-size: 14px; color: #b91c1c; font-weight: bold; margin-top: 6px; }
     .btn {
@@ -68,7 +68,7 @@
     .verdict.ng { display: block; background: #fee2e2; border: 3px solid #dc2626; color: #991b1b; }
     .product-visual { text-align: center; margin: 8px 0 4px; }
     .product-name { font-size: 20px; font-weight: bold; text-align: center; margin: 6px 0 2px; }
-    .product-code { font-size: 16px; font-weight: bold; text-align: center; color: #1d4ed8; letter-spacing: 2px; }
+    .product-code { font-size: 16px; font-weight: bold; text-align: center; color: #1d4ed8; letter-spacing: 2px; font-variant-numeric: tabular-nums; }
     .spec { font-size: 15px; line-height: 1.7; background: #f4f4f2; border-radius: 10px; padding: 10px 12px; margin-top: 10px; }
     .vs { display: flex; gap: 10px; margin-top: 10px; }
     .vs .col { flex: 1; border: 2px solid #d9d9d7; border-radius: 12px; padding: 10px; text-align: center; }
@@ -94,8 +94,12 @@
     .pair-table { width: 100%; border-collapse: collapse; font-size: 14px; }
     .pair-table th, .pair-table td { border: 1px solid #d9d9d7; padding: 8px; text-align: left; line-height: 1.5; }
     .pair-table th { background: #f4f4f2; }
-    .pair-table .cd { font-weight: bold; letter-spacing: 1px; white-space: nowrap; }
-    .backlink { display: inline-block; margin-bottom: 12px; color: #1d4ed8; font-weight: bold; text-decoration: none; font-size: 15px; }
+    .pair-table .cd { font-weight: bold; letter-spacing: 1px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .backlink { display: inline-block; margin: -12px 0 12px -8px; padding: 12px 8px; color: #1d4ed8; font-weight: bold; text-decoration: none; font-size: 15px; }
+    button, input { touch-action: manipulation; }
+    .code-label { display: block; font-size: 15px; font-weight: bold; margin-bottom: 6px; }
+    .card h2[tabindex="-1"]:focus { outline: none; }
+    .card h2.product-name { border-left: none; padding-left: 0; font-size: 20px; margin: 6px 0 2px; }
 </style>
 </head>
 <body>
@@ -107,56 +111,58 @@
     <div class="sample-note">⚠ 試作版：商品マスターはサンプルデータです。実データ（コード・写真・違いメモ）に差し替えて使います。写真の代わりに模式イラストを表示しています。</div>
 
     <div class="steps">
-        <div class="step-chip on" id="chip1">1 原文コード</div>
+        <div class="step-chip on" id="chip1" aria-current="step">1 原文コード</div>
         <div class="step-chip" id="chip2">2 指示書と照合</div>
         <div class="step-chip" id="chip3">3 違いを確認</div>
     </div>
 
     <!-- STEP 1 -->
     <div class="card" id="card1">
-        <h2>1. 注文書（原文）のコード</h2>
+        <h2 tabindex="-1">1. 注文書（原文）のコード</h2>
         <p class="hint">指示書はまだ見ないでください。注文書（原文）だけを見て、商品コードを入力してください。下の候補からタップでも選べます。</p>
-        <input class="code-input" id="origInput" type="text" autocomplete="off" autocapitalize="characters" placeholder="例：FCA-003">
+        <label class="code-label" for="origInput">注文書（原文）の商品コード</label>
+        <input class="code-input" id="origInput" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="origNotFound" placeholder="例：FCA-003">
         <div class="candidates" id="origCand"></div>
-        <p class="notfound" id="origNotFound">マスターにないコードです。原文をもう一度見てください。</p>
+        <p class="notfound" id="origNotFound" role="alert">マスターにないコードです。原文をもう一度見てください。</p>
         <div class="code-echo" id="origEcho">
             <div class="label">入力したコード（原文と見比べてください）</div>
             <div class="chars" id="origChars"></div>
             <div class="pair-note" id="origPairNote"></div>
         </div>
-        <button class="btn" id="toStep2" disabled>次へ（指示書と照合）</button>
+        <button class="btn" id="toStep2" disabled aria-describedby="origEcho">次へ（指示書と照合）</button>
     </div>
 
     <!-- STEP 2 -->
     <div class="card hidden" id="card2">
-        <h2>2. 指示書のコードと照合</h2>
+        <h2 tabindex="-1">2. 指示書のコードと照合</h2>
         <p class="hint">次に、指示書に印刷された商品コードを入力してください。原文のコードと自動で照合します。</p>
-        <input class="code-input" id="sheetInput" type="text" autocomplete="off" autocapitalize="characters" placeholder="指示書のコード">
+        <label class="code-label" for="sheetInput">指示書の商品コード</label>
+        <input class="code-input" id="sheetInput" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="sheetNotFound" placeholder="指示書のコード">
         <div class="candidates" id="sheetCand"></div>
-        <p class="notfound" id="sheetNotFound">マスターにないコードです。指示書をもう一度見てください。</p>
-        <div class="verdict" id="verdict"></div>
+        <p class="notfound" id="sheetNotFound" role="alert">マスターにないコードです。指示書をもう一度見てください。</p>
+        <div class="verdict" id="verdict" aria-live="polite"></div>
         <div id="ngDetail" class="hidden"></div>
-        <button class="btn" id="toStep3" disabled>商品の確認へ進む</button>
+        <button class="btn" id="toStep3" disabled aria-describedby="verdict">商品の確認へ進む</button>
         <button class="btn ghost" id="backTo1">‹ 原文コードを直す</button>
     </div>
 
     <!-- STEP 3 -->
     <div class="card hidden" id="card3">
-        <h2>3. 作る商品と「違い」の確認</h2>
+        <h2 tabindex="-1">3. 作る商品と「違い」の確認</h2>
         <div class="product-visual" id="pVisual"></div>
         <div class="product-name" id="pName"></div>
         <div class="product-code" id="pCode"></div>
         <div class="spec" id="pSpec"></div>
         <div id="pairArea"></div>
         <ul class="check-list" id="checkList"></ul>
-        <button class="btn" id="startWork" disabled>この内容で作成をはじめる</button>
+        <button class="btn" id="startWork" disabled aria-describedby="checkGuide">この内容で作成をはじめる</button>
         <button class="btn ghost" id="backTo2">‹ 照合に戻る</button>
     </div>
 
     <!-- DONE -->
     <div class="card hidden" id="cardDone">
         <div class="done-mark">✅</div>
-        <div class="product-name">照合OK・作成開始</div>
+        <h2 class="product-name" tabindex="-1">照合OK・作成開始</h2>
         <div class="spec" id="doneSummary"></div>
         <button class="btn" id="resetAll">次の注文を照合する</button>
     </div>
@@ -234,6 +240,17 @@ function svgFor(p, w) {
 const $ = id => document.getElementById(id);
 const state = { orig: null, sheet: null };
 
+function focusHeading(cardId) {
+  const h = document.querySelector('#' + cardId + ' h2');
+  if (h) h.focus({ preventScroll: true });
+}
+function setCurrentChip(n) {
+  ['chip1', 'chip2', 'chip3'].forEach((id, i) => {
+    if (i + 1 === n) $(id).setAttribute('aria-current', 'step');
+    else $(id).removeAttribute('aria-current');
+  });
+}
+
 function renderCandidates(el, prefix, onPick) {
   el.innerHTML = '';
   PRODUCTS.filter(p => !prefix || p.code.startsWith(prefix)).slice(0, 8).forEach(p => {
@@ -256,7 +273,10 @@ function setOrig(code) {
   $('origInput').value = code;
   const p = byCode[code];
   state.orig = p || null;
-  $('origNotFound').style.display = (!p && code.length >= 3) ? 'block' : 'none';
+  const origBad = (!p && code.length >= 3);
+  $('origNotFound').style.display = origBad ? 'block' : 'none';
+  if (origBad) $('origInput').setAttribute('aria-invalid', 'true');
+  else $('origInput').removeAttribute('aria-invalid');
   $('origEcho').style.display = p ? 'block' : 'none';
   if (p) {
     echoCode($('origChars'), p.code, p.pair);
@@ -273,8 +293,10 @@ $('toStep2').addEventListener('click', () => {
   $('card2').classList.remove('hidden');
   $('chip1').className = 'step-chip done';
   $('chip2').className = 'step-chip on';
+  setCurrentChip(2);
   renderCandidates($('sheetCand'), '', c => setSheet(c));
   window.scrollTo({ top: 0 });
+  focusHeading('card2');
 });
 
 /* ===== STEP 2 ===== */
@@ -283,10 +305,15 @@ function setSheet(code) {
   $('sheetInput').value = code;
   const p = byCode[code];
   state.sheet = p || null;
-  $('sheetNotFound').style.display = (!p && code.length >= 3) ? 'block' : 'none';
+  const sheetBad = (!p && code.length >= 3);
+  $('sheetNotFound').style.display = sheetBad ? 'block' : 'none';
+  if (sheetBad) $('sheetInput').setAttribute('aria-invalid', 'true');
+  else $('sheetInput').removeAttribute('aria-invalid');
   renderCandidates($('sheetCand'), code, c => setSheet(c));
   const v = $('verdict');
   v.className = 'verdict';
+  v.removeAttribute('role');
+  v.textContent = '';
   $('ngDetail').classList.add('hidden');
   $('toStep3').disabled = true;
   if (!p || !state.orig) return;
@@ -296,6 +323,7 @@ function setSheet(code) {
     $('toStep3').disabled = false;
   } else {
     v.className = 'verdict ng';
+    v.setAttribute('role', 'alert');
     v.textContent = '✕ 不一致！ 原文は ' + state.orig.code + '、指示書は ' + p.code + ' です。作成を止めて、上長に確認してください。';
     const diffs = diffsFor(state.orig.code, p.code);
     $('ngDetail').innerHTML =
@@ -313,7 +341,9 @@ $('backTo1').addEventListener('click', () => {
   $('card1').classList.remove('hidden');
   $('chip1').className = 'step-chip on';
   $('chip2').className = 'step-chip';
+  setCurrentChip(1);
   window.scrollTo({ top: 0 });
+  focusHeading('card1');
 });
 $('toStep3').addEventListener('click', () => {
   buildStep3();
@@ -321,7 +351,9 @@ $('toStep3').addEventListener('click', () => {
   $('card3').classList.remove('hidden');
   $('chip2').className = 'step-chip done';
   $('chip3').className = 'step-chip on';
+  setCurrentChip(3);
   window.scrollTo({ top: 0 });
+  focusHeading('card3');
 });
 
 /* ===== STEP 3 ===== */
@@ -343,7 +375,7 @@ function buildStep3() {
       '<div class="col"><div class="cd">' + p.code + '</div>' + svgFor(p, 130) + '<div class="nm">' + p.name + '<br>（作るのはこちら）</div></div>' +
       '<div class="col rival"><div class="cd">' + r.code + '</div>' + svgFor(r, 130) + '<div class="nm">' + r.name + '<br>（間違えやすい相手）</div></div>' +
       '</div>' +
-      '<p class="hint" style="margin-top:12px;">見分けるポイントを確認したら、チェックを入れてください。</p>' +
+      '<p class="hint" id="checkGuide" style="margin-top:12px;">見分けるポイントを確認したら、チェックを入れてください。</p>' +
       '<ul class="diff-list">' + diffs.map(d => '<li>' + d + '</li>').join('') + '</ul>';
     diffs.forEach((d, i) => {
       const li = document.createElement('li');
@@ -361,7 +393,7 @@ function buildStep3() {
       list.appendChild(li);
     });
   } else {
-    area.innerHTML = '<p class="hint" style="margin-top:12px;">この商品に間違えやすいペアは登録されていません。仕様どおりか最終確認してください。</p>';
+    area.innerHTML = '<p class="hint" id="checkGuide" style="margin-top:12px;">この商品に間違えやすいペアは登録されていません。仕様どおりか最終確認してください。</p>';
     const li = document.createElement('li');
     const label = document.createElement('label');
     const cb = document.createElement('input');
@@ -381,14 +413,18 @@ $('backTo2').addEventListener('click', () => {
   $('card2').classList.remove('hidden');
   $('chip2').className = 'step-chip on';
   $('chip3').className = 'step-chip';
+  setCurrentChip(2);
   window.scrollTo({ top: 0 });
+  focusHeading('card2');
 });
 $('startWork').addEventListener('click', () => {
   $('card3').classList.add('hidden');
   $('cardDone').classList.remove('hidden');
   $('chip3').className = 'step-chip done';
+  setCurrentChip(0);
   $('doneSummary').textContent = '商品：' + state.orig.code + ' ' + state.orig.name + '／仕様：' + state.orig.spec + '（原文コードと指示書コードの一致を確認済み）';
   window.scrollTo({ top: 0 });
+  focusHeading('cardDone');
 });
 $('resetAll').addEventListener('click', () => location.reload());
 

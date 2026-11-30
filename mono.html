@@ -8,8 +8,8 @@
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", Meiryo, sans-serif; background: #f4f6f8; color: #111; font-size: 17px; line-height: 1.55; }
-  header { background: #1565c0; color: #ffffff; padding: 12px 16px; position: sticky; top: 0; z-index: 20; }
-  header .h-title { font-size: 20px; font-weight: 800; }
+  header { background: #1565c0; color: #ffffff; padding: calc(12px + env(safe-area-inset-top)) 16px 12px; position: sticky; top: 0; z-index: 20; }
+  header .h-title { font-size: 20px; font-weight: 800; margin: 0; }
   header .h-sub { font-size: 13.5px; opacity: .92; margin-top: 2px; }
   main { max-width: 640px; margin: 0 auto; padding: 14px 12px 40px; }
   .card { background: #ffffff; border: 1px solid #d9d9d7; border-radius: 12px; padding: 16px; margin-bottom: 14px; }
@@ -17,7 +17,7 @@
   label.f { display: block; font-size: 14.5px; font-weight: 700; color: #1565c0; margin: 12px 0 5px; }
   input[type="text"], textarea, select { width: 100%; font-size: 17px; padding: 11px 12px; border: 1.5px solid #b9c4ce; border-radius: 9px; background: #ffffff; color: #111; font-family: inherit; }
   textarea { min-height: 74px; resize: vertical; }
-  button { font-family: inherit; cursor: pointer; }
+  button { font-family: inherit; cursor: pointer; touch-action: manipulation; }
   .btn-primary { display: block; width: 100%; margin-top: 16px; background: #1565c0; color: #ffffff; border: none; border-radius: 10px; font-size: 17.5px; font-weight: 800; padding: 13px; }
   .btn-sub { background: #ffffff; color: #1565c0; border: 1.5px solid #1565c0; border-radius: 9px; font-size: 15.5px; font-weight: 700; padding: 9px 13px; }
   .btn-danger { background: #ffffff; color: #c62828; border: 1.5px solid #c62828; border-radius: 9px; font-size: 15.5px; font-weight: 700; padding: 9px 13px; }
@@ -26,7 +26,7 @@
   .warn { background: #fff8e1; border: 1px solid #e6c87a; border-radius: 9px; padding: 10px 12px; font-size: 14.5px; }
   .row-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
-  .chip { border: 1.5px solid #1565c0; background: #ffffff; color: #1565c0; border-radius: 999px; padding: 8px 14px; font-size: 15.5px; font-weight: 700; }
+  .chip { border: 1.5px solid #1565c0; background: #ffffff; color: #1565c0; border-radius: 999px; padding: 10px 14px; font-size: 15.5px; font-weight: 700; }
   .chip.on { background: #1565c0; color: #ffffff; }
   .item-row { display: block; width: 100%; text-align: left; background: #ffffff; border: 1px solid #d9d9d7; border-radius: 11px; padding: 12px 14px; margin-bottom: 9px; }
   .item-row .nm { font-size: 18.5px; font-weight: 800; }
@@ -40,13 +40,17 @@
   .tabbar button.on { background: #1565c0; color: #ffffff; }
   .hist { border-top: 1px solid #e3e3e0; padding: 8px 0; font-size: 15px; }
   .hist .h-head { font-size: 13px; color: #666; }
-  img.photo { width: 100%; border-radius: 10px; margin-top: 8px; }
+  img.photo { width: 100%; border-radius: 10px; margin-top: 8px; aspect-ratio: 4 / 3; object-fit: contain; }
   .sync { font-size: 13px; }
+  .ferr { color: #c62828; font-size: 14.5px; font-weight: 700; margin: 6px 0 0; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .item-list { list-style: none; margin: 0; padding: 0; }
+  .item-list li { margin: 0; padding: 0; }
 </style>
 </head>
 <body>
 <header>
-  <div class="h-title">物の住所録（試作）</div>
+  <h1 class="h-title">物の住所録（試作）</h1>
   <div class="h-sub" id="h-sub">家族で「あれどこだっけ」をなくすメモ</div>
 </header>
 <main>
@@ -54,20 +58,24 @@
   <!-- スタート（家族なし） -->
   <section id="view-start">
     <div class="card">
-      <h2>家族を作る</h2>
+      <h2 tabindex="-1">家族を作る</h2>
       <p class="note">最初に1人が家族を作ると「招待コード」が発行されます。家族はそのコードを入れるだけで、同じ住所録を使えます。</p>
-      <label class="f">あなたの名前</label>
-      <input type="text" id="mk-myname" placeholder="例：関貴文">
-      <label class="f">家族の名前</label>
-      <input type="text" id="mk-family" placeholder="例：関家">
+      <label class="f" for="mk-myname">あなたの名前</label>
+      <input type="text" id="mk-myname" placeholder="例：関貴文" autocomplete="name" aria-describedby="err-mk-myname">
+      <p class="ferr" id="err-mk-myname" role="alert" hidden></p>
+      <label class="f" for="mk-family">家族の名前</label>
+      <input type="text" id="mk-family" placeholder="例：関家" aria-describedby="err-mk-family">
+      <p class="ferr" id="err-mk-family" role="alert" hidden></p>
       <button type="button" class="btn-primary" id="btn-create">家族を作る</button>
     </div>
     <div class="card">
-      <h2>招待コードで参加する</h2>
-      <label class="f">招待コード</label>
-      <textarea id="join-code" placeholder="MONO1: から始まるコードを貼り付け" style="min-height:56px;"></textarea>
-      <label class="f">あなたの名前</label>
-      <input type="text" id="join-myname" placeholder="例：関幸奈">
+      <h2 tabindex="-1">招待コードで参加する</h2>
+      <label class="f" for="join-code">招待コード</label>
+      <textarea id="join-code" placeholder="MONO1: から始まるコードを貼り付け" style="min-height:56px;" autocomplete="off" spellcheck="false" aria-describedby="err-join-code"></textarea>
+      <p class="ferr" id="err-join-code" role="alert" hidden></p>
+      <label class="f" for="join-myname">あなたの名前</label>
+      <input type="text" id="join-myname" placeholder="例：関幸奈" autocomplete="name" aria-describedby="err-join-myname">
+      <p class="ferr" id="err-join-myname" role="alert" hidden></p>
       <button type="button" class="btn-primary" id="btn-join">参加する</button>
     </div>
     <div class="warn">登録した物の情報は、スマホの中で暗号化されてから保存されます。運営側（開発者）でも中身は読めません。その代わり、<b>招待コードを家族全員がなくすと元に戻せません</b>。コードは家族のLINEなどに残しておいてください。</div>
@@ -76,11 +84,12 @@
 
   <!-- 一覧 -->
   <section id="view-list" style="display:none;">
+    <h2 class="sr-only" tabindex="-1">住所録</h2>
     <div class="tabbar">
-      <button type="button" class="on" data-tab="list">住所録</button>
-      <button type="button" data-tab="settings">設定</button>
+      <button type="button" class="on" data-tab="list" aria-pressed="true">住所録</button>
+      <button type="button" data-tab="settings" aria-pressed="false">設定</button>
     </div>
-    <input type="text" id="q" placeholder="物の名前で検索（例：印鑑）">
+    <input type="text" id="q" placeholder="物の名前で検索（例：印鑑）" aria-label="物の名前で検索">
     <div class="chips" id="place-chips" style="margin:10px 0 14px;"></div>
     <div id="item-list"></div>
     <button type="button" class="fab" id="btn-add">＋ 物を登録</button>
@@ -90,18 +99,20 @@
   <section id="view-form" style="display:none;">
     <button type="button" class="back-btn" id="form-back">← 戻る</button>
     <div class="card">
-      <h2 id="form-title">物を登録</h2>
-      <label class="f">物の名前</label>
-      <input type="text" id="fm-name" placeholder="例：印鑑セット">
-      <label class="f">置き場所</label>
-      <div class="chips" id="fm-places"></div>
+      <h2 id="form-title" tabindex="-1">物を登録</h2>
+      <label class="f" for="fm-name">物の名前</label>
+      <input type="text" id="fm-name" placeholder="例：印鑑セット" aria-describedby="err-fm-name">
+      <p class="ferr" id="err-fm-name" role="alert" hidden></p>
+      <label class="f" for="fm-places">置き場所</label>
+      <div class="chips" id="fm-places" aria-describedby="err-fm-place"></div>
+      <p class="ferr" id="err-fm-place" role="alert" hidden></p>
       <div class="row-btns" style="align-items:center;">
         <input type="text" id="fm-newplace" placeholder="新しい場所を追加" style="flex:1; min-width:150px;">
         <button type="button" class="btn-sub" id="fm-addplace">場所を追加</button>
       </div>
-      <label class="f">メモ（任意）</label>
+      <label class="f" for="fm-memo">メモ（任意）</label>
       <textarea id="fm-memo" placeholder="例：黒い箱の中、実印と銀行印"></textarea>
-      <label class="f">写真（この端末だけに保存・任意）</label>
+      <label class="f" for="fm-photo">写真（この端末だけに保存・任意）</label>
       <input type="file" id="fm-photo" accept="image/*">
       <div id="fm-photo-preview"></div>
       <button type="button" class="btn-primary" id="btn-save-item">保存する</button>
@@ -112,7 +123,7 @@
   <section id="view-detail" style="display:none;">
     <button type="button" class="back-btn" id="detail-back">← 一覧へ戻る</button>
     <div class="card">
-      <h2 id="dt-name"></h2>
+      <h2 id="dt-name" tabindex="-1"></h2>
       <div class="place-big" id="dt-place"></div>
       <p id="dt-memo" style="white-space:pre-wrap;"></p>
       <div id="dt-photo"></div>
@@ -127,32 +138,33 @@
   <!-- 設定 -->
   <section id="view-settings" style="display:none;">
     <div class="tabbar">
-      <button type="button" data-tab="list">住所録</button>
-      <button type="button" class="on" data-tab="settings">設定</button>
+      <button type="button" data-tab="list" aria-pressed="false">住所録</button>
+      <button type="button" class="on" data-tab="settings" aria-pressed="true">設定</button>
     </div>
     <div class="card">
-      <h2>家族</h2>
+      <h2 tabindex="-1">家族</h2>
       <p style="margin:4px 0;">家族名：<b id="st-family"></b></p>
-      <label class="f">招待コード（家族に渡すもの）</label>
+      <label class="f" for="st-code">招待コード（家族に渡すもの）</label>
       <textarea id="st-code" readonly style="min-height:56px;"></textarea>
       <div class="row-btns"><button type="button" class="btn-sub" id="btn-copy-code">コードをコピー</button></div>
       <p class="note">このコードを入れた人は、この住所録を見たり追加したりできます。渡す相手は選び、なくさないよう家族で保管してください。</p>
-      <label class="f">自分の名前</label>
-      <input type="text" id="st-myname">
+      <label class="f" for="st-myname">自分の名前</label>
+      <input type="text" id="st-myname" autocomplete="name" aria-describedby="err-st-myname">
+      <p class="ferr" id="err-st-myname" role="alert" hidden></p>
       <div class="row-btns"><button type="button" class="btn-sub" id="btn-myname">名前を変更</button></div>
     </div>
     <div class="card">
-      <h2>同期</h2>
-      <p class="sync" id="st-sync">—</p>
+      <h2 tabindex="-1">同期</h2>
+      <p class="sync" id="st-sync" role="status">—</p>
       <div class="row-btns"><button type="button" class="btn-sub" id="btn-sync">今すぐ同期</button></div>
       <p class="note" id="st-server"></p>
     </div>
     <div class="card">
-      <h2>更新履歴</h2>
+      <h2 tabindex="-1">更新履歴</h2>
       <div id="changelog-box"></div>
     </div>
     <div class="card">
-      <h2>危険な操作</h2>
+      <h2 tabindex="-1">危険な操作</h2>
       <button type="button" class="btn-danger" id="btn-leave">この端末で家族から抜ける</button>
       <p class="note">この端末に残っている参加情報と写真を消します。家族のデータ自体は消えません。</p>
     </div>
@@ -187,10 +199,9 @@ const $ = (id) => document.getElementById(id);
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 function now() { return Date.now(); }
+const DT_FMT = new Intl.DateTimeFormat('ja-JP', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false });
 function fmtDT(ts) {
-  const d = new Date(ts);
-  const p = (n) => String(n).padStart(2, '0');
-  return d.getFullYear() + '/' + p(d.getMonth() + 1) + '/' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  return DT_FMT.format(new Date(ts));
 }
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 function randStr(n) {
@@ -372,14 +383,37 @@ function fileToDataUrl(file) {
 function showView(v) {
   ['start', 'list', 'form', 'detail', 'settings'].forEach((k) => { $('view-' + k).style.display = (k === v) ? '' : 'none'; });
   window.scrollTo(0, 0);
+  const h = document.querySelector('#view-' + v + ' h2');
+  if (h) h.focus({ preventScroll: true });
 }
+// ===== 欄に紐付くエラー表示 =====
+function showFieldError(inputId, errId, msg, focusEl) {
+  const err = $(errId);
+  if (err) { err.textContent = msg; err.hidden = false; }
+  const inp = $(inputId);
+  if (inp) inp.setAttribute('aria-invalid', 'true');
+  const target = focusEl || inp;
+  if (target) target.focus();
+}
+function clearFieldError(inputId, errId) {
+  const err = $(errId);
+  if (err) { err.textContent = ''; err.hidden = true; }
+  const inp = $(inputId);
+  if (inp) inp.removeAttribute('aria-invalid');
+}
+[['mk-myname', 'err-mk-myname'], ['mk-family', 'err-mk-family'], ['join-code', 'err-join-code'], ['join-myname', 'err-join-myname'], ['fm-name', 'err-fm-name'], ['st-myname', 'err-st-myname']].forEach(([i, e]) => {
+  const el = $(i);
+  if (el) el.addEventListener('input', () => clearFieldError(i, e));
+});
 function renderAll() {
   if (!session || !data) { showView('start'); return; }
   $('h-sub').textContent = data.familyName + ' の住所録 ・ ' + session.myName;
   renderList();
 }
 document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => {
-  if (b.dataset.tab === 'list') { renderList(); showView('list'); }
+  const active = b.dataset.tab;
+  document.querySelectorAll('[data-tab]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.tab === active)));
+  if (active === 'list') { renderList(); showView('list'); }
   else { renderSettings(); showView('settings'); }
 }));
 
@@ -387,14 +421,14 @@ document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click
 function renderList() {
   const chips = [''].concat(data.places);
   $('place-chips').innerHTML = chips.map((p) =>
-    '<button type="button" class="chip' + (currentPlaceFilter === p ? ' on' : '') + '" data-place="' + esc(p) + '">' + (p === '' ? 'すべて' : esc(p)) + '</button>').join('');
+    '<button type="button" class="chip' + (currentPlaceFilter === p ? ' on' : '') + '" data-place="' + esc(p) + '" aria-pressed="' + (currentPlaceFilter === p) + '">' + (p === '' ? 'すべて' : esc(p)) + '</button>').join('');
   $('place-chips').querySelectorAll('[data-place]').forEach((c) => c.addEventListener('click', () => { currentPlaceFilter = c.dataset.place; renderList(); }));
   const q = ($('q').value || '').trim();
   const items = data.items.filter((it) => (!currentPlaceFilter || it.place === currentPlaceFilter) && (!q || it.name.includes(q) || (it.memo || '').includes(q)));
   items.sort((a, b) => b.updAt - a.updAt);
-  $('item-list').innerHTML = items.length ? items.map((it) =>
-    '<button type="button" class="item-row" data-item="' + it.id + '"><span class="nm">' + esc(it.name) + '</span><span class="place-badge">' + esc(it.place) + '</span>' +
-    '<div class="meta">' + esc(it.by) + ' ・ ' + fmtDT(it.at) + ' 登録</div></button>').join('')
+  $('item-list').innerHTML = items.length ? '<ul class="item-list">' + items.map((it) =>
+    '<li><button type="button" class="item-row" data-item="' + it.id + '"><span class="nm">' + esc(it.name) + '</span><span class="place-badge">' + esc(it.place) + '</span>' +
+    '<div class="meta">' + esc(it.by) + ' ・ ' + fmtDT(it.at) + ' 登録</div></button></li>').join('') + '</ul>'
     : '<p class="note">まだ登録がありません。「＋ 物を登録」から追加してください。</p>';
   $('item-list').querySelectorAll('[data-item]').forEach((b) => b.addEventListener('click', () => openDetail(b.dataset.item)));
 }
@@ -411,7 +445,7 @@ async function openDetail(id) {
   $('dt-meta').textContent = '登録：' + it.by + ' ・ ' + fmtDT(it.at) + (it.updAt !== it.at ? ' ／ 最終更新：' + (it.updBy || it.by) + ' ・ ' + fmtDT(it.updAt) : '');
   $('dt-photo').innerHTML = '';
   const ph = await photoGet(id);
-  if (ph) $('dt-photo').innerHTML = '<img class="photo" src="' + ph + '" alt="写真"><p class="note">写真はこの端末だけに保存されています</p>';
+  if (ph) $('dt-photo').innerHTML = '<img class="photo" src="' + ph + '" alt="' + esc(it.name) + 'の写真"><p class="note">写真はこの端末だけに保存されています</p>';
   showView('detail');
 }
 $('detail-back').addEventListener('click', () => { renderList(); showView('list'); });
@@ -430,8 +464,8 @@ $('btn-edit').addEventListener('click', () => openForm(detailId));
 // ===== 登録・編集フォーム =====
 function renderFormPlaces() {
   $('fm-places').innerHTML = data.places.map((p) =>
-    '<button type="button" class="chip' + (formPlace === p ? ' on' : '') + '" data-fp="' + esc(p) + '">' + esc(p) + '</button>').join('');
-  $('fm-places').querySelectorAll('[data-fp]').forEach((c) => c.addEventListener('click', () => { formPlace = c.dataset.fp; renderFormPlaces(); }));
+    '<button type="button" class="chip' + (formPlace === p ? ' on' : '') + '" data-fp="' + esc(p) + '" aria-pressed="' + (formPlace === p) + '">' + esc(p) + '</button>').join('');
+  $('fm-places').querySelectorAll('[data-fp]').forEach((c) => c.addEventListener('click', () => { formPlace = c.dataset.fp; clearFieldError('fm-places', 'err-fm-place'); renderFormPlaces(); }));
 }
 async function openForm(id) {
   editingId = id || null;
@@ -445,7 +479,7 @@ async function openForm(id) {
   $('fm-photo-preview').innerHTML = '';
   if (it) {
     const ph = await photoGet(it.id);
-    if (ph) $('fm-photo-preview').innerHTML = '<img class="photo" src="' + ph + '" alt="現在の写真"><p class="note">写真はこの端末だけの保存です。新しい写真を選ぶと差し替わります</p>';
+    if (ph) $('fm-photo-preview').innerHTML = '<img class="photo" src="' + ph + '" alt="' + esc(it.name) + 'の現在の写真"><p class="note">写真はこの端末だけの保存です。新しい写真を選ぶと差し替わります</p>';
   }
   renderFormPlaces();
   showView('form');
@@ -465,13 +499,14 @@ $('fm-photo').addEventListener('change', async () => {
   if (!f) return;
   try {
     formPhotoData = await fileToDataUrl(f);
-    $('fm-photo-preview').innerHTML = '<img class="photo" src="' + formPhotoData + '" alt="プレビュー">';
+    const nm = ($('fm-name').value || '').trim();
+    $('fm-photo-preview').innerHTML = '<img class="photo" src="' + formPhotoData + '" alt="' + (nm ? esc(nm) + 'の写真プレビュー' : '選択した写真のプレビュー') + '">';
   } catch (e) { alert('写真を読み込めませんでした'); }
 });
 $('btn-save-item').addEventListener('click', async () => {
   const name = ($('fm-name').value || '').trim();
-  if (!name) { alert('物の名前を入れてください'); return; }
-  if (!formPlace) { alert('置き場所を選んでください'); return; }
+  if (!name) { showFieldError('fm-name', 'err-fm-name', '物の名前を入れてください'); return; }
+  if (!formPlace) { showFieldError('fm-places', 'err-fm-place', '置き場所を選んでください', $('fm-places').querySelector('button')); return; }
   const memo = ($('fm-memo').value || '').trim();
   let targetId = editingId;
   if (editingId) {
@@ -504,7 +539,7 @@ $('btn-copy-code').addEventListener('click', async () => {
 });
 $('btn-myname').addEventListener('click', () => {
   const v = ($('st-myname').value || '').trim();
-  if (!v) { alert('名前を入れてください'); return; }
+  if (!v) { showFieldError('st-myname', 'err-st-myname', '名前を入れてください'); return; }
   session.myName = v;
   saveSession();
   renderAll();
@@ -523,8 +558,8 @@ $('btn-leave').addEventListener('click', () => {
 $('btn-create').addEventListener('click', async () => {
   const myName = ($('mk-myname').value || '').trim();
   const familyName = ($('mk-family').value || '').trim();
-  if (!myName) { alert('あなたの名前を入れてください'); return; }
-  if (!familyName) { alert('家族の名前を入れてください'); return; }
+  if (!myName) { showFieldError('mk-myname', 'err-mk-myname', 'あなたの名前を入れてください'); return; }
+  if (!familyName) { showFieldError('mk-family', 'err-mk-family', '家族の名前を入れてください'); return; }
   session = { familyId: randStr(10), pass: randStr(20), myName: myName };
   try {
     cryptoKey = await deriveKey(session.pass, session.familyId);
@@ -547,10 +582,10 @@ $('btn-create').addEventListener('click', async () => {
 });
 $('btn-join').addEventListener('click', async () => {
   const myName = ($('join-myname').value || '').trim();
-  if (!myName) { alert('あなたの名前を入れてください'); return; }
+  if (!myName) { showFieldError('join-myname', 'err-join-myname', 'あなたの名前を入れてください'); return; }
   let parsed;
   try { parsed = parseInviteCode($('join-code').value); }
-  catch (e) { alert(e.message); return; }
+  catch (e) { showFieldError('join-code', 'err-join-code', e.message); return; }
   const prev = session;
   session = { familyId: parsed.f, pass: parsed.k, myName: myName };
   data = null;
@@ -563,7 +598,7 @@ $('btn-join').addEventListener('click', async () => {
     showView('list');
   } catch (e) {
     session = prev;
-    alert('参加できませんでした。コードが間違っているか、家族が見つかりません');
+    showFieldError('join-code', 'err-join-code', '参加できませんでした。コードが間違っているか、家族が見つかりません');
   }
 });
 

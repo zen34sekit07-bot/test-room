@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>札あわせ（名札チェック）試作</title>
 <meta name="theme-color" content="#f4f4f2">
 <link rel="manifest" href="manifest.json">
@@ -18,7 +18,9 @@
         margin: 0; background-color: #eeeeec; color: #262626;
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
         font-size: 15px;
+        font-variant-numeric: tabular-nums;
     }
+    button { touch-action: manipulation; }
     .hidden { display: none !important; }
     .topbar {
         display: flex; align-items: center; gap: 10px; background: #f4f4f2;
@@ -31,7 +33,7 @@
     .card { background: #ffffff; border: 2px solid #d9d9d7; border-radius: 14px; padding: 12px; }
     .cat-title { font-size: 16px; font-weight: bold; border-left: 5px solid #2563eb; padding-left: 8px; margin: 0 0 8px; }
     .steps { display: flex; gap: 6px; }
-    .steps span { flex: 1; text-align: center; font-size: 13px; font-weight: bold; padding: 8px 2px; border-radius: 9px; background: #e4e4e2; color: #6f6f6f; }
+    .steps span { flex: 1; text-align: center; font-size: 13px; font-weight: bold; padding: 8px 2px; border-radius: 9px; background: #e4e4e2; color: #595959; }
     .steps span.on { background: #2563eb; color: #fff; }
     .steps span.done { background: #dbeafe; color: #1d4ed8; }
     .lbl { font-size: 14px; font-weight: bold; display: block; margin-bottom: 4px; }
@@ -76,10 +78,11 @@
     .entry-chip { display: inline-block; background: #f4f4f2; border: 1px solid #d9d9d7; border-radius: 8px; padding: 4px 8px; font-size: 14px; margin: 0 6px 6px 0; word-break: break-all; }
     .entry-chip.done { background: #dbeafe; border-color: #2563eb; color: #1d4ed8; font-weight: bold; }
     .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 60; display: flex; align-items: flex-end; justify-content: center; }
-    .modal-card { background: #fff; width: 100%; max-width: 560px; max-height: 92dvh; overflow-y: auto; border-radius: 18px 18px 0 0; padding: 16px 14px calc(16px + env(safe-area-inset-bottom, 0px)); }
-    .modal-card img.big { width: 100%; border-radius: 10px; border: 1px solid #d9d9d7; background: #f4f4f2; }
+    .modal-card { background: #fff; width: 100%; max-width: 560px; max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain; border-radius: 18px 18px 0 0; padding: 16px 14px calc(16px + env(safe-area-inset-bottom, 0px)); }
+    .modal-card img.big { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; border-radius: 10px; border: 1px solid #d9d9d7; background: #f4f4f2; }
     #ocr-status { color: #2563eb; font-weight: bold; font-size: 14px; min-height: 20px; }
     #paste-type-row .ptype.on { background: #2563eb; color: #fff; border-color: #2563eb; }
+    @media (prefers-reduced-motion: reduce) { .prog > div { transition: none; } }
     .btn-discard { flex-shrink: 0; }
 </style>
 </head>
@@ -95,7 +98,7 @@
         <!-- ===== 画面0：案件一覧 ===== -->
         <section id="view-cases">
             <div class="card">
-                <p class="cat-title">案件一覧</p>
+                <h2 class="cat-title">案件一覧</h2>
                 <div id="case-list"></div>
                 <button id="btn-new-case" class="btn-primary" type="button">＋ 新しい案件を作る</button>
             </div>
@@ -103,9 +106,9 @@
 
         <!-- ===== 画面1：案件名 ===== -->
         <section id="view-step1" class="hidden">
-            <div class="steps"><span class="on">1 案件名</span><span>2 原稿</span><span>3 札チェック</span></div>
+            <div class="steps"><span class="on" aria-current="step">1 案件名</span><span>2 原稿</span><span>3 札チェック</span></div>
             <div class="card">
-                <p class="cat-title">STEP 1　案件名を入力</p>
+                <h2 class="cat-title">STEP 1　案件名を入力</h2>
                 <div class="row-flex" style="margin-bottom:4px;">
                     <label class="lbl" for="case-name" style="margin:0;">案件名</label>
                     <span class="note" style="margin-left:auto;">（任意、未入力で日付が入ります。）</span>
@@ -120,10 +123,10 @@
 
         <!-- ===== 画面2：原稿 ===== -->
         <section id="view-step2" class="hidden">
-            <div class="steps"><span class="done">1 案件名</span><span class="on">2 原稿</span><span>3 札チェック</span></div>
+            <div class="steps"><span class="done">1 案件名</span><span class="on" aria-current="step">2 原稿</span><span>3 札チェック</span></div>
             <div class="card">
                 <div class="row-flex">
-                    <p class="cat-title" style="flex:1; margin:0;">STEP 2　名札リスト（原稿）を読み込む</p>
+                    <h2 class="cat-title" style="flex:1; margin:0;">STEP 2　名札リスト（原稿）を読み込む</h2>
                     <button class="btn-danger btn-discard" type="button">✕ 破棄して一覧へ</button>
                 </div>
                 <p id="step2-case" style="font-weight:bold; margin:8px 0;"></p>
@@ -133,41 +136,47 @@
                 </div>
                 <div class="row-flex" style="margin-top:8px;">
                     <button id="btn-ms-camera" class="btn-sub" type="button" style="flex:1;">📷 カメラで撮影</button>
-                    <button id="btn-ms-paste" class="btn-sub" type="button" style="flex:1;">✏️ 文字を入力・貼り付け</button>
+                    <button id="btn-ms-paste" class="btn-sub" type="button" style="flex:1;" aria-expanded="false" aria-controls="paste-box">✏️ 文字を入力・貼り付け</button>
                 </div>
                 <div id="paste-box" class="hidden" style="margin-top:10px;">
                     <p class="lbl">入力タイプ</p>
                     <div class="row-flex" id="paste-type-row">
-                        <button type="button" class="btn-sub ptype on" data-ptype="paste" style="flex:1;">📩 そのまま<br>貼り付け</button>
-                        <button type="button" class="btn-sub ptype" data-ptype="person" style="flex:1;">👤 個人名</button>
-                        <button type="button" class="btn-sub ptype" data-ptype="company" style="flex:1;">🏢 会社・団体</button>
+                        <button type="button" class="btn-sub ptype on" data-ptype="paste" style="flex:1;" aria-pressed="true">📩 そのまま<br>貼り付け</button>
+                        <button type="button" class="btn-sub ptype" data-ptype="person" style="flex:1;" aria-pressed="false">👤 個人名</button>
+                        <button type="button" class="btn-sub ptype" data-ptype="company" style="flex:1;" aria-pressed="false">🏢 会社・団体</button>
                     </div>
                     <div id="panel-paste" style="margin-top:10px;">
                         <p class="note" style="margin:0 0 6px;">LINEなどで送られてきたものをそのまま貼り付け（1行＝札1枚分）</p>
+                        <label class="lbl" for="paste-text">貼り付けテキスト</label>
                         <textarea id="paste-text" class="inp" rows="6" placeholder="1行＝札1枚分で貼り付けてください"></textarea>
                         <button id="btn-paste-add" class="btn-primary" type="button" style="margin-top:8px;">この内容で追加</button>
                     </div>
                     <div id="panel-person" class="hidden" style="margin-top:10px;">
                         <p class="note" style="margin:0 0 6px;">個人名を正確に入力（連名は「＋連名を追加」で足せます）</p>
                         <div id="person-names">
-                            <input class="inp person-name" type="text" placeholder="氏名（1人目）" style="margin-bottom:8px;">
+                            <input class="inp person-name" type="text" placeholder="氏名（1人目）" aria-label="氏名（1人目）" style="margin-bottom:8px;">
                         </div>
                         <button id="btn-person-addname" class="btn-sub" type="button" style="width:100%;">＋ 連名を追加</button>
                         <label class="note" style="display:flex; align-items:center; gap:6px; margin-top:10px; font-size:14px; color:#262626;"><input type="checkbox" id="person-sama" checked style="width:18px; height:18px;"> 末尾に「様」をつける</label>
+                        <p id="person-error" class="note hidden" role="alert" style="color:#b91c1c; font-weight:bold; margin:6px 0 0;"></p>
                         <button id="btn-person-add" class="btn-primary" type="button" style="margin-top:8px;">この名札を追加</button>
                     </div>
                     <div id="panel-company" class="hidden" style="margin-top:10px;">
                         <p class="note" style="margin:0 0 6px;">会社・団体名を正確に入力</p>
+                        <label class="lbl" for="company-org">会社・団体名</label>
                         <input id="company-org" class="inp" type="text" placeholder="会社・団体名" style="margin-bottom:8px;">
+                        <label class="lbl" for="company-title">肩書</label>
                         <input id="company-title" class="inp" type="text" placeholder="肩書（例：代表取締役）" style="margin-bottom:8px;">
+                        <label class="lbl" for="company-name">名前</label>
                         <input id="company-name" class="inp" type="text" placeholder="名前" style="margin-bottom:8px;">
                         <label class="note" style="display:flex; align-items:center; gap:6px; font-size:14px; color:#262626;"><input type="checkbox" id="company-sama" checked style="width:18px; height:18px;"> 末尾に「様」をつける</label>
                         <button id="btn-company-add" class="btn-primary" type="button" style="margin-top:8px;">この名札を追加</button>
                     </div>
                 </div>
-                <p id="ocr-status"></p>
+                <p id="ocr-status" aria-live="polite"></p>
                 <div id="src-list" style="margin-top:6px;"></div>
                 <p class="note">読み込んだ原稿は「中身を見る」で1行ずつ確認でき、読み間違いの行は消せます。原稿が正解になるので、間違った行は直すか消してください。</p>
+                <p id="step2-error" class="note hidden" role="alert" style="color:#b91c1c; font-weight:bold; margin:8px 0 0;"></p>
                 <div class="row-flex" style="margin-top:10px;">
                     <button id="btn-step2-back" class="btn-sub" type="button" style="flex:1;">戻る</button>
                     <button id="btn-step2-next" class="btn-primary" type="button" style="flex:2;">次へ ↓</button>
@@ -177,15 +186,15 @@
 
         <!-- ===== 画面3：札チェック ===== -->
         <section id="view-step3" class="hidden">
-            <div class="steps"><span class="done">1 案件名</span><span class="done">2 原稿</span><span class="on">3 札チェック</span></div>
+            <div class="steps"><span class="done">1 案件名</span><span class="done">2 原稿</span><span class="on" aria-current="step">3 札チェック</span></div>
             <div class="card">
                 <div class="row-flex">
-                    <p class="cat-title" style="flex:1; margin:0;">STEP 3　名札を撮影してチェック</p>
+                    <h2 class="cat-title" style="flex:1; margin:0;">STEP 3　名札を撮影してチェック</h2>
                     <button class="btn-danger btn-discard" type="button">✕ 破棄して一覧へ</button>
                 </div>
                 <p id="step3-case" style="font-weight:bold; margin:0 0 4px;"></p>
                 <p id="step3-progress" style="margin:0 0 8px; font-weight:bold; color:#2563eb;"></p>
-                <div class="prog" style="margin:0 0 10px;"><div id="step3-progbar" style="width:0%"></div></div>
+                <div class="prog" id="step3-prog" role="progressbar" aria-label="チェック進捗" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="margin:0 0 10px;"><div id="step3-progbar" style="width:0%"></div></div>
                 <p class="note" style="margin:0 0 8px;">※ 1枚ずつ、周りに他の名札が映らないようにしてください</p>
                 <div class="row-flex">
                     <button id="btn-tag-camera" class="btn-sub" type="button" style="flex:1;">📷 カメラで撮影</button>
@@ -204,7 +213,7 @@
         <!-- ===== カメラ画面 ===== -->
         <section id="view-camera" class="hidden">
             <div class="card">
-                <p class="cat-title" id="cam-title">カメラ</p>
+                <h2 class="cat-title" id="cam-title">カメラ</h2>
                 <div id="video-box">
                     <video id="cam-video" playsinline muted autoplay></video>
                     <div id="guide-frame"></div>
@@ -216,7 +225,7 @@
                     <div id="live-diff"></div>
                     <button id="btn-live-record" class="btn-primary hidden" type="button" style="margin-top:8px; padding:10px;">この結果を記録する</button>
                 </div>
-                <p id="cam-status" style="color:#2563eb; font-weight:bold; font-size:14px; min-height:20px; margin:8px 0 0;"></p>
+                <p id="cam-status" aria-live="polite" style="color:#2563eb; font-weight:bold; font-size:14px; min-height:20px; margin:8px 0 0;"></p>
                 <button id="btn-shutter" class="btn-primary" type="button" style="margin-top:8px;">📸 撮影する</button>
                 <button id="btn-cam-close" class="btn-sub" type="button" style="width:100%; margin-top:8px;">閉じる（戻る）</button>
                 <button class="btn-danger btn-discard" type="button" style="width:100%; margin-top:8px; padding:10px;">✕ この案件を破棄して一覧へ</button>
@@ -226,7 +235,7 @@
 
     <!-- 詳細モーダル -->
     <div id="modal-bg" class="modal-bg hidden">
-        <div class="modal-card" id="modal-card"></div>
+        <div class="modal-card" id="modal-card" role="dialog" aria-modal="true"></div>
     </div>
 
     <input type="file" id="file-ms" accept=".txt,.csv,.pdf,image/*,text/plain,application/pdf" multiple class="hidden">
@@ -288,7 +297,7 @@ function renderCases() {
         div.innerHTML = '<div class="nm">' + esc(cs.name) + '</div>' +
             '<div class="note">作成：' + fmtTs(cs.created) + (cs.updated && cs.updated - cs.created > 60000 ? '　／　更新：' + fmtTs(cs.updated) : '') + '</div>' +
             '<div class="note">原稿 ' + cs.sources.length + '件（札 ' + p.total + '枚分）／ チェック済み ' + p.passed + ' / ' + p.total + ' 枚</div>' +
-            '<div class="prog"><div style="width:' + (p.total ? p.passed / p.total * 100 : 0) + '%"></div></div>';
+            '<div class="prog" role="progressbar" aria-label="チェック進捗" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(p.total ? p.passed / p.total * 100 : 0) + '"><div style="width:' + (p.total ? p.passed / p.total * 100 : 0) + '%"></div></div>';
         const row = document.createElement('div'); row.className = 'row-flex'; row.style.marginTop = '8px';
         const open = document.createElement('button'); open.type = 'button'; open.className = 'btn-primary'; open.style.flex = '2'; open.style.padding = '10px'; open.textContent = '開く';
         open.addEventListener('click', () => { S.activeId = cs.id; saveState(); goStep2(); });
@@ -307,15 +316,20 @@ function renderCases() {
 }
 function openRenameModal(cs) {
     const card = document.getElementById('modal-card');
-    card.innerHTML = '<p class="cat-title">案件名の編集</p>';
+    card.innerHTML = '<h2 class="cat-title">案件名の編集</h2>';
     const inp = document.createElement('input');
     inp.className = 'inp'; inp.type = 'text'; inp.value = cs.name;
+    inp.setAttribute('aria-label', '案件名');
     card.appendChild(inp);
+    const err = document.createElement('p');
+    err.className = 'note'; err.setAttribute('role', 'alert');
+    err.style.color = '#b91c1c'; err.style.fontWeight = 'bold'; err.style.margin = '6px 0 0';
+    card.appendChild(err);
     const save = document.createElement('button');
     save.type = 'button'; save.className = 'btn-primary'; save.textContent = '保存'; save.style.marginTop = '10px';
     save.addEventListener('click', () => {
         const v = inp.value.trim();
-        if (!v) { alert('案件名を入力してください'); return; }
+        if (!v) { err.textContent = '案件名を入力してください'; inp.focus(); return; }
         cs.name = dedupeName(v, cs.id); touch(cs); saveState(); renderCases(); closeModal();
     });
     card.appendChild(save);
@@ -323,8 +337,7 @@ function openRenameModal(cs) {
     cancel.type = 'button'; cancel.className = 'btn-sub'; cancel.textContent = 'キャンセル'; cancel.style.width = '100%'; cancel.style.marginTop = '8px';
     cancel.addEventListener('click', closeModal);
     card.appendChild(cancel);
-    document.getElementById('modal-bg').classList.remove('hidden');
-    setTimeout(() => inp.focus(), 60);
+    openModal();
 }
 function dedupeName(base, exceptId) {
     const names = new Set(S.cases.filter(c => c.id !== exceptId).map(c => c.name));
@@ -439,11 +452,14 @@ document.getElementById('file-ms-gallery').addEventListener('change', async e =>
     const files = Array.from(e.target.files || []); e.target.value = '';
     for (const f of files) await readManuscriptFile(f);
 });
-document.getElementById('btn-ms-paste').addEventListener('click', () => document.getElementById('paste-box').classList.toggle('hidden'));
+document.getElementById('btn-ms-paste').addEventListener('click', () => {
+    const nowHidden = document.getElementById('paste-box').classList.toggle('hidden');
+    document.getElementById('btn-ms-paste').setAttribute('aria-expanded', nowHidden ? 'false' : 'true');
+});
 let pasteType = 'paste';
 document.querySelectorAll('#paste-type-row .ptype').forEach(b => b.addEventListener('click', () => {
     pasteType = b.dataset.ptype;
-    document.querySelectorAll('#paste-type-row .ptype').forEach(x => x.classList.toggle('on', x === b));
+    document.querySelectorAll('#paste-type-row .ptype').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
     document.getElementById('panel-paste').classList.toggle('hidden', pasteType !== 'paste');
     document.getElementById('panel-person').classList.toggle('hidden', pasteType !== 'person');
     document.getElementById('panel-company').classList.toggle('hidden', pasteType !== 'company');
@@ -453,15 +469,18 @@ document.getElementById('btn-person-addname').addEventListener('click', () => {
     const inp = document.createElement('input');
     inp.className = 'inp person-name'; inp.type = 'text';
     inp.placeholder = '氏名（' + (box.querySelectorAll('.person-name').length + 1) + '人目・連名）';
+    inp.setAttribute('aria-label', inp.placeholder);
     inp.style.marginBottom = '8px';
     box.appendChild(inp); inp.focus();
 });
 document.getElementById('btn-person-add').addEventListener('click', () => {
     const names = Array.from(document.querySelectorAll('.person-name')).map(i => i.value.trim()).filter(Boolean);
-    if (!names.length) { alert('氏名を入力してください'); return; }
+    const perr = document.getElementById('person-error');
+    if (!names.length) { perr.textContent = '氏名を入力してください'; perr.classList.remove('hidden'); const f = document.querySelector('.person-name'); if (f) f.focus(); return; }
+    perr.textContent = ''; perr.classList.add('hidden');
     const entry = names.join('　') + (document.getElementById('person-sama').checked ? ' 様' : '');
     addFormEntry(entry);
-    document.getElementById('person-names').innerHTML = '<input class="inp person-name" type="text" placeholder="氏名（1人目）" style="margin-bottom:8px;">';
+    document.getElementById('person-names').innerHTML = '<input class="inp person-name" type="text" placeholder="氏名（1人目）" aria-label="氏名（1人目）" style="margin-bottom:8px;">';
 });
 document.getElementById('btn-company-add').addEventListener('click', () => {
     const org = document.getElementById('company-org').value.trim();
@@ -480,12 +499,15 @@ document.getElementById('btn-paste-add').addEventListener('click', () => {
     addSource('貼り付け' + (n > 1 ? '（' + n + '）' : ''), 'paste', document.getElementById('paste-text').value.split(/\n/));
     document.getElementById('paste-text').value = '';
     document.getElementById('paste-box').classList.add('hidden');
+    document.getElementById('btn-ms-paste').setAttribute('aria-expanded', 'false');
 });
 document.getElementById('btn-ms-camera').addEventListener('click', () => openCamera('ms'));
 document.getElementById('btn-step2-back').addEventListener('click', () => { renderCases(); showView('view-cases'); });
 document.getElementById('btn-step2-next').addEventListener('click', () => {
     const cs = activeCase();
-    if (!cs || !allEntries(cs).length) { alert('先に原稿を読み込んでください'); return; }
+    const serr = document.getElementById('step2-error');
+    if (!cs || !allEntries(cs).length) { serr.textContent = '先に原稿を読み込んでください'; serr.classList.remove('hidden'); document.getElementById('btn-ms-files').focus(); return; }
+    serr.textContent = ''; serr.classList.add('hidden');
     goStep3();
 });
 function openEntriesModal(srcId) {
@@ -493,7 +515,7 @@ function openEntriesModal(srcId) {
     const src = cs.sources.find(s => s.id === srcId); if (!src) return;
     const card = document.getElementById('modal-card');
     const render = () => {
-        card.innerHTML = '<p class="cat-title">' + esc(src.label) + '（' + src.entries.length + '枚分）</p>' +
+        card.innerHTML = '<h2 class="cat-title">' + esc(src.label) + '（' + src.entries.length + '枚分）</h2>' +
             src.entries.map((en, i) => '<div class="entry-row"><span class="no">' + (i + 1) + '.</span><span class="et">' + esc(en) + '</span></div>').join('') +
             '<p class="note">読み間違いの行は「編集」で直すか、✕で消せます（原稿が正解になります）</p>';
         card.querySelectorAll('.entry-row').forEach((row, i) => {
@@ -516,7 +538,7 @@ function openEntriesModal(srcId) {
             });
             row.appendChild(eb);
             const b = document.createElement('button');
-            b.type = 'button'; b.className = 'btn-danger'; b.textContent = '✕';
+            b.type = 'button'; b.className = 'btn-danger'; b.textContent = '✕'; b.setAttribute('aria-label', 'この行を削除');
             b.addEventListener('click', () => { src.entries.splice(i, 1); touch(cs); saveState(); renderSources(); render(); });
             row.appendChild(b);
         });
@@ -526,10 +548,25 @@ function openEntriesModal(srcId) {
         card.appendChild(close);
     };
     render();
-    document.getElementById('modal-bg').classList.remove('hidden');
+    openModal();
 }
-function closeModal() { document.getElementById('modal-bg').classList.add('hidden'); }
+let lastFocusEl = null;
+function openModal() {
+    lastFocusEl = document.activeElement;
+    document.getElementById('modal-bg').classList.remove('hidden');
+    const card = document.getElementById('modal-card');
+    const target = card.querySelector('input, textarea, select, button');
+    setTimeout(() => { if (target) target.focus(); }, 60);
+}
+function closeModal() {
+    document.getElementById('modal-bg').classList.add('hidden');
+    if (lastFocusEl && document.contains(lastFocusEl)) { lastFocusEl.focus(); }
+    lastFocusEl = null;
+}
 document.getElementById('modal-bg').addEventListener('click', e => { if (e.target.id === 'modal-bg') closeModal(); });
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !document.getElementById('modal-bg').classList.contains('hidden')) closeModal();
+});
 </script>
 <script>
 'use strict';
@@ -751,6 +788,7 @@ function renderTags() {
     const p = caseProgress(cs);
     document.getElementById('step3-progress').textContent = 'チェック済み ' + p.passed + ' / ' + p.total + ' 枚' + (p.total && p.passed === p.total ? '　🎉 全部そろいました' : '');
     document.getElementById('step3-progbar').style.width = (p.total ? p.passed / p.total * 100 : 0) + '%';
+    document.getElementById('step3-prog').setAttribute('aria-valuenow', String(Math.round(p.total ? p.passed / p.total * 100 : 0)));
     const box = document.getElementById('tag-list');
     box.innerHTML = '';
     if (!cs.tags.length) box.innerHTML = '<p class="note">まだ札をチェックしていません</p>';
@@ -762,7 +800,9 @@ function renderTags() {
             '<span class="tx"><b>' + esc(t.entry || t.ocrText || '（読み取れず）') + '</b><br>' +
             (t.srcLabel ? '原稿「' + esc(t.srcLabel) + '」の ' + (t.idx + 1) + '番目' : '原稿に候補がありません') +
             (t.verdict === 'warn' && !t.confirmed ? '　※要確認' : '') + '</span>';
+        div.tabIndex = 0; div.setAttribute('role', 'button');
         div.addEventListener('click', () => openTagModal(t.id));
+        div.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openTagModal(t.id); } });
         box.appendChild(div);
     }
     const passed = passedKeys(cs);
@@ -832,7 +872,7 @@ function openTagModal(tagId) {
     const m = tagMark(t);
     const card = document.getElementById('modal-card');
     card.innerHTML =
-        '<p class="cat-title">チェック結果</p>' +
+        '<h2 class="cat-title">チェック結果</h2>' +
         (t.thumb ? '<img class="big" src="' + t.thumb + '" alt="">' : '') +
         '<p style="font-size:22px; font-weight:bold; margin:12px 0 2px;" class="' + '' + '">' +
         (m.cls === 'ok' ? '<span style="color:#15803d;">○ 一致しました</span>' : m.cls === 'warn' ? '<span style="color:#b45309;">△ 要確認（違いがあります）</span>' : '<span style="color:#b91c1c;">✕ 原稿に一致する札がありません</span>') + '</p>' +
@@ -854,7 +894,7 @@ function openTagModal(tagId) {
     close.type = 'button'; close.className = 'btn-primary'; close.textContent = '閉じる'; close.style.marginTop = '8px';
     close.addEventListener('click', closeModal);
     card.appendChild(close);
-    document.getElementById('modal-bg').classList.remove('hidden');
+    openModal();
 }
 
 /* ============ カメラ ============ */

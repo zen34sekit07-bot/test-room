@@ -9,9 +9,16 @@
 <style>
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; }
-  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif; background: #f4f6fb; color: #171717; font-size: 16px; line-height: 1.55; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif; background: #f4f6fb; color: #171717; font-size: 16px; line-height: 1.55; font-variant-numeric: tabular-nums; }
   header { background: #1e3a8a; color: #ffffff; padding: 12px 16px; display: flex; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 20; }
-  header .title { font-size: 19px; font-weight: 800; flex: 1; }
+  header .title { font-size: 19px; font-weight: 800; flex: 1; margin: 0; }
+  button { touch-action: manipulation; }
+  .skip-link { position: absolute; left: -9999px; top: 0; background: #1e3a8a; color: #ffffff; padding: 10px 16px; font-weight: 700; z-index: 100; border-radius: 0 0 8px 0; }
+  .skip-link:focus { left: 0; }
+  .field-error { color: #b91c1c; font-size: 14px; font-weight: 700; margin: 4px 0 0; }
+  input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: #dc2626; }
+  ul.list-reset { list-style: none; margin: 0; padding: 0; }
+  ul.list-reset > li { margin: 0; padding: 0; }
   .user-chip { background: #2563eb; color: #ffffff; border: 1px solid #93c5fd; border-radius: 9999px; padding: 6px 12px; font-size: 14px; font-weight: 700; cursor: pointer; }
   nav.tabs { display: flex; background: #ffffff; border-bottom: 2px solid #dbe4ff; position: sticky; top: 53px; z-index: 19; }
   nav.tabs button { flex: 1; background: none; border: none; border-bottom: 3px solid transparent; padding: 12px 4px; font-size: 16px; font-weight: 700; color: #3d3d3d; cursor: pointer; }
@@ -32,7 +39,7 @@
   .mat-row .ct { font-weight: 800; color: #171717; white-space: nowrap; }
   .badge { border-radius: 9999px; padding: 3px 11px; font-size: 14px; font-weight: 800; white-space: nowrap; }
   .b-over { background: #2563eb; color: #ffffff; }
-  .b-ok { background: #16a34a; color: #ffffff; }
+  .b-ok { background: #15803d; color: #ffffff; }
   .b-low { background: #facc15; color: #171717; }
   .b-out { background: #dc2626; color: #ffffff; }
   .meta { font-size: 13.5px; color: #525252; }
@@ -52,15 +59,15 @@
   .hist.red { color: #b91c1c; font-size: 13.5px; }
   .order-row { border: 1px solid #d9d9d7; border-radius: 10px; padding: 12px; margin-bottom: 10px; background: #ffffff; }
   .deliver-btn { border: none; border-radius: 8px; padding: 9px 14px; font-size: 15px; font-weight: 800; cursor: pointer; }
-  .deliver-btn.undone { background: #ea580c; color: #ffffff; }
-  .deliver-btn.done { background: #16a34a; color: #ffffff; }
+  .deliver-btn.undone { background: #c2410c; color: #ffffff; }
+  .deliver-btn.done { background: #15803d; color: #ffffff; }
   .filter-row { display: flex; gap: 8px; margin-bottom: 12px; }
   .filter-row > * { flex: 1; }
   .back-btn { background: none; border: none; color: #1d4ed8; font-size: 16px; font-weight: 700; cursor: pointer; padding: 6px 0; }
   .stock-ctl { display: flex; gap: 8px; align-items: center; }
   .stock-ctl button { width: 52px; height: 48px; font-size: 22px; font-weight: 800; background: #2563eb; color: #ffffff; border: none; border-radius: 8px; cursor: pointer; }
   .stock-ctl input { text-align: center; font-size: 20px; font-weight: 800; }
-  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center; z-index: 50; padding: 18px; }
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center; z-index: 50; padding: 18px 18px calc(18px + env(safe-area-inset-bottom, 0px)); }
   .modal-bg.show { display: flex; }
   .modal { background: #ffffff; border-radius: 12px; padding: 20px; width: 100%; max-width: 420px; }
   .modal h3 { margin: 0 0 8px; font-size: 18px; font-weight: 800; }
@@ -70,8 +77,9 @@
 </style>
 </head>
 <body>
+<a class="skip-link" id="skip-link" href="#view-stock">メインコンテンツへ移動</a>
 <header>
-  <div class="title">資材在庫管理</div>
+  <h1 class="title">資材在庫管理</h1>
   <button type="button" class="user-chip" id="user-chip">👤 未登録</button>
 </header>
 <nav class="tabs">
@@ -83,8 +91,8 @@
   <!-- 在庫一覧 -->
   <section id="view-stock">
     <div class="filter-row">
-      <input type="text" id="stock-search" placeholder="資材名で検索">
-      <select id="stock-genre"><option value="">全ジャンル</option></select>
+      <input type="text" id="stock-search" placeholder="資材名で検索" aria-label="資材名で検索">
+      <select id="stock-genre" aria-label="ジャンルで絞り込み"><option value="">全ジャンル</option></select>
     </div>
     <div id="stock-list"></div>
   </section>
@@ -99,15 +107,15 @@
   <section id="view-orders" style="display:none;">
     <div class="card">
       <h2>発注を登録</h2>
-      <label class="f">ジャンルで絞り込み</label>
+      <label class="f" for="ord-genre">ジャンルで絞り込み</label>
       <select id="ord-genre"><option value="">全ジャンル</option></select>
-      <label class="f">資材</label>
+      <label class="f" for="ord-material">資材</label>
       <select id="ord-material"></select>
-      <label class="f">数量</label>
+      <label class="f" for="ord-qty">数量</label>
       <input type="number" id="ord-qty" min="1" value="1">
-      <label class="f">発注日</label>
+      <label class="f" for="ord-date">発注日</label>
       <input type="date" id="ord-date">
-      <label class="f">発注者</label>
+      <label class="f" for="ord-by">発注者</label>
       <select id="ord-by"></select>
       <button type="button" class="btn-primary" id="btn-order-add">発注を登録する</button>
     </div>
@@ -119,19 +127,19 @@
     <button type="button" class="back-btn" data-back-settings>← 設定へ戻る</button>
     <div class="card">
       <h2>新規在庫登録</h2>
-      <label class="f">ジャンル</label>
+      <label class="f" for="reg-genre">ジャンル</label>
       <select id="reg-genre"><option value="">選んでください</option></select>
-      <label class="f">資材名（ジャンルを選ぶと表示されます）</label>
+      <label class="f" for="reg-name">資材名（ジャンルを選ぶと表示されます）</label>
       <select id="reg-name" disabled><option value="">先にジャンルを選んでください</option></select>
-      <label class="f">色</label>
+      <label class="f" for="reg-color">色</label>
       <select id="reg-color"><option value="">選んでください</option></select>
-      <label class="f">登録時の在庫数</label>
+      <label class="f" for="reg-count">登録時の在庫数</label>
       <input type="number" id="reg-count" min="0" value="0">
-      <label class="f">品薄ライン（この数以下で「品薄」）</label>
+      <label class="f" for="reg-low">品薄ライン（この数以下で「品薄」）</label>
       <input type="number" id="reg-low" min="0" value="5">
-      <label class="f">過多ライン（この数以上で「過多」）</label>
+      <label class="f" for="reg-high">過多ライン（この数以上で「過多」）</label>
       <input type="number" id="reg-high" min="1" value="30">
-      <label class="f">保管場所（任意・最初の保管場所コメントになります）</label>
+      <label class="f" for="reg-place">保管場所（任意・最初の保管場所コメントになります）</label>
       <select id="reg-place"><option value="">選ばない</option></select>
       <p class="note">リストにない名前・色・場所は「資材マスター登録」で先に登録してください。表記ゆれ防止のため、ここでは自由入力できません。</p>
       <button type="button" class="btn-primary" id="btn-reg-add">登録する</button>
@@ -151,26 +159,26 @@
     </div>
     <div class="card">
       <h2>ジャンル</h2>
-      <div class="filter-row"><input type="text" id="ms-genre-name" placeholder="新しいジャンル名"><button type="button" class="btn-sub" id="ms-genre-add" style="flex:0 0 84px;">追加</button></div>
+      <div class="filter-row"><input type="text" id="ms-genre-name" placeholder="新しいジャンル名" aria-label="新しいジャンル名"><button type="button" class="btn-sub" id="ms-genre-add" style="flex:0 0 84px;">追加</button></div>
       <div id="ms-genre-list"></div>
     </div>
     <div class="card">
       <h2>資材名マスター</h2>
-      <label class="f">ジャンル</label>
+      <label class="f" for="ms-item-genre">ジャンル</label>
       <select id="ms-item-genre"></select>
-      <label class="f">資材名</label>
+      <label class="f" for="ms-item-name">資材名</label>
       <input type="text" id="ms-item-name" placeholder="例：LPリボン 5号">
       <button type="button" class="btn-primary" id="ms-item-add">資材名を追加</button>
       <div id="ms-item-list" style="margin-top:12px;"></div>
     </div>
     <div class="card">
       <h2>色</h2>
-      <div class="filter-row"><input type="text" id="ms-color-name" placeholder="新しい色の名前"><button type="button" class="btn-sub" id="ms-color-add" style="flex:0 0 84px;">追加</button></div>
+      <div class="filter-row"><input type="text" id="ms-color-name" placeholder="新しい色の名前" aria-label="新しい色の名前"><button type="button" class="btn-sub" id="ms-color-add" style="flex:0 0 84px;">追加</button></div>
       <div id="ms-color-list"></div>
     </div>
     <div class="card">
       <h2>保管場所</h2>
-      <div class="filter-row"><input type="text" id="ms-place-name" placeholder="新しい保管場所"><button type="button" class="btn-sub" id="ms-place-add" style="flex:0 0 84px;">追加</button></div>
+      <div class="filter-row"><input type="text" id="ms-place-name" placeholder="新しい保管場所" aria-label="新しい保管場所"><button type="button" class="btn-sub" id="ms-place-add" style="flex:0 0 84px;">追加</button></div>
       <div id="ms-place-list"></div>
     </div>
   </section>
@@ -199,10 +207,10 @@
   <section id="view-usersettings" style="display:none;">
     <div class="card">
       <h2>自分の設定</h2>
-      <label class="f">名前</label>
+      <label class="f" for="us-name">名前</label>
       <input type="text" id="us-name">
       <button type="button" class="btn-primary" id="us-name-save">名前を変更する</button>
-      <label class="f">拠点</label>
+      <label class="f" for="us-branch">拠点</label>
       <select id="us-branch"></select>
       <button type="button" class="btn-primary" id="us-branch-save">拠点を変更する</button>
       <p class="note">名前を変えても、過去の投稿に表示される名前はそのまま残ります。</p>
@@ -223,21 +231,21 @@
     <div class="card">
       <h2>アカウント管理</h2>
       <p class="note">管理者は「履歴の削除」と「管理者設定の変更」ができます。最初の登録者が自動で管理者になります。</p>
-      <label class="f">新しいアカウント名</label>
+      <label class="f" for="acc-name">新しいアカウント名</label>
       <input type="text" id="acc-name" placeholder="例：関貴文">
-      <label class="f">拠点</label>
+      <label class="f" for="acc-branch">拠点</label>
       <select id="acc-branch"></select>
       <button type="button" class="btn-primary" id="btn-acc-add">アカウントを追加</button>
       <div style="margin-top:14px;">
         <table class="accounts"><thead><tr><th>名前</th><th>拠点</th><th>管理者</th><th></th></tr></thead><tbody id="acc-body"></tbody></table>
       </div>
-      <label class="f">操作する人（現在のユーザー）</label>
+      <label class="f" for="acc-current">操作する人（現在のユーザー）</label>
       <select id="acc-current"></select>
     </div>
     <div class="card">
       <h2>拠点マスター</h2>
       <p class="note">アカウント登録で選べる拠点の一覧です。名前を変えると、アカウントの拠点も連動して変わります。</p>
-      <div class="filter-row"><input type="text" id="br-name" placeholder="新しい拠点名"><button type="button" class="btn-sub" id="br-add" style="flex:0 0 84px;">追加</button></div>
+      <div class="filter-row"><input type="text" id="br-name" placeholder="新しい拠点名" aria-label="新しい拠点名"><button type="button" class="btn-sub" id="br-add" style="flex:0 0 84px;">追加</button></div>
       <div id="br-list"></div>
     </div>
     <div class="card">
@@ -269,11 +277,11 @@
 
 <!-- 初回アカウント登録モーダル -->
 <div class="modal-bg" id="setup-modal">
-  <div class="modal">
-    <h3>あなたの名前を登録してください</h3>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="setup-title">
+    <h3 id="setup-title">あなたの名前を登録してください</h3>
     <p class="note">投稿者名・更新者名として表示されます。最初の登録者は自動で管理者になります。</p>
-    <input type="text" id="setup-name" placeholder="例：関貴文">
-    <label class="f">拠点</label>
+    <input type="text" id="setup-name" placeholder="例：関貴文" aria-label="あなたの名前">
+    <label class="f" for="setup-branch">拠点</label>
     <select id="setup-branch"></select>
     <button type="button" class="btn-primary" id="btn-setup">登録して始める</button>
   </div>
@@ -408,6 +416,32 @@ function shouldLogEdit(item) {
 // ===== 画面切り替え =====
 const $ = (id) => document.getElementById(id);
 const ADMIN_VIEWS = ['setreg', 'setmaster', 'setaccount', 'setcomments', 'sethistory'];
+let hasShownView = false;
+let lastStockMatId = null;
+// 欄のそばにエラーを表示する（alert の置き換え）
+function fieldError(input, msg) {
+  if (!input) return;
+  clearFieldError(input);
+  const err = document.createElement('p');
+  err.className = 'field-error';
+  err.id = 'err-' + input.id;
+  err.textContent = msg;
+  const anchor = input.closest('.filter-row') || input;
+  anchor.insertAdjacentElement('afterend', err);
+  input.setAttribute('aria-invalid', 'true');
+  input.setAttribute('aria-describedby', err.id);
+  input.focus();
+  const clear = () => clearFieldError(input);
+  input.addEventListener('input', clear, { once: true });
+  input.addEventListener('change', clear, { once: true });
+}
+function clearFieldError(input) {
+  if (!input || !input.id) return;
+  const old = document.getElementById('err-' + input.id);
+  if (old) old.remove();
+  input.removeAttribute('aria-invalid');
+  input.removeAttribute('aria-describedby');
+}
 function showView(v) {
   if (v === 'settings') v = isAdmin() ? 'settings' : 'usersettings'; // 管理者は管理ハブ、一般は自分の設定
   if (ADMIN_VIEWS.includes(v) && !isAdmin()) v = 'stock'; // 管理画面は管理者専用
@@ -416,8 +450,12 @@ function showView(v) {
     $('view-' + k).style.display = (k === v) ? '' : 'none';
   });
   document.querySelectorAll('nav.tabs button').forEach((b) => {
-    b.classList.toggle('active', b.dataset.view === v || (v === 'detail' && b.dataset.view === 'stock') || ((v === 'settings' || v === 'usersettings' || ADMIN_VIEWS.includes(v)) && b.dataset.view === 'settings'));
+    const on = b.dataset.view === v || (v === 'detail' && b.dataset.view === 'stock') || ((v === 'settings' || v === 'usersettings' || ADMIN_VIEWS.includes(v)) && b.dataset.view === 'settings');
+    b.classList.toggle('active', on);
+    if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
+  const skip = $('skip-link');
+  if (skip) skip.setAttribute('href', '#view-' + v);
   if (v === 'stock') renderStock();
   if (v === 'orders') renderOrders();
   if (v === 'settings') fillCredits();
@@ -427,6 +465,16 @@ function showView(v) {
   if (v === 'setaccount') renderSetAccount();
   if (v === 'setcomments') renderSetComments();
   if (v === 'sethistory') renderSetHistory();
+  // 遷移先の見出しへフォーカスを移す（初回表示時は奪わない）
+  if (hasShownView) {
+    const sec = $('view-' + v);
+    if (sec) {
+      const target = (v === 'detail') ? sec : (sec.querySelector('h2') || sec);
+      target.setAttribute('tabindex', '-1');
+      target.focus({ preventScroll: true });
+    }
+  }
+  hasShownView = true;
 }
 document.querySelectorAll('nav.tabs button').forEach((b) => {
   b.addEventListener('click', () => showView(b.dataset.view));
@@ -467,7 +515,7 @@ $('us-name-save').addEventListener('click', () => {
   const u = currentUser();
   if (!u) return;
   const name = ($('us-name').value || '').trim();
-  if (!name) { alert('名前を入れてください'); return; }
+  if (!name) { fieldError($('us-name'), '名前を入れてください'); return; }
   u.name = name;
   save();
   refreshUserChip();
@@ -499,13 +547,13 @@ function renderStock() {
   const list = db.materials.filter((m) => (!q || m.name.includes(q)) && (!g || m.genre === g));
   const box = $('stock-list');
   if (list.length === 0) { box.innerHTML = '<p class="note">該当する資材がありません。</p>'; return; }
-  box.innerHTML = list.map((m) => {
+  box.innerHTML = '<ul class="list-reset">' + list.map((m) => {
     const st = statusOf(m);
-    return '<button type="button" class="mat-row" data-mat="' + m.id + '">' +
+    return '<li><button type="button" class="mat-row" data-mat="' + m.id + '">' +
       '<span class="nm">' + esc(m.name) + '</span>' +
       '<span class="ct">残 ' + m.count + '</span>' +
-      '<span class="badge ' + st.cls + '">' + st.label + '</span></button>';
-  }).join('');
+      '<span class="badge ' + st.cls + '">' + st.label + '</span></button></li>';
+  }).join('') + '</ul>';
   box.querySelectorAll('[data-mat]').forEach((b) => b.addEventListener('click', () => openDetail(b.dataset.mat)));
 }
 $('stock-search').addEventListener('input', renderStock);
@@ -521,12 +569,20 @@ function latestPlace(materialId) {
 }
 function openDetail(id) {
   currentDetailId = id;
+  lastStockMatId = id;
   editingCommentId = null;
   editingMaterial = false;
   showView('detail');
   renderDetail();
 }
-$('btn-back-stock').addEventListener('click', () => showView('stock'));
+$('btn-back-stock').addEventListener('click', () => {
+  showView('stock');
+  // 一覧へ戻ったら、開いていた資材の行へフォーカスを戻す
+  if (lastStockMatId) {
+    const row = document.querySelector('#stock-list [data-mat="' + lastStockMatId + '"]');
+    if (row) row.focus({ preventScroll: true });
+  }
+});
 
 function commentHtml(c) {
   const u = currentUser();
@@ -534,7 +590,7 @@ function commentHtml(c) {
   let h = '<div class="comment" data-cid="' + c.id + '">';
   h += '<div class="c-head">' + esc(c.authorName) + ' ・ ' + fmtDateTime(c.createdAt) + (c.editedAt ? '（編集済み）' : '') + '</div>';
   if (editingCommentId === c.id) {
-    h += '<textarea id="edit-ta-' + c.id + '">' + esc(c.text) + '</textarea>' +
+    h += '<textarea id="edit-ta-' + c.id + '" aria-label="コメントを編集">' + esc(c.text) + '</textarea>' +
       '<div class="row-btns"><button type="button" class="btn-sub btn-mini" data-act="cedit-save" data-id="' + c.id + '">保存</button>' +
       '<button type="button" class="btn-sub btn-mini" data-act="cedit-cancel">キャンセル</button></div>';
   } else {
@@ -549,18 +605,18 @@ function commentHtml(c) {
 function threadHtml(materialId, section) {
   const cs = db.comments.filter((c) => c.materialId === materialId && c.section === section);
   let h = cs.length ? cs.map(commentHtml).join('') : '<p class="note">まだコメントはありません。</p>';
-  h += '<textarea id="ta-' + section + '" placeholder="コメントを書く"></textarea>' +
+  h += '<textarea id="ta-' + section + '" placeholder="コメントを書く" aria-label="コメントを書く"></textarea>' +
     '<button type="button" class="btn-primary" data-act="cpost" data-section="' + section + '">投稿する</button>';
   return h;
 }
 function historyHtml(materialId) {
   const hs = db.history.filter((x) => x.materialId === materialId).slice().reverse();
   if (!hs.length) return '<p class="note">履歴はまだありません。</p>';
-  return hs.map((x) => {
-    let h = '<div class="hist' + (x.red ? ' red' : '') + '"><div class="h-head">' + fmtDateTime(x.ts) + ' ・ ' + esc(x.userName) + '</div>' + esc(x.text);
+  return '<ul class="list-reset">' + hs.map((x) => {
+    let h = '<li class="hist' + (x.red ? ' red' : '') + '"><div class="h-head">' + fmtDateTime(x.ts) + ' ・ ' + esc(x.userName) + '</div>' + esc(x.text);
     if (isAdmin()) h += ' <button type="button" class="btn-danger btn-mini" data-act="hdel" data-id="' + x.id + '">この履歴を消す</button>';
-    return h + '</div>';
-  }).join('');
+    return h + '</li>';
+  }).join('') + '</ul>';
 }
 function renderDetail() {
   const m = materialById(currentDetailId);
@@ -580,19 +636,20 @@ function renderDetail() {
       '<div class="big-count">' + m.count + '</div>' +
       '<div class="meta">更新日：' + fmtDateTime(m.updatedAt) + '　更新者：' + esc(m.updatedByName || '—') + '</div>' +
       '<div class="meta" style="margin-top:4px;">保管場所：' + esc(latestPlace(m.id)) + '</div>' +
-      '<label class="f">在庫数を更新</label>' +
-      '<div class="stock-ctl"><button type="button" id="stk-minus">−</button><input type="number" id="stk-input" value="' + m.count + '" min="0"><button type="button" id="stk-plus">＋</button></div>' +
+      '<label class="f" for="stk-input">在庫数を更新</label>' +
+      '<div class="stock-ctl"><button type="button" id="stk-minus" aria-label="在庫数を減らす">−</button><input type="number" id="stk-input" value="' + m.count + '" min="0"><button type="button" id="stk-plus" aria-label="在庫数を増やす">＋</button></div>' +
       '<button type="button" class="btn-primary" id="stk-save">在庫数を保存</button>' +
       (mine && !editingMaterial ? '<div class="row-btns"><button type="button" class="btn-sub" id="mat-edit">資材情報を編集</button><button type="button" class="btn-danger" id="mat-del">この資材を削除</button></div>' : '') +
       (mine && editingMaterial ? editFormHtml(m) : '') +
     '</div>' +
-    '<div class="acc" id="acc-order"><button type="button" class="acc-head" data-acc="acc-order">発注・数量 <span>▾</span></button><div class="acc-body">' + ordersHtml + '<hr style="border:none;border-top:1px solid #e7e7e4;margin:10px 0;">' + threadHtml(m.id, 'order') + '</div></div>' +
-    '<div class="acc" id="acc-place"><button type="button" class="acc-head" data-acc="acc-place">保管場所 <span>▾</span></button><div class="acc-body">' + threadHtml(m.id, 'place') + '</div></div>' +
+    '<div class="acc" id="acc-order"><button type="button" class="acc-head" data-acc="acc-order" aria-expanded="false" aria-controls="acc-order-body">発注・数量 <span aria-hidden="true">▾</span></button><div class="acc-body" id="acc-order-body">' + ordersHtml + '<hr style="border:none;border-top:1px solid #e7e7e4;margin:10px 0;">' + threadHtml(m.id, 'order') + '</div></div>' +
+    '<div class="acc" id="acc-place"><button type="button" class="acc-head" data-acc="acc-place" aria-expanded="false" aria-controls="acc-place-body">保管場所 <span aria-hidden="true">▾</span></button><div class="acc-body" id="acc-place-body">' + threadHtml(m.id, 'place') + '</div></div>' +
     '<div class="card"><h2>コメント</h2>' + threadHtml(m.id, 'general') + '</div>' +
-    '<div class="acc" id="acc-hist"><button type="button" class="acc-head" data-acc="acc-hist">履歴 <span>▾</span></button><div class="acc-body">' + historyHtml(m.id) + '</div></div>';
+    '<div class="acc" id="acc-hist"><button type="button" class="acc-head" data-acc="acc-hist" aria-expanded="false" aria-controls="acc-hist-body">履歴 <span aria-hidden="true">▾</span></button><div class="acc-body" id="acc-hist-body">' + historyHtml(m.id) + '</div></div>';
 
   document.querySelectorAll('[data-acc]').forEach((b) => b.addEventListener('click', () => {
-    document.getElementById(b.dataset.acc).classList.toggle('open');
+    const acc = document.getElementById(b.dataset.acc);
+    setAccordion(b.dataset.acc, !(acc && acc.classList.contains('open')));
   }));
   $('stk-minus').addEventListener('click', () => { const i = $('stk-input'); i.value = Math.max(0, (parseInt(i.value, 10) || 0) - 1); });
   $('stk-plus').addEventListener('click', () => { const i = $('stk-input'); i.value = (parseInt(i.value, 10) || 0) + 1; });
@@ -643,7 +700,7 @@ function handleCommentAction(b, m) {
     save();
     renderDetail();
     const acc = document.getElementById(section === 'order' ? 'acc-order' : section === 'place' ? 'acc-place' : '');
-    if (acc) acc.classList.add('open');
+    if (acc) setAccordion(acc.id, true);
   }
   if (act === 'cedit') { editingCommentId = b.dataset.id; renderDetail(); keepAccordionsOpen(); }
   if (act === 'cedit-cancel') { editingCommentId = null; renderDetail(); keepAccordionsOpen(); }
@@ -680,15 +737,19 @@ function handleCommentAction(b, m) {
     db.history = db.history.filter((x) => x.id !== b.dataset.id);
     save();
     renderDetail();
-    document.getElementById('acc-hist').classList.add('open');
+    setAccordion('acc-hist', true);
   }
+}
+function setAccordion(id, open) {
+  const acc = document.getElementById(id);
+  if (!acc) return;
+  acc.classList.toggle('open', open);
+  const head = acc.querySelector('.acc-head');
+  if (head) head.setAttribute('aria-expanded', open ? 'true' : 'false');
 }
 function keepAccordionsOpen() {
   // 再描画後も、コメントのあるアコーディオンは開いたままにする
-  ['acc-order', 'acc-place'].forEach((id) => {
-    const el = document.getElementById(id);
-    if (el) el.classList.add('open');
-  });
+  ['acc-order', 'acc-place'].forEach((id) => setAccordion(id, true));
 }
 function optsWithCurrent(list, current) {
   const arr = list.slice();
@@ -699,11 +760,11 @@ function editFormHtml(m) {
   const genreOpts = optsWithCurrent(db.masters.genres, m.genre).map((g) => '<option value="' + esc(g) + '"' + (g === m.genre ? ' selected' : '') + '>' + esc(g) + '</option>').join('');
   const colorOpts = optsWithCurrent(db.masters.colors, m.color).map((c) => '<option value="' + esc(c) + '"' + (c === m.color ? ' selected' : '') + '>' + esc(c) + '</option>').join('');
   return '<div style="border-top:1px solid #e7e7e4;margin-top:12px;padding-top:4px;">' +
-    '<label class="f">ジャンル</label><select id="ed-genre">' + genreOpts + '</select>' +
-    '<label class="f">資材名</label><select id="ed-name"></select>' +
-    '<label class="f">色</label><select id="ed-color">' + colorOpts + '</select>' +
-    '<label class="f">品薄ライン</label><input type="number" id="ed-low" min="0" value="' + m.lowLine + '">' +
-    '<label class="f">過多ライン</label><input type="number" id="ed-high" min="1" value="' + m.highLine + '">' +
+    '<label class="f" for="ed-genre">ジャンル</label><select id="ed-genre">' + genreOpts + '</select>' +
+    '<label class="f" for="ed-name">資材名</label><select id="ed-name"></select>' +
+    '<label class="f" for="ed-color">色</label><select id="ed-color">' + colorOpts + '</select>' +
+    '<label class="f" for="ed-low">品薄ライン</label><input type="number" id="ed-low" min="0" value="' + m.lowLine + '">' +
+    '<label class="f" for="ed-high">過多ライン</label><input type="number" id="ed-high" min="1" value="' + m.highLine + '">' +
     '<div class="row-btns"><button type="button" class="btn-sub" id="ed-save">保存する</button><button type="button" class="btn-sub" id="ed-cancel">キャンセル</button></div></div>';
 }
 function fillEditNames(m) {
@@ -722,9 +783,11 @@ function saveEditMaterial(m) {
   const genre = $('ed-genre').value;
   const name = $('ed-name').value;
   const color = $('ed-color').value;
-  if (!genre || !name || !color) { alert('ジャンル・資材名・色を選んでください'); return; }
+  if (!genre) { fieldError($('ed-genre'), 'ジャンルを選んでください'); return; }
+  if (!name) { fieldError($('ed-name'), '資材名を選んでください'); return; }
+  if (!color) { fieldError($('ed-color'), '色を選んでください'); return; }
   if (db.materials.some((x) => x.id !== m.id && x.name === name && x.color === color)) {
-    alert('「' + name + '（' + color + '）」はすでに別の資材として登録されています');
+    fieldError($('ed-name'), '「' + name + '（' + color + '）」はすでに別の資材として登録されています');
     return;
   }
   const low = Math.max(0, parseInt($('ed-low').value, 10) || 0);
@@ -785,9 +848,9 @@ $('btn-order-add').addEventListener('click', () => {
   const qty = parseInt($('ord-qty').value, 10);
   const date = $('ord-date').value;
   const by = $('ord-by').value || u.name;
-  if (!m) { alert('資材を選んでください'); return; }
-  if (!qty || qty < 1) { alert('数量を入れてください'); return; }
-  if (!date) { alert('発注日を選んでください'); return; }
+  if (!m) { fieldError($('ord-material'), '資材を選んでください'); return; }
+  if (!qty || qty < 1) { fieldError($('ord-qty'), '数量を入れてください'); return; }
+  if (!date) { fieldError($('ord-date'), '発注日を選んでください'); return; }
   db.orders.push({ id: uid(), materialId: m.id, qty: qty, orderDate: date.replace(/-/g, '/'), orderedByName: by, postedById: u.id, postedByName: u.name, postedAt: now(), delivered: false, deliveredAt: null, deliveredByName: null });
   addHistory(m.id, 'order', '発注を登録：' + qty + '個（発注日 ' + date.replace(/-/g, '/') + '、発注者 ' + by + '）');
   save();
@@ -900,11 +963,11 @@ $('btn-reg-add').addEventListener('click', () => {
   const genre = $('reg-genre').value;
   const name = $('reg-name').value;
   const color = $('reg-color').value;
-  if (!genre) { alert('ジャンルを選んでください'); return; }
-  if (!name) { alert('資材名を選んでください'); return; }
-  if (!color) { alert('色を選んでください'); return; }
+  if (!genre) { fieldError($('reg-genre'), 'ジャンルを選んでください'); return; }
+  if (!name) { fieldError($('reg-name'), '資材名を選んでください'); return; }
+  if (!color) { fieldError($('reg-color'), '色を選んでください'); return; }
   if (db.materials.some((x) => x.name === name && x.color === color)) {
-    alert('「' + name + '（' + color + '）」はすでに登録されています。在庫数の変更は在庫一覧の詳細から行ってください');
+    fieldError($('reg-name'), '「' + name + '（' + color + '）」はすでに登録されています。在庫数の変更は在庫一覧の詳細から行ってください');
     return;
   }
   const m = {
@@ -925,16 +988,16 @@ $('btn-reg-add').addEventListener('click', () => {
 
 // ===== マスター管理 =====
 function masterRow(label, act, val) {
-  return '<div class="hist"><span style="font-size:15.5px;">' + esc(label) + '</span>' +
+  return '<li class="hist"><span style="font-size:15.5px;">' + esc(label) + '</span>' +
     '<span class="row-btns" style="display:inline-flex;margin-left:10px;">' +
     '<button type="button" class="btn-sub btn-mini" data-mact="' + act + '-edit" data-val="' + esc(val) + '">編集</button>' +
-    '<button type="button" class="btn-danger btn-mini" data-mact="' + act + '-del" data-val="' + esc(val) + '">削除</button></span></div>';
+    '<button type="button" class="btn-danger btn-mini" data-mact="' + act + '-del" data-val="' + esc(val) + '">削除</button></span></li>';
 }
 function renderMasters() {
   const M = db.masters;
-  $('ms-genre-list').innerHTML = M.genres.map((g) => masterRow(g, 'genre', g)).join('') || '<p class="note">なし</p>';
-  $('ms-color-list').innerHTML = M.colors.map((c) => masterRow(c, 'color', c)).join('') || '<p class="note">なし</p>';
-  $('ms-place-list').innerHTML = M.places.map((p) => masterRow(p, 'place', p)).join('') || '<p class="note">なし</p>';
+  $('ms-genre-list').innerHTML = M.genres.length ? '<ul class="list-reset">' + M.genres.map((g) => masterRow(g, 'genre', g)).join('') + '</ul>' : '<p class="note">なし</p>';
+  $('ms-color-list').innerHTML = M.colors.length ? '<ul class="list-reset">' + M.colors.map((c) => masterRow(c, 'color', c)).join('') + '</ul>' : '<p class="note">なし</p>';
+  $('ms-place-list').innerHTML = M.places.length ? '<ul class="list-reset">' + M.places.map((p) => masterRow(p, 'place', p)).join('') + '</ul>' : '<p class="note">なし</p>';
   const gsel = $('ms-item-genre');
   const gcur = gsel.value;
   gsel.innerHTML = M.genres.map((g) => '<option value="' + esc(g) + '">' + esc(g) + '</option>').join('');
@@ -942,19 +1005,19 @@ function renderMasters() {
   $('ms-item-list').innerHTML = M.genres.map((g) => {
     const items = M.items.filter((x) => x.genre === g);
     if (!items.length) return '';
-    return '<div class="meta" style="margin-top:8px;font-weight:700;">' + esc(g) + '</div>' + items.map((x) =>
-      '<div class="hist"><span style="font-size:15.5px;">' + esc(x.name) + '</span>' +
+    return '<div class="meta" style="margin-top:8px;font-weight:700;">' + esc(g) + '</div><ul class="list-reset">' + items.map((x) =>
+      '<li class="hist"><span style="font-size:15.5px;">' + esc(x.name) + '</span>' +
       '<span class="row-btns" style="display:inline-flex;margin-left:10px;">' +
       '<button type="button" class="btn-sub btn-mini" data-mact="item-edit" data-val="' + x.id + '">編集</button>' +
-      '<button type="button" class="btn-danger btn-mini" data-mact="item-del" data-val="' + x.id + '">削除</button></span></div>').join('');
+      '<button type="button" class="btn-danger btn-mini" data-mact="item-del" data-val="' + x.id + '">削除</button></span></li>').join('') + '</ul>';
   }).join('') || '<p class="note">なし</p>';
   document.querySelectorAll('#view-setmaster [data-mact]').forEach((b) => b.addEventListener('click', () => handleMasterAction(b)));
 }
 function addMasterValue(kind, inputId) {
   const v = ($(inputId).value || '').trim();
-  if (!v) { alert('名前を入れてください'); return; }
+  if (!v) { fieldError($(inputId), '名前を入れてください'); return; }
   const list = db.masters[kind];
-  if (list.includes(v)) { alert('すでにあります'); return; }
+  if (list.includes(v)) { fieldError($(inputId), 'すでにあります'); return; }
   list.push(v);
   save();
   $(inputId).value = '';
@@ -966,9 +1029,9 @@ $('ms-place-add').addEventListener('click', () => addMasterValue('places', 'ms-p
 $('ms-item-add').addEventListener('click', () => {
   const g = $('ms-item-genre').value;
   const name = ($('ms-item-name').value || '').trim();
-  if (!g) { alert('ジャンルを選んでください'); return; }
-  if (!name) { alert('資材名を入れてください'); return; }
-  if (db.masters.items.some((x) => x.genre === g && x.name === name)) { alert('すでにあります'); return; }
+  if (!g) { fieldError($('ms-item-genre'), 'ジャンルを選んでください'); return; }
+  if (!name) { fieldError($('ms-item-name'), '資材名を入れてください'); return; }
+  if (db.masters.items.some((x) => x.genre === g && x.name === name)) { fieldError($('ms-item-name'), 'すでにあります'); return; }
   db.masters.items.push({ id: uid(), name: name, genre: g });
   save();
   $('ms-item-name').value = '';
@@ -1047,8 +1110,8 @@ function renderSetAccount() {
   $('acc-body').innerHTML = db.users.map((x) => {
     const canToggle = isAdmin() || !adminExists;
     return '<tr><td>' + esc(x.name) + (u && x.id === u.id ? '（現在のユーザー）' : '') + '</td>' +
-      '<td><select data-ubranch="' + x.id + '" style="padding:6px;font-size:14.5px;">' + branchOptions(x.branch || '') + '</select></td>' +
-      '<td><input type="checkbox" data-admin="' + x.id + '"' + (x.isAdmin ? ' checked' : '') + (canToggle ? '' : ' disabled') + ' style="width:22px;height:22px;"></td>' +
+      '<td><select data-ubranch="' + x.id + '" aria-label="' + esc(x.name) + 'の拠点" style="padding:6px;font-size:14.5px;">' + branchOptions(x.branch || '') + '</select></td>' +
+      '<td><input type="checkbox" data-admin="' + x.id + '" aria-label="' + esc(x.name) + 'を管理者にする"' + (x.isAdmin ? ' checked' : '') + (canToggle ? '' : ' disabled') + ' style="width:22px;height:22px;"></td>' +
       '<td>' + (isAdmin() && (!u || x.id !== u.id) ? '<button type="button" class="btn-danger btn-mini" data-udel="' + x.id + '">削除</button>' : '') + '</td></tr>';
   }).join('') || '<tr><td colspan="4" class="note">アカウントがありません</td></tr>';
   $('acc-body').querySelectorAll('[data-ubranch]').forEach((sel) => sel.addEventListener('change', () => {
@@ -1057,11 +1120,11 @@ function renderSetAccount() {
     target.branch = sel.value;
     save();
   }));
-  $('br-list').innerHTML = db.branches.map((b) =>
-    '<div class="hist"><span style="font-size:15.5px;">' + esc(b) + '</span>' +
+  $('br-list').innerHTML = db.branches.length ? '<ul class="list-reset">' + db.branches.map((b) =>
+    '<li class="hist"><span style="font-size:15.5px;">' + esc(b) + '</span>' +
     '<span class="row-btns" style="display:inline-flex;margin-left:10px;">' +
     '<button type="button" class="btn-sub btn-mini" data-bact="edit" data-val="' + esc(b) + '">編集</button>' +
-    '<button type="button" class="btn-danger btn-mini" data-bact="del" data-val="' + esc(b) + '">削除</button></span></div>').join('') || '<p class="note">なし</p>';
+    '<button type="button" class="btn-danger btn-mini" data-bact="del" data-val="' + esc(b) + '">削除</button></span></li>').join('') + '</ul>' : '<p class="note">なし</p>';
   $('br-list').querySelectorAll('[data-bact]').forEach((b) => b.addEventListener('click', () => {
     const val = b.dataset.val;
     if (b.dataset.bact === 'edit') {
@@ -1103,9 +1166,9 @@ function renderSetAccount() {
 // ===== 設定：履歴管理 =====
 function renderSetHistory() {
   const hs = db.history.slice().reverse();
-  $('global-history').innerHTML = hs.length ? hs.map((x) =>
-    '<div class="hist' + (x.red ? ' red' : '') + '"><div class="h-head">' + fmtDateTime(x.ts) + ' ・ ' + esc(x.userName) + ' ・ ' + esc(x.materialName || '') + '</div>' + esc(x.text) +
-    ' <button type="button" class="btn-danger btn-mini" data-ghdel="' + x.id + '">この履歴を消す</button></div>').join('')
+  $('global-history').innerHTML = hs.length ? '<ul class="list-reset">' + hs.map((x) =>
+    '<li class="hist' + (x.red ? ' red' : '') + '"><div class="h-head">' + fmtDateTime(x.ts) + ' ・ ' + esc(x.userName) + ' ・ ' + esc(x.materialName || '') + '</div>' + esc(x.text) +
+    ' <button type="button" class="btn-danger btn-mini" data-ghdel="' + x.id + '">この履歴を消す</button></li>').join('') + '</ul>'
     : '<p class="note">履歴はまだありません。</p>';
   $('global-history').querySelectorAll('[data-ghdel]').forEach((b) => b.addEventListener('click', () => {
     if (!confirm('この履歴を削除しますか？（管理者のみ可能）')) return;
@@ -1125,7 +1188,7 @@ function renderSetComments() {
     const m = materialById(c.materialId);
     let h = '<div class="comment"><div class="c-head">' + esc(m ? m.name : '（削除された資材）') + ' ・ ' + SECTION_LABEL[c.section] + ' ・ ' + esc(c.authorName) + ' ・ ' + fmtDateTime(c.createdAt) + (c.editedAt ? '（編集済み）' : '') + '</div>';
     if (setEditingCommentId === c.id) {
-      h += '<textarea id="set-edit-ta-' + c.id + '">' + esc(c.text) + '</textarea>' +
+      h += '<textarea id="set-edit-ta-' + c.id + '" aria-label="コメントを編集">' + esc(c.text) + '</textarea>' +
         '<div class="row-btns"><button type="button" class="btn-sub btn-mini" data-sact="save" data-id="' + c.id + '">保存</button>' +
         '<button type="button" class="btn-sub btn-mini" data-sact="cancel">キャンセル</button></div>';
     } else {
@@ -1164,8 +1227,8 @@ function renderSetComments() {
 }
 $('br-add').addEventListener('click', () => {
   const v = ($('br-name').value || '').trim();
-  if (!v) { alert('拠点名を入れてください'); return; }
-  if (db.branches.includes(v)) { alert('すでにあります'); return; }
+  if (!v) { fieldError($('br-name'), '拠点名を入れてください'); return; }
+  if (db.branches.includes(v)) { fieldError($('br-name'), 'すでにあります'); return; }
   db.branches.push(v);
   save();
   $('br-name').value = '';
@@ -1173,7 +1236,7 @@ $('br-add').addEventListener('click', () => {
 });
 $('btn-acc-add').addEventListener('click', () => {
   const name = ($('acc-name').value || '').trim();
-  if (!name) { alert('名前を入れてください'); return; }
+  if (!name) { fieldError($('acc-name'), '名前を入れてください'); return; }
   const nu = { id: uid(), name: name, isAdmin: db.users.length === 0, branch: $('acc-branch').value || '' };
   db.users.push(nu);
   if (!currentUser()) { currentUserId = nu.id; localStorage.setItem(LS_USER, nu.id); }
@@ -1204,11 +1267,14 @@ $('btn-wipe').addEventListener('click', () => {
 function showSetupIfNeeded() {
   const show = db.users.length === 0;
   $('setup-modal').classList.toggle('show', show);
-  if (show) $('setup-branch').innerHTML = branchOptions(db.branches[0] || '');
+  if (show) {
+    $('setup-branch').innerHTML = branchOptions(db.branches[0] || '');
+    $('setup-name').focus();
+  }
 }
 $('btn-setup').addEventListener('click', () => {
   const name = ($('setup-name').value || '').trim();
-  if (!name) { alert('名前を入れてください'); return; }
+  if (!name) { fieldError($('setup-name'), '名前を入れてください'); return; }
   const nu = { id: uid(), name: name, isAdmin: true, branch: $('setup-branch').value || '' };
   db.users.push(nu);
   currentUserId = nu.id;
@@ -1218,6 +1284,7 @@ $('btn-setup').addEventListener('click', () => {
   refreshUserChip();
   showView('stock');
 });
+document.querySelectorAll('main > section').forEach((s) => s.setAttribute('tabindex', '-1'));
 load();
 if (currentUserId && !userById(currentUserId)) { currentUserId = null; localStorage.removeItem(LS_USER); }
 refreshUserChip();

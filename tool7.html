@@ -13,7 +13,7 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>積み込みチェック＆式場カルテ</title>
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -27,7 +27,7 @@
     </script>
     <meta name="apple-mobile-web-app-title" content="積み込み＆カルテ">
     <meta name="theme-color" content="#f4f4f2">
-    <meta name="color-scheme" content="dark">
+    <meta name="color-scheme" content="light">
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = { theme: { extend: { colors: {
@@ -88,7 +88,7 @@
             font-size: 19px; color: #ffffff; font-weight: bold;
         }
         .check-row.done .check-box { background-color: #2563eb; border-color: #2563eb; }
-        .check-row.done .item-name { color: #8f8f8f; text-decoration: line-through; }
+        .check-row.done .item-name { color: #6f6f6f; text-decoration: line-through; }
         .item-name { font-size: 17px; font-weight: 600; color: #262626; line-height: 1.35; word-break: break-all; }
         .tab-btn { flex: 1; padding: 10px 4px 12px; font-size: 15px; font-weight: bold; color: #6f6f6f; background: none; border: none; }
         .tab-btn.active { color: #2563eb; box-shadow: inset 0 3px 0 #2563eb; }
@@ -100,6 +100,12 @@
         .modal-box {
             background-color: #ffffff; border-radius: 18px 18px 0 0; width: 100%; max-width: 480px;
             max-height: 92dvh; overflow-y: auto; padding: 18px;
+            padding-bottom: calc(18px + env(safe-area-inset-bottom)); overscroll-behavior: contain;
+        }
+        .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+        #check-progress-text, #check-progress-pct { font-variant-numeric: tabular-nums; }
+        @media (prefers-reduced-motion: reduce) {
+            #check-progress-bar { transition: none !important; }
         }
         @media (min-width: 640px) { .modal-box { border-radius: 18px; } }
         .hide-scrollbar::-webkit-scrollbar { display: none; }
@@ -141,10 +147,10 @@
                         </div>
                         <div>
                             <div class="flex items-end justify-between">
-                                <span id="check-progress-text" class="text-base font-bold" style="color:#262626;">積み込み 0/0</span>
+                                <span id="check-progress-text" class="text-base font-bold" style="color:#262626;" aria-live="polite">積み込み 0/0</span>
                                 <span id="check-progress-pct" class="text-sm font-bold" style="color:#2563eb;"></span>
                             </div>
-                            <div class="w-full rounded-full mt-1.5" style="background:#e4e4e2; height:12px;">
+                            <div class="w-full rounded-full mt-1.5" style="background:#e4e4e2; height:12px;" role="progressbar" aria-label="積み込み進捗" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="check-progress-track">
                                 <div id="check-progress-bar" class="rounded-full" style="background:#2563eb; height:12px; width:0%; transition: width .25s;"></div>
                             </div>
                         </div>
@@ -208,16 +214,16 @@
                                 <label class="lbl" for="memo-note">自由メモ</label>
                                 <textarea id="memo-note" class="inp" rows="3" placeholder="気づいたことを何でも"></textarea>
                             </div>
-                            <p id="memo-saved" class="text-sm font-bold" style="color:#2563eb; min-height:20px;"></p>
+                            <p id="memo-saved" class="text-sm font-bold" style="color:#2563eb; min-height:20px;" aria-live="polite"></p>
                         </div>
                         <div class="card p-3">
-                            <p class="cat-title">写真</p>
+                            <h2 class="cat-title">写真</h2>
                             <div id="photo-grid" class="grid grid-cols-3 gap-2 mb-3"></div>
-                            <button id="btn-add-photo" class="btn-primary w-full" type="button">📷 写真を追加</button>
+                            <button id="btn-add-photo" class="btn-primary w-full" type="button"><span aria-hidden="true">📷</span> 写真を追加</button>
                             <p class="text-sm mt-2" style="color:#6f6f6f;">搬入口や式場内の様子を撮っておくと、次に行く人の予習になります。写真はこの端末の中にだけ保存されます。</p>
                         </div>
                         <div class="card p-3">
-                            <p class="cat-title">この式場の専用アイテム</p>
+                            <h2 class="cat-title">この式場の専用アイテム</h2>
                             <p id="karte-venue-items" class="text-base leading-relaxed" style="color:#262626;"></p>
                             <button id="btn-goto-check" class="btn-sub w-full mt-2" type="button">この式場でチェックを開く</button>
                         </div>
@@ -229,31 +235,31 @@
             <section id="tab-settings" class="hidden">
                 <div class="p-3 flex flex-col gap-3 max-w-xl mx-auto w-full pb-6">
                     <div class="card p-3">
-                        <p class="cat-title">葬儀社</p>
+                        <h2 class="cat-title">葬儀社</h2>
                         <div id="settings-companies" class="flex flex-col gap-2"></div>
                         <button id="btn-add-company2" class="btn-sub w-full mt-3" type="button">＋ 葬儀社を追加</button>
                     </div>
                     <div class="card p-3">
-                        <p class="cat-title">式場</p>
+                        <h2 class="cat-title">式場</h2>
                         <div id="settings-venues" class="flex flex-col gap-2"></div>
                         <button id="btn-add-venue2" class="btn-sub w-full mt-3" type="button">＋ 式場を追加</button>
                     </div>
                     <div class="card p-3">
-                        <p class="cat-title">共通アイテム（全ての組合せに出ます）</p>
+                        <h2 class="cat-title">共通アイテム（全ての組合せに出ます）</h2>
                         <div id="settings-common-items" class="flex flex-col gap-2"></div>
                         <button id="btn-add-common-item" class="btn-sub w-full mt-3" type="button">＋ 共通アイテムを追加</button>
                     </div>
                     <div class="card p-3">
-                        <p class="cat-title">データ</p>
+                        <h2 class="cat-title">データ</h2>
                         <div class="flex flex-col gap-2">
-                            <button id="btn-export" class="btn-sub w-full" type="button">⬇ バックアップを書き出す（JSON）</button>
-                            <button id="btn-import" class="btn-sub w-full" type="button">⬆ バックアップを読み込む</button>
+                            <button id="btn-export" class="btn-sub w-full" type="button"><span aria-hidden="true">⬇</span> バックアップを書き出す（JSON）</button>
+                            <button id="btn-import" class="btn-sub w-full" type="button"><span aria-hidden="true">⬆</span> バックアップを読み込む</button>
                             <button id="btn-wipe" class="btn-danger w-full" type="button">全データを削除</button>
                         </div>
                         <p class="text-sm mt-2" style="color:#6f6f6f;">データはこの端末の中に保存されます。バックアップには写真は含まれません。</p>
                     </div>
                     <div class="card p-3">
-                        <p class="cat-title">このツールについて</p>
+                        <h2 class="cat-title">このツールについて</h2>
                         <p class="text-base leading-relaxed" style="color:#262626;">積み込みチェック＆式場カルテ v1.0.0（試作）<br>持参物は「共通＋葬儀社ごとの追加＋式場ごとの追加＋組合せ専用」で自動的に合体します。最初から全部を登録しなくても、現場で気づいた時に1行ずつ足していけば育ちます。</p>
                     </div>
                 </div>
@@ -262,17 +268,19 @@
 
         <!-- 下部タブ -->
         <nav class="flex shrink-0 z-40" style="background:#ffffff; border-top:2px solid #d9d9d7; padding-bottom: env(safe-area-inset-bottom, 0px);">
-            <button class="tab-btn active" data-tab="check" type="button">☑ チェック</button>
-            <button class="tab-btn" data-tab="karte" type="button">🏢 式場カルテ</button>
-            <button class="tab-btn" data-tab="settings" type="button">⚙ 設定</button>
+            <button class="tab-btn active" data-tab="check" type="button" aria-current="page"><span aria-hidden="true">☑</span> チェック</button>
+            <button class="tab-btn" data-tab="karte" type="button"><span aria-hidden="true">🏢</span> 式場カルテ</button>
+            <button class="tab-btn" data-tab="settings" type="button"><span aria-hidden="true">⚙</span> 設定</button>
         </nav>
     </div>
 
     <!-- 名前入力モーダル（葬儀社・式場の追加/変更） -->
     <div id="modal-name" class="modal-wrap hidden">
-        <div class="modal-box">
-            <h3 id="name-modal-title" class="text-lg font-bold mb-3" style="color:#262626;">追加</h3>
+        <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="name-modal-title">
+            <h2 id="name-modal-title" class="text-lg font-bold mb-3" style="color:#262626;">追加</h2>
+            <label class="lbl" for="name-modal-input">名前</label>
             <input id="name-modal-input" class="inp" type="text" placeholder="名前を入力">
+            <p id="name-modal-error" class="hidden" style="color:#b91c1c; font-size:14px; font-weight:bold; margin-top:6px;">名前を入力してください</p>
             <div class="flex gap-2 mt-4">
                 <button id="name-modal-cancel" class="btn-sub flex-1" type="button">キャンセル</button>
                 <button id="name-modal-ok" class="btn-primary flex-1" type="button">保存</button>
@@ -282,12 +290,13 @@
 
     <!-- アイテム追加モーダル -->
     <div id="modal-item" class="modal-wrap hidden">
-        <div class="modal-box">
-            <h3 class="text-lg font-bold mb-3" style="color:#262626;">アイテム追加</h3>
+        <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="item-modal-title">
+            <h2 id="item-modal-title" class="text-lg font-bold mb-3" style="color:#262626;">アイテム追加</h2>
             <div class="flex flex-col gap-3">
                 <div>
                     <label class="lbl" for="item-name-input">アイテム名</label>
                     <input id="item-name-input" class="inp" type="text" placeholder="例：脚立（大）">
+                    <p id="item-name-error" class="hidden" style="color:#b91c1c; font-size:14px; font-weight:bold; margin-top:6px;">アイテム名を入力してください</p>
                 </div>
                 <div>
                     <label class="lbl" for="item-cat-select">カテゴリ</label>
@@ -308,8 +317,8 @@
 
     <!-- 確認モーダル -->
     <div id="modal-confirm" class="modal-wrap hidden">
-        <div class="modal-box">
-            <h3 id="confirm-title" class="text-lg font-bold mb-2" style="color:#262626;">確認</h3>
+        <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+            <h2 id="confirm-title" class="text-lg font-bold mb-2" style="color:#262626;">確認</h2>
             <p id="confirm-text" class="text-base leading-relaxed" style="color:#262626;"></p>
             <div class="flex gap-2 mt-4">
                 <button id="confirm-cancel" class="btn-sub flex-1" type="button">キャンセル</button>
@@ -320,7 +329,8 @@
 
     <!-- 写真拡大モーダル -->
     <div id="modal-photo" class="modal-wrap hidden">
-        <div class="modal-box">
+        <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="photo-modal-title">
+            <h2 id="photo-modal-title" class="sr-only">式場写真</h2>
             <img id="photo-view-img" class="w-full rounded-xl" alt="式場写真">
             <div class="flex gap-2 mt-4">
                 <button id="photo-close" class="btn-sub flex-1" type="button">閉じる</button>
@@ -412,19 +422,53 @@ document.getElementById('confirm-cancel').addEventListener('click', () => {
     if (confirmResolve) confirmResolve(false); confirmResolve = null;
 });
 
+/* モーダルのフォーカス管理（開く→先頭操作要素へ、閉じる→呼び出し元へ復帰、Escで閉じる） */
+const modalStack = [];
+const modalObserver = new MutationObserver(muts => {
+    for (const m of muts) {
+        const wrap = m.target;
+        const isHidden = wrap.classList.contains('hidden');
+        const idx = modalStack.findIndex(s => s.wrap === wrap);
+        if (!isHidden && idx < 0) {
+            modalStack.push({ wrap, returnFocus: document.activeElement });
+            const box = wrap.querySelector('.modal-box');
+            const first = box ? box.querySelector('input, select, textarea, button') : null;
+            if (first) setTimeout(() => first.focus(), 0);
+        } else if (isHidden && idx >= 0) {
+            const [s] = modalStack.splice(idx, 1);
+            if (s.returnFocus && typeof s.returnFocus.focus === 'function') s.returnFocus.focus();
+        }
+    }
+});
+document.querySelectorAll('.modal-wrap').forEach(w => modalObserver.observe(w, { attributes: true, attributeFilter: ['class'] }));
+document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || !modalStack.length) return;
+    const wrap = modalStack[modalStack.length - 1].wrap;
+    const cancelBtn = wrap.querySelector('#confirm-cancel, #name-modal-cancel, #item-modal-cancel, #photo-close');
+    if (cancelBtn) cancelBtn.click();
+    else wrap.classList.add('hidden');
+});
+
 let nameModalCtx = null;
 function openNameModal(title, initial, ctx) {
     nameModalCtx = ctx;
     document.getElementById('name-modal-title').textContent = title;
     const inp = document.getElementById('name-modal-input');
     inp.value = initial || '';
+    document.getElementById('name-modal-error').classList.add('hidden');
     document.getElementById('modal-name').classList.remove('hidden');
     setTimeout(() => inp.focus(), 50);
 }
 document.getElementById('name-modal-cancel').addEventListener('click', () => document.getElementById('modal-name').classList.add('hidden'));
 document.getElementById('name-modal-ok').addEventListener('click', () => {
-    const name = document.getElementById('name-modal-input').value.trim();
-    if (!name || !nameModalCtx) { document.getElementById('modal-name').classList.add('hidden'); return; }
+    const inp = document.getElementById('name-modal-input');
+    const name = inp.value.trim();
+    if (!name) {
+        document.getElementById('name-modal-error').classList.remove('hidden');
+        inp.focus();
+        return;
+    }
+    if (!nameModalCtx) { document.getElementById('modal-name').classList.add('hidden'); return; }
     const ctx = nameModalCtx;
     if (ctx.kind === 'company-add') { const c = { id: uid(), name }; DB.companies.push(c); DB.ui.cid = c.id; }
     if (ctx.kind === 'venue-add') { const v = { id: uid(), name }; DB.venues.push(v); DB.ui.vid = v.id; if (!DB.ui.karteVid) DB.ui.karteVid = v.id; }
@@ -437,7 +481,11 @@ document.getElementById('name-modal-ok').addEventListener('click', () => {
 /* ================= タブ切替 ================= */
 let editMode = false;
 function switchTab(tab) {
-    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    document.querySelectorAll('.tab-btn').forEach(b => {
+        const on = b.dataset.tab === tab;
+        b.classList.toggle('active', on);
+        if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
     document.getElementById('tab-check').classList.toggle('hidden', tab !== 'check');
     document.getElementById('tab-karte').classList.toggle('hidden', tab !== 'karte');
     document.getElementById('tab-settings').classList.toggle('hidden', tab !== 'settings');
@@ -477,6 +525,7 @@ function renderCheck() {
     document.getElementById('check-progress-text').textContent = '積み込み ' + doneCount + '/' + list.length;
     document.getElementById('check-progress-pct').textContent = list.length ? Math.round(doneCount / list.length * 100) + '%' : '';
     document.getElementById('check-progress-bar').style.width = (list.length ? (doneCount / list.length * 100) : 0) + '%';
+    document.getElementById('check-progress-track').setAttribute('aria-valuenow', String(list.length ? Math.round(doneCount / list.length * 100) : 0));
     const box = document.getElementById('check-list');
     box.innerHTML = '';
     if (!DB.companies.length || !DB.venues.length) { renderEditTools(list); return; }
@@ -487,16 +536,24 @@ function renderCheck() {
         const inCat = list.filter(it => it.cat === cat);
         if (!inCat.length) continue;
         const sec = document.createElement('div');
-        const h = document.createElement('p'); h.className = 'cat-title'; h.textContent = cat; sec.appendChild(h);
+        const h = document.createElement('h2'); h.className = 'cat-title'; h.textContent = cat; sec.appendChild(h);
         const wrap = document.createElement('div'); wrap.className = 'flex flex-col gap-2';
         for (const it of inCat) {
             const row = document.createElement('div');
             row.className = 'check-row' + (checks[it.id] ? ' done' : '');
+            row.tabIndex = 0;
+            row.setAttribute('role', 'checkbox');
+            row.setAttribute('aria-checked', checks[it.id] ? 'true' : 'false');
+            row.setAttribute('aria-label', it.name);
+            row.addEventListener('keydown', e => {
+                if (e.target !== row) return;
+                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); row.click(); }
+            });
             const badge = scopeLabel(it.scope);
             row.innerHTML = '<span class="check-box">' + (checks[it.id] ? '✓' : '') + '</span>' +
                 '<span class="item-name flex-1">' + esc(it.name) + '</span>' +
                 (badge ? '<span class="scope-badge">' + badge + '</span>' : '') +
-                (editMode ? '<button type="button" class="btn-danger" style="padding:8px 10px; font-size:14px;">' + (it.scope === 'cb:' + DB.ui.cid + ':' + DB.ui.vid ? '削除' : '除外') + '</button>' : '');
+                (editMode ? '<button type="button" class="btn-danger" style="padding:12px 12px; font-size:14px;">' + (it.scope === 'cb:' + DB.ui.cid + ':' + DB.ui.vid ? '削除' : '除外') + '</button>' : '');
             row.addEventListener('click', async (e) => {
                 if (editMode) {
                     if (e.target.tagName !== 'BUTTON') return;
@@ -566,7 +623,7 @@ function renderEditTools(list) {
         row.className = 'flex items-center gap-2';
         row.innerHTML = '<span class="item-name flex-1" style="font-size:15px;">' + esc(it.name) + '</span>';
         const btn = document.createElement('button');
-        btn.type = 'button'; btn.className = 'btn-sub'; btn.style.padding = '8px 10px'; btn.style.fontSize = '14px'; btn.textContent = '戻す';
+        btn.type = 'button'; btn.className = 'btn-sub'; btn.style.padding = '12px 12px'; btn.style.fontSize = '14px'; btn.textContent = '戻す';
         btn.addEventListener('click', () => {
             for (const k of Object.keys(DB.hidden)) DB.hidden[k] = (DB.hidden[k] || []).filter(id => id !== it.id);
             saveDB(); renderCheck();
@@ -612,14 +669,20 @@ function openItemModal(presetScope) {
     for (const [v, label] of opts) { const o = document.createElement('option'); o.value = v; o.textContent = label; scopeSel.appendChild(o); }
     if (presetScope) scopeSel.value = presetScope;
     document.getElementById('item-name-input').value = '';
+    document.getElementById('item-name-error').classList.add('hidden');
     document.getElementById('modal-item').classList.remove('hidden');
     setTimeout(() => document.getElementById('item-name-input').focus(), 50);
 }
 document.getElementById('btn-add-item').addEventListener('click', () => openItemModal());
 document.getElementById('item-modal-cancel').addEventListener('click', () => document.getElementById('modal-item').classList.add('hidden'));
 document.getElementById('item-modal-ok').addEventListener('click', () => {
-    const name = document.getElementById('item-name-input').value.trim();
-    if (!name) return;
+    const inp = document.getElementById('item-name-input');
+    const name = inp.value.trim();
+    if (!name) {
+        document.getElementById('item-name-error').classList.remove('hidden');
+        inp.focus();
+        return;
+    }
     DB.items.push({ id: uid(), name, cat: document.getElementById('item-cat-select').value, scope: document.getElementById('item-scope-select').value });
     document.getElementById('modal-item').classList.add('hidden');
     saveDB(); renderAll();
@@ -720,6 +783,12 @@ async function renderPhotos() {
         img.src = p.dataUrl; img.alt = '式場写真';
         img.className = 'w-full rounded-lg';
         img.style.cssText = 'aspect-ratio:1; object-fit:cover; border:2px solid #d9d9d7;';
+        img.tabIndex = 0;
+        img.setAttribute('role', 'button');
+        img.setAttribute('aria-label', '式場写真を拡大表示');
+        img.addEventListener('keydown', e => {
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); img.click(); }
+        });
         img.addEventListener('click', () => {
             currentPhotoId = p.id;
             document.getElementById('photo-view-img').src = p.dataUrl;
@@ -743,6 +812,10 @@ document.getElementById('photo-input').addEventListener('change', e => {
         URL.revokeObjectURL(img.src);
         idbPut({ id: uid(), venueId: DB.ui.karteVid, dataUrl: cv.toDataURL('image/jpeg', 0.78) }).then(() => renderPhotos());
     };
+    img.onerror = () => {
+        URL.revokeObjectURL(img.src);
+        showConfirm('写真エラー', 'この写真は読み込めませんでした。');
+    };
     img.src = URL.createObjectURL(file);
 });
 document.getElementById('photo-close').addEventListener('click', () => document.getElementById('modal-photo').classList.add('hidden'));
@@ -760,10 +833,10 @@ function settingsRow(name, onRename, onDelete) {
     row.className = 'flex items-center gap-2';
     row.innerHTML = '<span class="item-name flex-1" style="font-size:16px;">' + esc(name) + '</span>';
     const rb = document.createElement('button');
-    rb.type = 'button'; rb.className = 'btn-sub'; rb.style.padding = '8px 10px'; rb.style.fontSize = '14px'; rb.textContent = '名前変更';
+    rb.type = 'button'; rb.className = 'btn-sub'; rb.style.padding = '12px 12px'; rb.style.fontSize = '14px'; rb.textContent = '名前変更';
     rb.addEventListener('click', onRename);
     const db = document.createElement('button');
-    db.type = 'button'; db.className = 'btn-danger'; db.style.padding = '8px 10px'; db.style.fontSize = '14px'; db.textContent = '削除';
+    db.type = 'button'; db.className = 'btn-danger'; db.style.padding = '12px 12px'; db.style.fontSize = '14px'; db.textContent = '削除';
     db.addEventListener('click', onDelete);
     row.appendChild(rb); row.appendChild(db);
     return row;
@@ -813,7 +886,7 @@ function renderSettings() {
             row.className = 'flex items-center gap-2';
             row.innerHTML = '<span class="scope-badge">' + esc(it.cat) + '</span><span class="item-name flex-1" style="font-size:16px;">' + esc(it.name) + '</span>';
             const db = document.createElement('button');
-            db.type = 'button'; db.className = 'btn-danger'; db.style.padding = '8px 10px'; db.style.fontSize = '14px'; db.textContent = '削除';
+            db.type = 'button'; db.className = 'btn-danger'; db.style.padding = '12px 12px'; db.style.fontSize = '14px'; db.textContent = '削除';
             db.addEventListener('click', async () => {
                 if (await showConfirm('削除の確認', '共通アイテム「' + it.name + '」を削除します。全ての組合せから消えます。')) {
                     DB.items = DB.items.filter(x => x.id !== it.id);
