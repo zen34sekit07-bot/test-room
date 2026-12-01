@@ -176,6 +176,17 @@
     0%,100% { transform:translate(-50%, 0) scale(1); }
     50% { transform:translate(-50%, -3.5px) scale(1.08); }
   }
+  .tile-arrow {
+    position:absolute; pointer-events:none; z-index:7;
+    transform:translate(-50%, -50%) rotate(var(--rot, 0deg));
+    filter:drop-shadow(0 2px 2px rgba(0,0,0,.4));
+    animation:arrowSlide .9s ease-in-out infinite;
+  }
+  .tile-arrow svg { display:block; width:100%; height:100%; }
+  @keyframes arrowSlide {
+    0%,100% { transform:translate(-50%, -50%) rotate(var(--rot, 0deg)) translateX(-2.5px); }
+    50% { transform:translate(-50%, -50%) rotate(var(--rot, 0deg)) translateX(3.5px); }
+  }
   #next-btn {
     border:none; border-radius:12px; min-height:52px; padding:0 28px; cursor:pointer;
     font-family:inherit; font-size:18px; font-weight:900; color:#fff;
@@ -199,7 +210,7 @@
   .bloom { transform-origin:50% 85%; animation:bloompop .5s ease both; }
   @keyframes bloompop { from { transform:scale(0); } to { transform:scale(1); } }
   @media (prefers-reduced-motion: reduce) {
-    .flowdash, .bloom, #win .card, .tile-label, #win .big, .sparkle, #win .stars span { animation:none; }
+    .flowdash, .bloom, #win .card, .tile-label, .tile-arrow, #win .big, .sparkle, #win .stars span { animation:none; }
     .cell .rot { transition:none; }
   }
 </style>
@@ -523,7 +534,7 @@ function artSVG(theme, tile, opts){
     if (shape === "tee" || shape === "cross") inner += '<circle cx="50" cy="50" r="5" fill="#77572f"/>';
   }
   return plateSVG(theme) + '<g class="rot" style="transform:rotate(' + deg + 'deg)">' + inner + "</g>" +
-    (opts.kind ? fixtureSVG(theme, opts.kind, opts.won) : "");
+    (opts.kind && !(opts.kind === "src" && theme !== "pipe") ? fixtureSVG(theme, opts.kind, opts.won) : "");
 }
 
 /* ============ audio ============ */
@@ -588,7 +599,21 @@ function placeLabels(){
     return '<div class="tile-label ' + cls + '" style="left:' + (r.left - wrapRect.left + r.width/2) + 'px;top:' +
       (r.top - wrapRect.top + r.height - fs * 2.1) + 'px;font-size:' + fs + 'px;">' + text + "</div>";
   };
-  labelsEl.innerHTML = mk(G.src, "src", "スタート") + mk(G.goal, "goal", "ゴール");
+  const arrow = (idx, outDx, outDy, flowDx, flowDy) => {
+    const r = cells[idx].getBoundingClientRect();
+    const cx = r.left - wrapRect.left + r.width/2, cy = r.top - wrapRect.top + r.height/2;
+    const off = r.width/2 + r.width * 0.15, sz = r.width * 0.38;
+    const rot = Math.round(Math.atan2(flowDy, flowDx) * 180 / Math.PI);
+    return '<div class="tile-arrow" style="left:' + (cx + outDx * off) + 'px;top:' + (cy + outDy * off) +
+      'px;width:' + sz + 'px;height:' + sz + 'px;--rot:' + rot + 'deg;">' +
+      '<svg viewBox="0 0 24 24"><path d="M3 4 L21 12 L3 20 L7.5 12 Z" fill="#ffd43b" stroke="#20303e" stroke-width="1.5" stroke-linejoin="round"/></svg></div>';
+  };
+  const sd = DIRS.find(d => G.tiles[G.src].base & d.bit);
+  const gd = DIRS.find(d => G.tiles[G.goal].base & d.bit);
+  let html = mk(G.src, "src", "スタート") + mk(G.goal, "goal", "ゴール");
+  if (sd) html += arrow(G.src, sd.dx, sd.dy, sd.dx, sd.dy);          // out of the start, along the flow
+  if (gd) html += arrow(G.goal, gd.dx, gd.dy, -gd.dx, -gd.dy);       // into the goal, along the flow
+  labelsEl.innerHTML = html;
 }
 boardEl.addEventListener("click", (ev) => {
   const btn = ev.target.closest(".cell");
