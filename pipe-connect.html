@@ -111,7 +111,7 @@
   .cell {
     position:relative; border:none; padding:0; cursor:pointer; border-radius:12px;
     aspect-ratio:1/1; overflow:hidden; background:transparent;
-    box-shadow:0 3px 0 rgba(25,45,25,.35);
+    box-shadow:0 4px 8px rgba(23,42,23,.38), 0 2px 0 rgba(23,42,23,.22);
     transition:transform .08s;
   }
   .cell:active { transform:scale(.94); }
@@ -453,23 +453,33 @@ const RAILS = {
   tee:      ["M44 0 L44 100", "M56 0 L56 100", "M50 44 L100 44", "M50 56 L100 56"],
   cross:    ["M44 0 L44 100", "M56 0 L56 100", "M0 44 L100 44", "M0 56 L100 56"],
 };
-function plateSVG(theme){
-  if (theme === "pipe")
-    return '<rect x="2" y="2" width="96" height="96" rx="13" fill="url(#sandGrad)" stroke="#c9b489" stroke-width="2.5"/>' +
-           '<rect x="7" y="7" width="86" height="86" rx="9" fill="none" stroke="#f7efdb" stroke-width="2"/>';
+function plateSVG(theme, v){
+  const bev = '<rect x="4.5" y="4.5" width="91" height="91" rx="11" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="2"/>';
+  v = (v || 0) % 5;
+  if (theme === "pipe"){
+    let deco = "";
+    if (v === 0) deco = '<ellipse cx="18" cy="82" rx="4.6" ry="3.2" fill="#cdbb90"/><ellipse cx="25" cy="86" rx="3.2" ry="2.3" fill="#bfa87c"/><ellipse cx="82" cy="16" rx="3.6" ry="2.5" fill="#cdbb90"/>';
+    else if (v === 1) deco = '<g fill="#ff8fb3"><circle cx="82" cy="18" r="1.9"/><circle cx="86.5" cy="21" r="1.9"/><circle cx="82" cy="24" r="1.9"/><circle cx="77.5" cy="21" r="1.9"/></g><circle cx="82" cy="21" r="1.7" fill="#ffd43b"/>';
+    else if (v === 2) deco = '<path d="M16 88 L18 79 L20 88 M21 88 L23.5 80 L25 88" stroke="#7cb54d" stroke-width="2" fill="none" stroke-linecap="round"/>';
+    return '<rect x="2" y="2" width="96" height="96" rx="13" fill="url(#sandGrad)" stroke="#c9b489" stroke-width="2.5"/>' + deco + bev;
+  }
+  let deco = "";
+  if (v === 0) deco = '<rect x="16.6" y="24" width="3" height="6.5" fill="#8a5a2b"/><circle cx="18" cy="19" r="7.2" fill="#57a047"/><circle cx="12.8" cy="23" r="4.4" fill="#67b455"/><circle cx="23.2" cy="23" r="4.4" fill="#67b455"/><circle cx="16" cy="15.5" r="2" fill="#8fce62"/>';
+  else if (v === 1) deco = '<g><circle cx="79" cy="79" r="1.9" fill="#ff8fb3"/><circle cx="83.5" cy="82" r="1.9" fill="#ff8fb3"/><circle cx="79" cy="85" r="1.9" fill="#ff8fb3"/><circle cx="74.5" cy="82" r="1.9" fill="#ff8fb3"/><circle cx="79" cy="82" r="1.7" fill="#ffd43b"/></g><g><circle cx="86" cy="68" r="1.6" fill="#fff"/><circle cx="89.5" cy="70.5" r="1.6" fill="#fff"/><circle cx="86" cy="73" r="1.6" fill="#fff"/><circle cx="82.5" cy="70.5" r="1.6" fill="#fff"/><circle cx="86" cy="70.5" r="1.4" fill="#ffd43b"/></g>';
+  else if (v === 2) deco = '<circle cx="81" cy="18" r="5.6" fill="#57a047"/><circle cx="75" cy="21.5" r="4" fill="#67b455"/><circle cx="86.5" cy="21" r="3.6" fill="#67b455"/>';
+  else if (v === 3) deco = '<ellipse cx="18" cy="83" rx="5.2" ry="3.6" fill="#b9c0c7"/><ellipse cx="25.5" cy="86" rx="3.6" ry="2.5" fill="#a7b0b8"/><ellipse cx="14" cy="87" rx="2.6" ry="1.9" fill="#cdd4da"/>';
   if (theme === "road")
-    return '<rect x="2" y="2" width="96" height="96" rx="13" fill="url(#grassGrad)" stroke="#69a843" stroke-width="2.5"/>' +
-           '<circle cx="20" cy="24" r="3" fill="#7cc254"/><circle cx="82" cy="76" r="3.5" fill="#7cc254"/><circle cx="76" cy="18" r="2.4" fill="#a5dd84"/>';
-  return '<rect x="2" y="2" width="96" height="96" rx="13" fill="url(#grassGrad)" stroke="#6fae4e" stroke-width="2.5"/>' +
-         '<circle cx="22" cy="78" r="3" fill="#82bd60"/><circle cx="80" cy="22" r="2.6" fill="#a9da8d"/>';
+    return '<rect x="2" y="2" width="96" height="96" rx="13" fill="url(#grassGrad)" stroke="#69a843" stroke-width="2.5"/>' + deco + bev;
+  const speck = '<g fill="#9aa48e" opacity=".55"><circle cx="30" cy="14" r="1.3"/><circle cx="68" cy="86" r="1.3"/><circle cx="14" cy="60" r="1.1"/><circle cx="86" cy="38" r="1.1"/><circle cx="60" cy="12" r="1"/><circle cx="38" cy="88" r="1"/></g>';
+  return '<rect x="2" y="2" width="96" height="96" rx="13" fill="url(#grassGrad)" stroke="#6fae4e" stroke-width="2.5"/>' + speck + deco + bev;
 }
 function fixtureSVG(theme, kind, won){
   if (kind === "src"){
     if (theme === "pipe") return '<g>' +
       '<path class="pulse-slow" d="M50 16 C55.5 24 58.5 28.5 58.5 33.5 A8.5 8.5 0 1 1 41.5 33.5 C41.5 28.5 44.5 24 50 16" fill="#2f9dff" stroke="#1c7ed6" stroke-width="1.6"/>' +
       '<path class="drip" d="M43 40 L43 45 M50 39 L50 45 M57 40 L57 45" stroke="#2f9dff" stroke-width="2.6" stroke-linecap="round"/>' +
-      '<circle cx="50" cy="60" r="11.5" fill="#9aa1a8" stroke="#565d63" stroke-width="3"/>' +
-      '<path d="M50 50.5 L50 69.5 M40.5 60 L59.5 60 M43.5 53.5 L56.5 66.5 M56.5 53.5 L43.5 66.5" stroke="#565d63" stroke-width="2.4"/></g>';
+      '<circle cx="50" cy="60" r="11.5" fill="url(#brassGrad)" stroke="#7c4a16" stroke-width="2.6"/>' +
+      '<path d="M50 50.5 L50 69.5 M40.5 60 L59.5 60 M43.5 53.5 L56.5 66.5 M56.5 53.5 L43.5 66.5" stroke="#7c4a16" stroke-width="2.4"/></g>';
     if (theme === "road") return '<g><polygon points="22,36 50,15 78,36" fill="#4dabf7" stroke="#1971c2" stroke-width="2"/>' +
       '<rect x="28" y="36" width="44" height="30" fill="#f8f9fa" stroke="#868e96" stroke-width="2"/>' +
       '<rect x="41" y="45" width="18" height="21" fill="#ced4da" stroke="#868e96" stroke-width="1.6"/>' +
@@ -483,7 +493,7 @@ function fixtureSVG(theme, kind, won){
       let s = '<g><ellipse cx="50" cy="78" rx="21" ry="7.5" fill="' + (won ? "#2f9dff" : "#dceefc") + '" stroke="#7fb6e8" stroke-width="2"/>';
       if (won) s += '<path class="flowdash" d="M50 55 L50 72" stroke="#2f9dff" stroke-width="7.5" stroke-linecap="round" stroke-dasharray="9 17"/>' +
         '<circle class="puff" cx="42" cy="74" r="3.4" fill="#74c0fc"/><circle class="puff" cx="58" cy="74" r="3.4" fill="#74c0fc" style="animation-delay:.6s"/>';
-      s += '<circle cx="50" cy="46" r="10.5" fill="#788089"/><circle cx="50" cy="46" r="5.5" fill="#2f353a"/></g>';
+      s += '<circle cx="50" cy="46" r="10.5" fill="url(#brassGrad)" stroke="#7c4a16" stroke-width="1.6"/><circle cx="50" cy="46" r="5" fill="#5f3a10"/></g>';
       return s;
     }
     if (theme === "road") return '<g>' +
@@ -509,7 +519,25 @@ const SVG_DEFS = '<defs>' +
   '<stop offset="0" stop-color="#a9e26b"/><stop offset="1" stop-color="#7cb54d"/></radialGradient>' +
   '<radialGradient id="sandGrad" cx="0.4" cy="0.35" r="0.95">' +
   '<stop offset="0" stop-color="#f4ead0"/><stop offset="1" stop-color="#dfca9a"/></radialGradient>' +
+  '<linearGradient id="brassGrad" x1="0" y1="0" x2="1" y2="1">' +
+  '<stop offset="0" stop-color="#ffd9a0"/><stop offset="0.5" stop-color="#dd9a4a"/><stop offset="1" stop-color="#9c5a1c"/></linearGradient>' +
+  '<linearGradient id="waterGrad" x1="0" y1="0" x2="0" y2="1">' +
+  '<stop offset="0" stop-color="#8fd0ff"/><stop offset="0.55" stop-color="#2f9dff"/><stop offset="1" stop-color="#0b6cd6"/></linearGradient>' +
+  '<linearGradient id="steelGrad" x1="0" y1="0" x2="0" y2="1">' +
+  '<stop offset="0" stop-color="#f4f7f9"/><stop offset="1" stop-color="#8b98a3"/></linearGradient>' +
   '</defs>';
+const COLLAR_T = '<rect x="36.5" y="0" width="27" height="11" rx="3.5" fill="url(#brassGrad)" stroke="#7c4a16" stroke-width="1.4"/>';
+const COLLAR_B = '<rect x="36.5" y="89" width="27" height="11" rx="3.5" fill="url(#brassGrad)" stroke="#7c4a16" stroke-width="1.4"/>';
+const COLLAR_R = '<rect x="89" y="36.5" width="11" height="27" rx="3.5" fill="url(#brassGrad)" stroke="#7c4a16" stroke-width="1.4"/>';
+const COLLAR_L = '<rect x="0" y="36.5" width="11" height="27" rx="3.5" fill="url(#brassGrad)" stroke="#7c4a16" stroke-width="1.4"/>';
+const COLLARS = { end: COLLAR_T, straight: COLLAR_T + COLLAR_B, curve: COLLAR_T + COLLAR_R, tee: COLLAR_T + COLLAR_B + COLLAR_R, cross: COLLAR_T + COLLAR_B + COLLAR_R + COLLAR_L };
+const BUBBLES = {
+  end: '<circle cx="45" cy="30" r="2.2" fill="#fff" opacity=".85"/><circle cx="55" cy="19" r="1.6" fill="#fff" opacity=".8"/>',
+  straight: '<circle cx="44" cy="26" r="2.3" fill="#fff" opacity=".85"/><circle cx="57" cy="52" r="1.7" fill="#fff" opacity=".8"/><circle cx="45" cy="76" r="2" fill="#fff" opacity=".85"/>',
+  curve: '<circle cx="40" cy="20" r="2.1" fill="#fff" opacity=".85"/><circle cx="46" cy="38" r="1.7" fill="#fff" opacity=".8"/><circle cx="64" cy="47" r="2.2" fill="#fff" opacity=".85"/>',
+  tee: '<circle cx="43" cy="25" r="2.1" fill="#fff" opacity=".85"/><circle cx="50" cy="68" r="1.8" fill="#fff" opacity=".8"/><circle cx="76" cy="44" r="2" fill="#fff" opacity=".85"/>',
+  cross: '<circle cx="36" cy="44" r="2" fill="#fff" opacity=".85"/><circle cx="50" cy="28" r="1.7" fill="#fff" opacity=".8"/><circle cx="64" cy="60" r="2.1" fill="#fff" opacity=".85"/><circle cx="55" cy="82" r="1.6" fill="#fff" opacity=".8"/>',
+};
 function artSVG(theme, tile, opts){
   const shape = shapeOf(tile.base);
   const d = SHAPE_D[shape];
@@ -517,31 +545,35 @@ function artSVG(theme, tile, opts){
   const conn = opts.connected;
   let inner = "";
   if (theme === "pipe"){
-    inner += '<path d="'+d+'" fill="none" stroke="#788089" stroke-width="24" stroke-linecap="round"/>';
-    inner += '<path d="'+d+'" fill="none" stroke="url(#pipeGrad)" stroke-width="17.5" stroke-linecap="round"/>';
-    inner += '<path d="'+d+'" fill="none" stroke="#f2f4f6" stroke-width="5.5" stroke-linecap="round" opacity="0.85"/>';
-    if (shape === "tee" || shape === "cross" || shape === "straight") inner += '<circle cx="50" cy="50" r="11" fill="url(#pipeGrad)" stroke="#788089" stroke-width="3"/>';
-    else if (shape === "end") inner += '<circle cx="50" cy="8" r="8.5" fill="#788089"/><circle cx="50" cy="8" r="4.2" fill="#2f353a"/>';
+    inner += '<path d="'+d+'" transform="translate(0 2.6)" fill="none" stroke="rgba(74,52,16,0.20)" stroke-width="24" stroke-linecap="round"/>';
+    inner += '<path d="'+d+'" fill="none" stroke="#a8d4f0" stroke-width="23" stroke-linecap="round" opacity="0.55"/>';
+    if (conn) inner += '<path d="'+d+'" fill="none" stroke="url(#waterGrad)" stroke-width="15.5" stroke-linecap="round"/>';
+    else inner += '<path d="'+d+'" fill="none" stroke="#dceffb" stroke-width="15" stroke-linecap="round" opacity="0.85"/>';
+    inner += '<path d="'+d+'" fill="none" stroke="#ffffff" stroke-width="16" stroke-linecap="round" opacity="0.16"/>';
+    inner += '<path d="'+d+'" fill="none" stroke="#ffffff" stroke-width="4.2" stroke-linecap="round" opacity="0.55"/>';
     if (conn){
-      inner += '<path d="'+d+'" fill="none" stroke="#2f9dff" stroke-width="10" stroke-linecap="round" opacity="0.92"/>';
-      inner += '<path class="flowdash" d="'+d+'" fill="none" stroke="#cfeaff" stroke-width="3.6" stroke-linecap="round" stroke-dasharray="9 17"/>';
+      inner += '<path class="flowdash" d="'+d+'" fill="none" stroke="#eaf7ff" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="9 17"/>';
+      inner += BUBBLES[shape];
     }
+    inner += COLLARS[shape];
+    if (shape !== "end") inner += '<circle cx="50" cy="50" r="10.5" fill="url(#brassGrad)" stroke="#7c4a16" stroke-width="1.6"/><circle cx="50" cy="50" r="4.2" fill="#8a4f1d"/>';
+    else inner += '<circle cx="50" cy="9" r="8.6" fill="url(#brassGrad)" stroke="#7c4a16" stroke-width="1.6"/><circle cx="50" cy="9" r="3.8" fill="#5f3a10"/>';
   } else if (theme === "road"){
-    if (conn) inner += '<path d="'+d+'" fill="none" stroke="#ffd43b" stroke-width="37" stroke-linecap="round" opacity="0.5"/>';
-    inner += '<path d="'+d+'" fill="none" stroke="#f4f6f8" stroke-width="32.5" stroke-linecap="round"/>';
-    inner += '<path d="'+d+'" fill="none" stroke="#4a4f55" stroke-width="29" stroke-linecap="round"/>';
+    if (conn) inner += '<path d="'+d+'" fill="none" stroke="#ffd43b" stroke-width="38" stroke-linecap="round" opacity="0.5"/>';
+    inner += '<path d="'+d+'" fill="none" stroke="#f7fafc" stroke-width="36.5" stroke-linecap="round"/>';
+    inner += '<path d="'+d+'" fill="none" stroke="#474d54" stroke-width="31" stroke-linecap="round"/>';
     inner += '<path d="'+d+'" fill="none" stroke="#ffd43b" stroke-width="3.2" stroke-dasharray="8 8" opacity="0.95"/>';
   } else { // rail
     if (conn) inner += '<path d="'+d+'" fill="none" stroke="#ffd43b" stroke-width="36" stroke-linecap="round" opacity="0.45"/>';
-    inner += '<path d="'+d+'" fill="none" stroke="#b09a7a" stroke-width="30" stroke-linecap="round"/>';
-    inner += '<path d="'+d+'" fill="none" stroke="#77572f" stroke-width="23" stroke-dasharray="5 6.5" stroke-linecap="butt"/>';
+    inner += '<path d="'+d+'" fill="none" stroke="#ab9573" stroke-width="30" stroke-linecap="round"/>';
+    inner += '<path d="'+d+'" fill="none" stroke="#7d5a33" stroke-width="23" stroke-dasharray="6 7" stroke-linecap="butt"/>';
     for (const rp of RAILS[shape]){
-      inner += '<path d="'+rp+'" fill="none" stroke="#54606a" stroke-width="5" stroke-linecap="round"/>';
-      inner += '<path d="'+rp+'" fill="none" stroke="#e9eef2" stroke-width="2.8" stroke-linecap="round"/>';
+      inner += '<path d="'+rp+'" fill="none" stroke="url(#steelGrad)" stroke-width="5" stroke-linecap="round"/>';
+      inner += '<path d="'+rp+'" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" opacity="0.75"/>';
     }
     if (shape === "tee" || shape === "cross") inner += '<circle cx="50" cy="50" r="5" fill="#77572f"/>';
   }
-  return SVG_DEFS + plateSVG(theme) + '<g class="rot" style="transform:rotate(' + deg + 'deg)">' + inner + "</g>" +
+  return SVG_DEFS + plateSVG(theme, opts.idx) + '<g class="rot" style="transform:rotate(' + deg + 'deg)">' + inner + "</g>" +
     (opts.kind && !(opts.kind === "src" && theme !== "pipe") ? fixtureSVG(theme, opts.kind, opts.won) : "");
 }
 
@@ -716,7 +748,7 @@ function render(){
   const { seen } = flowFrom(G.tiles, G.src);
   boardEl.innerHTML = G.tiles.map((t, i) => {
     const kind = i === G.src ? "src" : (i === G.goal ? "goal" : null);
-    const svg = artSVG(G.theme, t, { connected: seen.has(i), kind, won: G.won });
+    const svg = artSVG(G.theme, t, { connected: seen.has(i), kind, won: G.won, idx: i });
     return '<button type="button" class="cell' + (t.fixed ? " fixed" : "") + (i === G.src ? " src" : "") + (i === G.goal ? " goal" : "") + '" data-i="' + i + '" aria-label="タイル' + (i+1) + '">' +
            '<svg viewBox="0 0 100 100" aria-hidden="true">' + svg + "</svg></button>";
   }).join("");
@@ -795,12 +827,12 @@ function vehicleSVG(idle){
   if (G.theme === "road"){
     let s = '<svg viewBox="-30 -30 60 60">';
     if (idle) s += '<circle class="puff-d" cx="-6" cy="24" r="3.6" fill="#ced4da"/><circle class="puff-d" cx="5" cy="25" r="2.8" fill="#dee2e6" style="animation-delay:.55s"/>';
-    s += '<rect x="-15" y="-13" width="5" height="10" rx="2" fill="#212529"/><rect x="10" y="-13" width="5" height="10" rx="2" fill="#212529"/><rect x="-15" y="4" width="5" height="10" rx="2" fill="#212529"/><rect x="10" y="4" width="5" height="10" rx="2" fill="#212529"/><rect x="-13" y="-21" width="26" height="42" rx="9" fill="#e03131"/><rect x="-10" y="-15" width="20" height="8" rx="3.5" fill="#a5d8ff"/><rect x="-10" y="-3" width="20" height="13" rx="5" fill="#ff8787"/><rect x="-10" y="13" width="20" height="6" rx="3" fill="#a5d8ff"/></svg>';
+    s += '<defs><linearGradient id="carGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a7a"/><stop offset="1" stop-color="#d92b2b"/></linearGradient></defs><rect x="-15" y="-13" width="5" height="10" rx="2" fill="#212529"/><rect x="10" y="-13" width="5" height="10" rx="2" fill="#212529"/><rect x="-15" y="4" width="5" height="10" rx="2" fill="#212529"/><rect x="10" y="4" width="5" height="10" rx="2" fill="#212529"/><rect x="-13" y="-21" width="26" height="42" rx="9" fill="url(#carGrad)"/><rect x="-10" y="-15" width="20" height="8" rx="3.5" fill="#a5d8ff"/><rect x="-10" y="-3" width="20" height="13" rx="5" fill="#ff9d9d"/><rect x="-10" y="13" width="20" height="6" rx="3" fill="#a5d8ff"/></svg>';
     return s;
   }
   let s = '<svg viewBox="-30 -30 60 60">';
   if (idle) s += '<circle class="puff" cx="0" cy="-29" r="3.8" fill="#e9ecef"/><circle class="puff" cx="2" cy="-29" r="3" fill="#f1f3f5" style="animation-delay:.6s"/>';
-  s += '<rect x="-13" y="-16" width="4.5" height="9" rx="2" fill="#212529"/><rect x="8.5" y="-16" width="4.5" height="9" rx="2" fill="#212529"/><rect x="-13" y="8" width="4.5" height="9" rx="2" fill="#212529"/><rect x="8.5" y="8" width="4.5" height="9" rx="2" fill="#212529"/><rect x="-12" y="-27" width="24" height="54" rx="8" fill="#1971c2"/><rect x="-9" y="-23" width="18" height="9" rx="3" fill="#a5d8ff"/><rect x="-12" y="-8" width="24" height="6" fill="#ffd43b"/><rect x="-9" y="16" width="18" height="7" rx="3" fill="#74c0fc"/></svg>';
+  s += '<defs><linearGradient id="trainGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5db2f7"/><stop offset="1" stop-color="#1668b0"/></linearGradient></defs><rect x="-13" y="-16" width="4.5" height="9" rx="2" fill="#212529"/><rect x="8.5" y="-16" width="4.5" height="9" rx="2" fill="#212529"/><rect x="-13" y="8" width="4.5" height="9" rx="2" fill="#212529"/><rect x="8.5" y="8" width="4.5" height="9" rx="2" fill="#212529"/><rect x="-12" y="-27" width="24" height="54" rx="8" fill="url(#trainGrad)"/><rect x="-9" y="-23" width="18" height="9" rx="3" fill="#a5d8ff"/><rect x="-12" y="-8" width="24" height="6" fill="#ffd43b"/><rect x="-9" y="16" width="18" height="7" rx="3" fill="#74c0fc"/></svg>';
   return s;
 }
 const HEAD_ANGLE = { 1:0, 2:90, 4:180, 8:270 };
