@@ -7,7 +7,7 @@
 <style>
   html, body { height: 100%; }
   body { margin: 0; background: #17130e; color: #f5efe4; font-family: "Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif; -webkit-tap-highlight-color: transparent; }
-  #app { display: flex; flex-direction: column; height: 100dvh; max-width: 480px; margin: 0 auto; }
+  #app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; max-width: 480px; margin: 0 auto; }
   header { flex: none; padding: 4px 10px 3px; background: #20180f; border-bottom: 1px solid #4a3a22; position: relative; }
   #records-btn { position: absolute; right: 8px; top: 8px; background: #3a2c18; border: 1px solid #8a6f3c; color: #ffd34d; font-size: 11.5px; font-weight: 800; padding: 6px 10px; border-radius: 999px; cursor: pointer; }
   .debt-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -37,7 +37,7 @@
   .vfill.hot { background: linear-gradient(to top,#ff3d00,#ffea00); }
   #ov-in { left: 28.6%; top: 41.7%; } #ov-fire { left: 77.7%; top: 38.9%; }
   #ov-buy { left: 79.6%; top: 65.5%; } #ov-mag { left: 57.8%; top: 65.5%; }
-  #panel { flex: 1; overflow-y: auto; padding: 5px 10px 16px; }
+  #panel { flex: 1; overflow-y: auto; padding: 5px 10px 96px; }
   .ptitle { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .towned { font-size: 13.5px; font-weight: 800; color: #ffd34d; white-space: nowrap; }
   #panel h2 { font-size: 14px; margin: 1px 2px 6px; color: #ffd34d; }
@@ -52,7 +52,7 @@
   .buybtn:disabled { background: #3a3a3a; color: #999; }
   .buybtn.tk { background: #8a4d16; color: #ffe1bd; }
   .buybtn.dia { background: #0277bd; color: #e3f6ff; }
-  #tabbar { flex: none; display: flex; border-top: 1px solid #4a3a22; background: #20180f; padding-bottom: max(14px, env(safe-area-inset-bottom)); }
+  #tabbar { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; z-index: 45; display: flex; border-top: 1px solid #4a3a22; background: #20180f; padding-bottom: max(14px, env(safe-area-inset-bottom)); }
   .tabbtn { flex: 1; padding: 12px 0 6px; background: none; border: none; color: #c9b48a; font-size: 13.5px; font-weight: 800; cursor: pointer; }
   .tabbtn.on { color: #ffd34d; box-shadow: inset 0 3px 0 #ffd34d; }
   .story { font-size: 13px; line-height: 1.75; color: #e8dcc0; background: #241c12; border: 1px solid #4a3a22; border-radius: 12px; padding: 12px; }
@@ -585,10 +585,11 @@ function pickTier(expo) {
   if (maxTier <= 0) return 0;
   return Math.min(maxTier, Math.floor(Math.pow(Math.random(), expo || 1.6) * (maxTier + 1)));
 }
-function makePiece(tier, state) {
+function makePiece(tier, state, variant) {
   const vs = VARIANTS[tier];
-  return { x: 18 + Math.random() * 88, y: FLOOR - 17 - Math.random() * 20, vx: 0, vy: 0, tier, state: state || 'pile', ox: 0, oy: 0, rot: (Math.random() - 0.5) * 0.7, vr: 0, v: vs[Math.floor(Math.random() * vs.length)], gold: Math.random() < 0.012 };
+  return { x: 18 + Math.random() * 88, y: FLOOR - 17 - Math.random() * 20, vx: 0, vy: 0, tier, state: state || 'pile', ox: 0, oy: 0, rot: (Math.random() - 0.5) * 0.7, vr: 0, v: variant || vs[Math.floor(Math.random() * vs.length)], gold: Math.random() < 0.012 };
 }
+function sampleVariant(tier) { const vs = VARIANTS[tier]; return vs[Math.floor(Math.random() * vs.length)]; }
 function spawnScrap(n) {
   for (let i = 0; i < n; i++) {
     if (pieces.filter(p => p.state === 'pile').length >= 30) break;
@@ -600,7 +601,7 @@ function spawnScrap(n) {
 }
 // 搬入トラック：左の外から来てシャッターをくぐり、荷降ろしタイミングで受け口から鉄くずが落ちる
 let pendingDeliv = 0;
-function makeDTruck() { return { st: 'away', x: -180, t: 0, open: 0, dir: 1, _po: 0 }; }
+function makeDTruck() { return { st: 'away', x: -180, t: 0, open: 0, dir: 1, _po: 0, loadVis: null }; }
 function makeVan() { return { st: 'away', x: 2520, t: 4, open: 0, dir: -1, gain: 0, n: 0, wait: 0, _po: 0 }; }
 let dtrucks = [makeDTruck()];
 let strucks = [makeVan()];
@@ -613,6 +614,7 @@ function truckSpd() { return 1 + 0.05 * (S.up.truck || 0); }
 function dShutterOpen() { return Math.max(0, ...dtrucks.map(t => t.open)); }
 function sShutterOpen() { return Math.max(0, ...strucks.map(v => v.open)); }
 const fallQ = { queue: [], spawnT: 0 };
+let unloadTr = null; // 荷降ろし中のトラック（荷台表示と落下を連動させる）
 function deliver() {
   pendingDeliv = Math.min(3, pendingDeliv + 1);
   floatText(180, 120, '🚚 搬入トラック接近', '#aee9ff');
@@ -626,10 +628,16 @@ function startUnload() {
   n = Math.max(2, n);
   const room = 30 - (pieces.filter(p => p.state === 'pile' || p.state === 'fall').length + fallQ.queue.length);
   n = Math.min(n, Math.max(0, room));
-  for (let i = 0; i < n; i++) fallQ.queue.push(pickTier(expo));
+  const tiers = [];
+  for (let i = 0; i < n; i++) tiers.push(pickTier(expo));
   // 軽い鉄くず（缶・フライパン）を最低2個は保証する（重い物だけになって詰むのを防ぐ）
-  let light = pieces.filter(p => (p.state === 'pile' || p.state === 'fall') && p.tier <= 1).length + fallQ.queue.filter(t => t <= 1).length;
-  while (light < 2) { fallQ.queue.push(light % 2); light++; }
+  let light = pieces.filter(p => (p.state === 'pile' || p.state === 'fall') && p.tier <= 1).length + fallQ.queue.filter(q => q.t <= 1).length + tiers.filter(t => t <= 1).length;
+  while (light < 2) { tiers.push(light % 2); light++; }
+  // 荷台に見えている鉄くずと、落ちてくる鉄くずを同じものにする
+  const manifest = tiers.map(t => ({ t, v: sampleVariant(t) }));
+  manifest.forEach(m => fallQ.queue.push(m));
+  const ut = dtrucks.find(tr => tr.st === 'unload');
+  if (ut) { ut.loadVis = manifest.map(m => m.v); unloadTr = ut; }
   sfx.shutter();
 }
 function worldStep(dt) {
@@ -641,7 +649,7 @@ function stepDTruck(tr, dt) {
   const ts = truckSpd();
   const dOpenTgt = ['openWait', 'enter', 'unload', 'exit'].includes(tr.st) ? 1 : 0;
   tr.open += Math.sign(dOpenTgt - tr.open) * Math.min(Math.abs(dOpenTgt - tr.open), dt * 1.8);
-  if (tr.st === 'away') { if (pendingDeliv > 0 && !dtrucks.some(o => o !== tr && o.st !== 'away' && o.st !== 'leave')) { pendingDeliv--; tr.st = 'arrive'; } }
+  if (tr.st === 'away') { if (pendingDeliv > 0 && !dtrucks.some(o => o !== tr && o.st !== 'away' && o.st !== 'leave')) { pendingDeliv--; tr.st = 'arrive'; tr.loadVis = []; for (let i = 0; i < 6; i++) tr.loadVis.push(sampleVariant(pickTier())); } }
   else if (tr.st === 'arrive') { tr.dir = 1; tr.x += 135 * ts * dt; if (tr.x >= 168) { tr.x = 168; tr.st = 'openWait'; } }
   else if (tr.st === 'openWait') { if (tr.open > 0.92) tr.st = 'enter'; }
   else if (tr.st === 'enter') { tr.x += 95 * ts * dt; if (tr.x >= 302) { tr.st = 'unload'; tr.t = 2.3; startUnload(); } }
@@ -694,7 +702,10 @@ function worldStep2(dt) {
     fallQ.spawnT -= dt;
     if (fallQ.spawnT <= 0) {
       fallQ.spawnT = 0.17;
-      const p = makePiece(fallQ.queue.shift(), 'fall');
+      const q = fallQ.queue.shift();
+      const p = makePiece(q.t, 'fall', q.v);
+      if (unloadTr && unloadTr.loadVis && unloadTr.loadVis.length) unloadTr.loadVis.shift();
+      if (!fallQ.queue.length) unloadTr = null;
       p.x = PILE_X + (Math.random() - 0.5) * 30; p.y = 116; p.vy = 10; p.vx = (Math.random() - 0.5) * 22;
       const near0 = pieces.filter(q => q.state === 'pile' && Math.abs(q.x - p.x) < 18).length;
       p.gy = HOP.floor - 17 - Math.min(34, near0 * 5);
@@ -941,6 +952,34 @@ const ZONES = {
   buy:  { x: 1150, y: 100, w: 1250, h: 260 }
 };
 const DRAWN = { can: 1, rebar: 1, plate: 1, pipe: 1, coil: 1, cube: 1 };
+let _moonSprite = null;
+function moonSprite() {
+  if (_moonSprite) return _moonSprite;
+  const c = document.createElement('canvas'); c.width = 56; c.height = 56;
+  const x = c.getContext('2d');
+  x.fillStyle = '#ece7d3'; x.beginPath(); x.arc(28, 28, 24, 0, 7); x.fill();
+  x.globalCompositeOperation = 'destination-out';
+  x.beginPath(); x.arc(28 - 13, 28 - 8, 20, 0, 7); x.fill();
+  _moonSprite = c; return c;
+}
+function drawSmokePuffs(g, x, y, seed, big) {
+  const now = Date.now() / 1000, s = big || 1;
+  for (let i = 0; i < 3; i++) {
+    const u = ((now * 0.22 + seed + i / 3) % 1);
+    g.globalAlpha = 0.15 * (1 - u);
+    g.fillStyle = '#cfd4d8';
+    g.beginPath(); g.arc(x + Math.sin(u * 5 + seed * 9) * 3 + u * 11, y - u * 27, (2.5 + u * 5.5) * s, 0, 7); g.fill();
+  }
+  g.globalAlpha = 1;
+}
+function drawWalker(g, x, gy, dir, ph, col) {
+  const bob = Math.abs(Math.sin(ph)) * 1.1, sw = Math.sin(ph) * 3.6;
+  g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 2; g.lineCap = 'round';
+  g.beginPath(); g.arc(x, gy - 15 + bob * 0.4, 2.7, 0, 7); g.fill();
+  g.beginPath(); g.moveTo(x, gy - 12 + bob * 0.4); g.lineTo(x, gy - 6); g.stroke();
+  g.beginPath(); g.moveTo(x, gy - 6); g.lineTo(x + sw * dir - 0.5, gy); g.moveTo(x, gy - 6); g.lineTo(x - sw * dir + 0.5, gy); g.stroke();
+  g.beginPath(); g.moveTo(x, gy - 11 + bob * 0.4); g.lineTo(x - sw * dir * 0.55, gy - 6.5); g.moveTo(x, gy - 11 + bob * 0.4); g.lineTo(x + sw * dir * 0.55, gy - 6.5); g.stroke();
+}
 function drawScrap(g, kind, big, gold) {
   const steel = gold ? '#e6c34d' : '#9fb0c0', mid = gold ? '#c9a227' : '#7d8ea0', dark = gold ? '#8a6414' : '#4c5966';
   g.save(); if (big) g.scale(1.35, 1.35);
@@ -975,21 +1014,25 @@ function drawScrap(g, kind, big, gold) {
   }
   g.restore();
 }
-function drawTruck(g, x, dir, color, loaded) {
+function drawTruck(g, x, dir, color, loaded, loadVis, moving) {
   g.save();
   if (dir < 0) { g.translate(x + 122, 0); g.scale(-1, 1); x = 0; }
   g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.ellipse(x + 61, 317, 62, 4.5, 0, 0, 7); g.fill();
   g.fillStyle = '#241f19'; g.fillRect(x + 2, 284, 118, 5);
   if (loaded) {
-    // 鉄くずの山（あおりからはみ出すくらいに）
-    g.fillStyle = '#43464e'; g.strokeStyle = '#23242a'; g.lineWidth = 1.5;
-    g.beginPath();
-    g.moveTo(x + 4, 254); g.lineTo(x + 14, 238); g.lineTo(x + 24, 244); g.lineTo(x + 34, 231); g.lineTo(x + 46, 240); g.lineTo(x + 56, 230); g.lineTo(x + 68, 241); g.lineTo(x + 78, 254); g.closePath(); g.fill(); g.stroke();
-    g.save(); g.translate(x + 60, 232); g.rotate(-0.5); g.scale(0.55, 0.55); drawScrap(g, 'pipe', false, false); g.restore();
-    g.save(); g.translate(x + 24, 242); g.scale(0.66, 0.66); drawScrap(g, 'bars', false, false); g.restore();
-    g.save(); g.translate(x + 52, 236); g.scale(0.74, 0.74); drawScrap(g, 'coil', false, false); g.restore();
-    g.save(); g.translate(x + 68, 244); g.scale(0.58, 0.58); drawScrap(g, 'plate', false, false); g.restore();
-    g.strokeStyle = '#1d1f24'; g.lineWidth = 3; g.beginPath(); g.arc(x + 38, 230, 6.5, 0, 7); g.stroke();
+    // 荷台の鉄くず＝工場に落ちてくる物と同じグラフィックで描く（loadVisの上6個まで）
+    const vis = (loadVis && loadVis.length ? loadVis : ['can', 'plate', 'rebar', 'pipe', 'coil', 'cube']).slice(0, 6);
+    const spots = [[16, 246, -0.15], [38, 248, 0.1], [60, 246, -0.06], [27, 231, 0.18], [49, 230, -0.2], [70, 238, 0.12]];
+    vis.forEach((v, i) => {
+      const sp = spots[i % spots.length];
+      g.save(); g.translate(x + sp[0], sp[1]); g.rotate(sp[2]); g.scale(0.92, 0.92);
+      if (DRAWN[v]) drawScrap(g, v, false, false);
+      else { g.font = '19px serif'; g.textAlign = 'center'; g.fillText(v, 0, 7); }
+      g.restore();
+    });
+    g.textAlign = 'left';
+    // 走行中は排気口から煙
+    if (moving) drawSmokePuffs(g, x - 3, 296, x * 0.01, 0.8);
   }
   // 平ボディ荷台（しっかりした高さのあおり）
   g.fillStyle = color; g.strokeStyle = '#14100a'; g.lineWidth = 1.5;
@@ -1105,7 +1148,7 @@ function draw() {
   sky.addColorStop(1, lerp3([245, 228, 185], [214, 130, 80], [30, 21, 10]));
   g.fillStyle = sky; g.fillRect(0, 0, W, H);
   if (tRaw < 0.75) { g.globalAlpha = Math.max(0, 1 - tRaw * 1.4); g.fillStyle = '#ffe9a8'; g.beginPath(); g.arc(58, 52, 17, 0, 7); g.fill(); g.globalAlpha = 1; }
-  if (tRaw > 0.3) { g.globalAlpha = Math.min(1, (tRaw - 0.3) * 1.8); g.fillStyle = '#e8e4d2'; g.beginPath(); g.arc(W - 58, 48, 13, 0, 7); g.fill(); g.fillStyle = 'rgba(22,17,34,0.5)'; g.beginPath(); g.arc(W - 64, 44, 11, 0, 7); g.fill(); g.globalAlpha = 1; }
+  if (tRaw > 0.3) { g.globalAlpha = Math.min(1, (tRaw - 0.3) * 1.8); g.drawImage(moonSprite(), W - 58 - 14, 48 - 14, 28, 28); g.globalAlpha = 1; }
   if (feverOn()) { g.fillStyle = 'rgba(255,180,0,0.08)'; g.fillRect(0, 0, W, H); }
   g.save();
   g.translate(-Math.round(camX), 0);
@@ -1125,8 +1168,10 @@ function draw() {
   g.fillRect(0, 280, 298, 3);
   g.fillStyle = '#3f382e'; g.fillRect(282, 196, 5, 104);
   g.fillStyle = '#2c2620'; g.beginPath(); g.arc(284, 192, 5, 0, 7); g.fill();
+  drawSmokePuffs(g, 104, 190, 0.37, 0.9);
+  { const nw = Date.now() / 1000; drawWalker(g, 30 + ((nw * 11) % 250), 316, 1, nw * 6.5, 'rgba(28,22,16,0.85)'); }
   /* ===== 搬入トラック＋左外壁＋シャッター ===== */
-  dtrucks.forEach(tr => { if (tr.x < 302) drawTruck(g, tr.x, tr.dir || 1, '#7a4a21', ['arrive', 'openWait', 'enter', 'unload'].includes(tr.st)); });
+  dtrucks.forEach(tr => { if (tr.x < 302) drawTruck(g, tr.x, tr.dir || 1, '#7a4a21', ['arrive', 'openWait', 'enter', 'unload'].includes(tr.st), tr.loadVis, ['arrive', 'enter', 'exit'].includes(tr.st)); });
   drawShutterSlats(g, 300, 214, 62, 104, dShutterOpen());
   g.fillStyle = '#4a3a22'; g.fillRect(296, 16, 66, 198); g.fillRect(362, 214, 14, 104); g.fillRect(296, 214, 5, 104);
   g.fillStyle = '#5d4c2e'; g.fillRect(296, 16, 66, 6);
@@ -1293,19 +1338,20 @@ function draw() {
   } else { g.fillStyle = '#5a2320'; g.beginPath(); g.arc(1181, 205, 5.5, 0, 7); g.fill(); }
   /* ===== 繁華街の背景 ===== */
   g.fillStyle = '#120d16'; g.fillRect(1226, 120, 44, 176); g.fillRect(1276, 88, 52, 208);
-  g.fillStyle = '#ff5da2'; g.fillRect(1234, 140, 10, 44);
+  { const _nf = Math.floor(Date.now() / 90); const _karaOff = (_nf % 43 === 0 || _nf % 43 === 1 || _nf % 43 === 3); g.fillStyle = _karaOff ? '#57253c' : '#ff5da2'; g.fillRect(1234, 140, 10, 44); }
   g.fillStyle = '#54e0ff'; g.fillRect(1286, 112, 10, 52);
   g.fillStyle = '#ffd34d'; g.fillRect(1304, 150, 8, 30);
   g.fillStyle = '#0d0a06'; g.font = 'bold 8px sans-serif'; g.textAlign = 'center';
   'カラオケ'.split('').forEach((ch, i) => g.fillText(ch, 1239, 150 + i * 10));
   '酒場'.split('').forEach((ch, i) => g.fillText(ch, 1291, 124 + i * 11));
   g.textAlign = 'left';
-  g.fillStyle = 'rgba(255,93,162,0.13)'; g.fillRect(1226, 120, 44, 176);
+  { const _nf2 = Math.floor(Date.now() / 90); if (!(_nf2 % 43 === 0 || _nf2 % 43 === 1 || _nf2 % 43 === 3)) { g.fillStyle = 'rgba(255,93,162,0.13)'; g.fillRect(1226, 120, 44, 176); } }
   g.fillStyle = 'rgba(84,224,255,0.10)'; g.fillRect(1276, 88, 52, 208);
   g.fillStyle = '#150e18'; g.fillRect(1560, 96, 58, 200); g.fillRect(1700, 130, 46, 166); g.fillRect(1980, 84, 62, 212);
+  drawSmokePuffs(g, 1723, 124, 0.71, 1);
   g.fillStyle = '#ffb02e'; g.fillRect(1572, 118, 10, 56);
   g.fillStyle = '#ff5da2'; g.fillRect(1710, 148, 9, 40);
-  g.fillStyle = '#54e0ff'; g.fillRect(1994, 108, 11, 60);
+  g.globalAlpha = 0.82 + 0.18 * Math.sin(Date.now() / 300); g.fillStyle = '#54e0ff'; g.fillRect(1994, 108, 11, 60); g.globalAlpha = 1;
   g.fillStyle = '#0d0a06'; g.font = 'bold 8px sans-serif'; g.textAlign = 'center';
   'ホテル'.split('').forEach((ch, i) => g.fillText(ch, 1577, 130 + i * 11));
   'パチンコ'.split('').forEach((ch, i) => g.fillText(ch, 1999, 120 + i * 11));
@@ -1313,9 +1359,10 @@ function draw() {
   g.fillStyle = 'rgba(255,176,46,0.10)'; g.fillRect(1560, 96, 58, 200);
   g.fillStyle = 'rgba(84,224,255,0.10)'; g.fillRect(1980, 84, 62, 212);
   for (let lx = 1420; lx < 2180; lx += 250) {
+    const dim = (lx === 1920) && (Math.floor(Date.now() / 130) % 31 === 0);
     g.fillStyle = '#241c10'; g.fillRect(lx, 216, 4, 82);
-    g.fillStyle = '#ffd34d'; g.beginPath(); g.arc(lx + 2, 212, 4, 0, 7); g.fill();
-    g.fillStyle = 'rgba(255,211,77,0.07)'; g.beginPath(); g.moveTo(lx + 2, 216); g.lineTo(lx - 16, 296); g.lineTo(lx + 20, 296); g.closePath(); g.fill();
+    g.fillStyle = dim ? '#8a6f3c' : '#ffd34d'; g.beginPath(); g.arc(lx + 2, 212, 4, 0, 7); g.fill();
+    if (!dim) { g.fillStyle = 'rgba(255,211,77,0.07)'; g.beginPath(); g.moveTo(lx + 2, 216); g.lineTo(lx - 16, 296); g.lineTo(lx + 20, 296); g.closePath(); g.fill(); }
   }
   /* ===== 黒金ビル（工場より大きい） ===== */
   g.fillStyle = '#171208'; g.fillRect(2230, 26, 170, 292);
@@ -1327,6 +1374,7 @@ function draw() {
   g.fillStyle = '#2a2113';
   for (let r = 0; r < 6; r++) for (let c = 0; c < 3; c++) {
     if ((r * 3 + c) % 4 === 1) g.fillStyle = '#57431c';
+    if (r === 2 && c === 1 && Math.floor(Date.now() / 4000) % 2 === 0) g.fillStyle = '#57431c';
     g.fillRect(2284 + c * 36, 48 + r * 30, 24, 18); g.fillStyle = '#2a2113';
   }
   // 黒金商事（テナント）：1階の看板と入口
@@ -1352,6 +1400,8 @@ function draw() {
   g.fillStyle = '#241610'; g.fillRect(1754, 226, 108, 9);
   g.fillStyle = '#ffb45e'; g.fillRect(1768, 248, 20, 16); g.fillRect(1796, 248, 20, 16);
   g.fillStyle = '#3a2415'; g.fillRect(1826, 244, 22, 52);
+  g.fillStyle = '#241610'; g.fillRect(1840, 216, 7, 12);
+  drawSmokePuffs(g, 1843, 212, 0.53, 0.85);
   g.fillStyle = 'rgba(255,59,48,0.25)'; g.beginPath(); g.arc(1776, 240, 8, 0, 7); g.fill();
   g.fillStyle = '#ff3b30'; g.beginPath(); g.arc(1776, 240, 4.5, 0, 7); g.fill();
   g.fillStyle = '#f5efe2'; g.font = 'bold 8px sans-serif'; g.textAlign = 'center';
@@ -1367,7 +1417,12 @@ function draw() {
   g.fillText('コンビニ', 2087, 251);
   g.fillStyle = '#ffd34d'; g.fillText('24H', 2152, 251);
   g.textAlign = 'left';
-drawParkedCar(g, 1470, 302, '#b03a30', 'kei');
+  { const nw2 = Date.now() / 1000;
+    drawWalker(g, 1330 + ((nw2 * 15) % 800), 316, 1, nw2 * 7, 'rgba(5,5,10,0.9)');
+    drawWalker(g, 2130 - ((nw2 * 11) % 620), 316, -1, nw2 * 6.2 + 2, 'rgba(5,5,10,0.9)');
+    drawWalker(g, 1838, 316, 1, Math.sin(nw2 * 1.4) * 0.35, 'rgba(5,5,10,0.9)');
+  }
+  drawParkedCar(g, 1470, 302, '#b03a30', 'kei');
   drawParkedCar(g, 1900, 302, '#d8d8dc', 'wagon');
   g.fillStyle = '#24201a'; g.fillRect(2274, 298, 150, 20);
   drawSedan(g, 2284, 302);
