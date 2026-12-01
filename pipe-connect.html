@@ -134,14 +134,48 @@
   }
   #win.show { display:flex; }
   #win .card {
+    position:relative; overflow:hidden;
     background:#fff; color:#20303e; border-radius:20px; padding:26px 30px 22px;
     text-align:center; width:min(84vw,320px); box-shadow:0 12px 32px rgba(0,0,0,.35);
     animation:pop .25s ease;
   }
+  .sparkle {
+    position:absolute; color:#ffd43b; font-size:18px; pointer-events:none;
+    text-shadow:0 0 6px rgba(255,212,59,.8); animation:sparkleFloat 1.8s ease-in-out infinite;
+  }
+  @keyframes sparkleFloat {
+    0%,100% { transform:translateY(0) scale(1) rotate(0deg); opacity:.95; }
+    50% { transform:translateY(-7px) scale(1.35) rotate(25deg); opacity:.55; }
+  }
   @keyframes pop { from { transform:scale(.8); opacity:0; } to { transform:scale(1); opacity:1; } }
-  #win .big { font-size:30px; font-weight:900; margin-bottom:4px; }
-  #win .sub { font-size:14px; color:#5a7186; margin-bottom:16px; font-weight:700; }
-  #win .stars { font-size:30px; letter-spacing:4px; margin-bottom:14px; }
+  #win .big {
+    font-size:47px; font-weight:900; margin-bottom:6px; letter-spacing:.04em; color:#ff922b;
+    text-shadow:
+      -2px -2px 0 #fff, 2px -2px 0 #fff, -2px 2px 0 #fff, 2px 2px 0 #fff,
+      -2px 0 0 #fff, 2px 0 0 #fff, 0 -2px 0 #fff, 0 2px 0 #fff,
+      0 4px 0 #f76707, 0 8px 16px rgba(0,0,0,.3);
+    animation:winPop .45s cubic-bezier(.2,2.2,.4,1) both, winWiggle 1.8s ease-in-out .5s infinite;
+  }
+  @keyframes winPop { from { transform:scale(.3); opacity:0; } to { transform:scale(1); opacity:1; } }
+  @keyframes winWiggle { 0%,100% { transform:rotate(-1.6deg) scale(1); } 50% { transform:rotate(1.6deg) scale(1.045); } }
+  #win .sub { font-size:15px; color:#5a7186; margin-bottom:16px; font-weight:700; }
+  #win .stars { font-size:36px; letter-spacing:5px; margin-bottom:14px; color:#ffd43b; text-shadow:0 2px 0 #e8a317, 0 4px 8px rgba(0,0,0,.2); }
+  #win .stars span { display:inline-block; animation:starPop .4s cubic-bezier(.2,2.4,.4,1) both; }
+  @keyframes starPop { from { transform:scale(0) rotate(-40deg); } to { transform:scale(1) rotate(0deg); } }
+  /* start / goal labels */
+  #labels { position:absolute; inset:0; pointer-events:none; z-index:6; }
+  .tile-label {
+    position:absolute; transform:translate(-50%, 0); white-space:nowrap;
+    font-weight:900; letter-spacing:.1em; padding:2px 10px 3px; border-radius:999px;
+    color:#fff; border:2.5px solid #fff; box-shadow:0 3px 7px rgba(0,0,0,.4);
+    animation:lblBounce 1.1s ease-in-out infinite;
+  }
+  .tile-label.src { background:#1c7ed6; }
+  .tile-label.goal { background:#f76707; }
+  @keyframes lblBounce {
+    0%,100% { transform:translate(-50%, 0) scale(1); }
+    50% { transform:translate(-50%, -3.5px) scale(1.08); }
+  }
   #next-btn {
     border:none; border-radius:12px; min-height:52px; padding:0 28px; cursor:pointer;
     font-family:inherit; font-size:18px; font-weight:900; color:#fff;
@@ -165,7 +199,7 @@
   .bloom { transform-origin:50% 85%; animation:bloompop .5s ease both; }
   @keyframes bloompop { from { transform:scale(0); } to { transform:scale(1); } }
   @media (prefers-reduced-motion: reduce) {
-    .flowdash, .bloom, #win .card { animation:none; }
+    .flowdash, .bloom, #win .card, .tile-label, #win .big, .sparkle, #win .stars span { animation:none; }
     .cell .rot { transition:none; }
   }
 </style>
@@ -183,6 +217,7 @@
   <div id="board-wrap">
     <div id="board" aria-label="パズル盤面"></div>
     <div id="vehicle"></div>
+    <div id="labels"></div>
   </div>
 </div>
 <div id="settings" class="modal" role="dialog" aria-modal="true" aria-label="設定">
@@ -215,7 +250,11 @@
 </div>
 <div id="win" role="dialog" aria-modal="true" aria-label="クリア">
   <div class="card">
-    <div class="big">🎉 クリア！</div>
+    <span class="sparkle" style="left:12%; top:10%;">✦</span>
+    <span class="sparkle" style="right:12%; top:14%; animation-delay:.35s;">✦</span>
+    <span class="sparkle" style="left:20%; bottom:16%; animation-delay:.7s;">✦</span>
+    <span class="sparkle" style="right:18%; bottom:10%; animation-delay:1.05s;">✦</span>
+    <div class="big">クリア！</div>
     <div class="stars" id="win-stars">★★★</div>
     <div class="sub" id="win-sub"></div>
     <button id="next-btn">次のステージへ</button>
@@ -536,6 +575,20 @@ function render(){
            '<svg viewBox="0 0 100 100" aria-hidden="true">' + svg + "</svg></button>";
   }).join("");
   placeWaiting();
+  placeLabels();
+}
+function placeLabels(){
+  const labelsEl = document.getElementById("labels");
+  const cells = boardEl.children;
+  if (!cells.length || !cells[G.src] || !cells[G.goal]){ labelsEl.innerHTML = ""; return; }
+  const wrapRect = wrapEl.getBoundingClientRect();
+  const mk = (idx, cls, text) => {
+    const r = cells[idx].getBoundingClientRect();
+    const fs = Math.max(11, Math.min(21, r.width * 0.19));
+    return '<div class="tile-label ' + cls + '" style="left:' + (r.left - wrapRect.left + r.width/2) + 'px;top:' +
+      (r.top - wrapRect.top + r.height - fs * 2.1) + 'px;font-size:' + fs + 'px;">' + text + "</div>";
+  };
+  labelsEl.innerHTML = mk(G.src, "src", "スタート") + mk(G.goal, "goal", "ゴール");
 }
 boardEl.addEventListener("click", (ev) => {
   const btn = ev.target.closest(".cell");
@@ -569,7 +622,9 @@ function checkWin(){
 function showWin(){
   const par = G.parMoves || G.tiles.filter(t => !t.fixed).length;
   const stars = G.moves <= par ? 3 : (G.moves <= Math.ceil(par * 1.8) ? 2 : 1);
-  document.getElementById("win-stars").textContent = "★★★".slice(0, stars) + "☆☆☆".slice(0, 3 - stars);
+  const chars = ("★★★".slice(0, stars) + "☆☆☆".slice(0, 3 - stars)).split("");
+  document.getElementById("win-stars").innerHTML = chars.map((c, i) =>
+    '<span style="animation-delay:' + (0.15 + i * 0.14) + 's;">' + c + "</span>").join("");
   document.getElementById("win-sub").textContent = G.moves + "手でクリア！";
   document.getElementById("win").classList.add("show");
 }
@@ -651,7 +706,7 @@ function runVehicle(path, done){
     const ang = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI + 90;
     vehicleEl.style.transform = "translate(" + (x - cellSize/2) + "px," + (y - cellSize/2) + "px) rotate(" + ang + "deg)";
     if (el < total) requestAnimationFrame(frame);
-    else setTimeout(() => { vehicleEl.style.display = "none"; G.animating = false; done(); }, 1300);
+    else { vehicleEl.style.display = "none"; G.animating = false; done(); }
   }
   vehicleEl.style.transform = "translate(" + (centers[0].x - cellSize/2) + "px," + (centers[0].y - cellSize/2) + "px)";
   requestAnimationFrame(frame);
