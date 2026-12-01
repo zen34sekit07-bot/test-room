@@ -15,9 +15,9 @@
     min-height:100dvh; padding:10px 10px calc(14px + env(safe-area-inset-bottom));
     user-select:none; -webkit-user-select:none; touch-action:manipulation;
   }
-  body[data-theme="pipe"] { background:linear-gradient(180deg,#7ec8e3 0%,#a8d8a8 55%,#8fbf7f 100%); }
-  body[data-theme="road"] { background:linear-gradient(180deg,#8fd3f4 0%,#bfe3a8 55%,#a5cc8e 100%); }
-  body[data-theme="rail"] { background:linear-gradient(180deg,#79b5e0 0%,#a9d39b 55%,#93c07f 100%); }
+  body[data-theme="pipe"] { background:linear-gradient(180deg,#ffedb8 0%,#d9efb2 38%,#a5d97e 100%); }
+  body[data-theme="road"] { background:linear-gradient(180deg,#8fd3f4 0%,#c4e8ab 42%,#8fce62 100%); }
+  body[data-theme="rail"] { background:linear-gradient(180deg,#79b5e0 0%,#b7dfa4 42%,#84c464 100%); }
   #app { width:100%; max-width:860px; flex:1; display:flex; flex-direction:column; gap:10px; }
   header { text-align:center; }
   h1 { font-size:22px; letter-spacing:.06em; color:#20303e; text-shadow:0 1px 0 rgba(255,255,255,.55); }
@@ -106,8 +106,24 @@
     background:rgba(46,74,44,.35); padding:7px; border-radius:16px;
     box-shadow:inset 0 2px 8px rgba(20,40,20,.35), 0 4px 14px rgba(20,40,20,.25);
   }
-  body[data-theme="road"] #board { background:rgba(70,90,60,.4); }
-  body[data-theme="rail"] #board { background:rgba(60,80,52,.4); }
+  body[data-theme="pipe"] #board {
+    background:
+      radial-gradient(rgba(122,84,30,.16) 1.6px, transparent 1.8px) 0 0/22px 22px,
+      linear-gradient(180deg,#c9ac74,#ac8a52);
+    box-shadow: inset 0 2px 6px rgba(255,246,220,.55), inset 0 -3px 8px rgba(90,60,20,.35), 0 10px 24px rgba(60,60,20,.28);
+  }
+  body[data-theme="road"] #board {
+    background:
+      radial-gradient(rgba(255,255,255,.13) 1.6px, transparent 1.8px) 0 0/22px 22px,
+      linear-gradient(180deg,#6cab46,#548c34);
+    box-shadow: inset 0 2px 6px rgba(255,255,255,.35), inset 0 -3px 8px rgba(20,50,10,.35), 0 10px 24px rgba(30,60,20,.3);
+  }
+  body[data-theme="rail"] #board {
+    background:
+      radial-gradient(rgba(255,255,255,.12) 1.6px, transparent 1.8px) 0 0/22px 22px,
+      linear-gradient(180deg,#65a34b,#4c8136);
+    box-shadow: inset 0 2px 6px rgba(255,255,255,.32), inset 0 -3px 8px rgba(20,50,10,.35), 0 10px 24px rgba(30,60,20,.3);
+  }
   .cell {
     position:relative; border:none; padding:0; cursor:pointer; border-radius:12px;
     aspect-ratio:1/1; overflow:hidden; background:transparent;
@@ -404,7 +420,7 @@ function newStage(){
   G.tiles = tiles; G.src = route.src; G.goal = route.goal;
   G.parMoves = tiles.filter(t => !t.fixed && !t.decoy).length;
   G.moves = 0; G.won = false; G.animating = false; G.fillFront = 0;
-  if (fillTimer){ clearInterval(fillTimer); fillTimer = null; }
+  if (fillTimer){ cancelAnimationFrame(fillTimer); fillTimer = null; }
   render();
 }
 function curMask(t){ return applyRot(t.base, t.rot); }
@@ -551,12 +567,23 @@ function artSVG(theme, tile, opts){
     inner += '<path d="'+d+'" transform="translate(0 2.6)" fill="none" stroke="rgba(74,52,16,0.20)" stroke-width="27.5" stroke-linecap="round"/>';
     inner += '<path d="'+d+'" fill="none" stroke="#8fc3ea" stroke-width="25" stroke-linecap="round" opacity="0.45"/>';
     inner += '<path d="'+d+'" fill="none" stroke="#a8d4f0" stroke-width="26.5" stroke-linecap="round" opacity="0.55"/>';
-    if (opts.water) inner += '<path d="'+d+'" fill="none" stroke="url(#waterGrad)" stroke-width="18.5" stroke-linecap="round"/>';
+    const wp = opts.waterP;
+    if (wp != null && wp > 0){
+      if (wp >= 1 || shape === "tee" || shape === "cross" || !opts.entryCanon){
+        const op = wp >= 1 ? "" : ' opacity="' + (0.25 + 0.75 * wp).toFixed(2) + '"';
+        inner += '<path d="'+d+'" fill="none" stroke="url(#waterGrad)" stroke-width="18.5" stroke-linecap="round"' + op + '/>';
+      } else {
+        const fromEnd = (shape === "end") ? (opts.entryCanon === 1) : (opts.entryCanon !== 1);
+        const seg = Math.max(0.5, wp * 100);
+        const off = fromEnd ? ((wp - 1) * 100).toFixed(1) : "0";
+        inner += '<path d="'+d+'" pathLength="100" fill="none" stroke="url(#waterGrad)" stroke-width="18.5" stroke-linecap="round" stroke-dasharray="' + seg.toFixed(1) + ' 100" stroke-dashoffset="' + off + '"/>';
+      }
+    }
     else if (opts.tint) inner += '<path d="'+d+'" fill="none" stroke="#b9def8" stroke-width="18" stroke-linecap="round" opacity="0.8"/>';
     else inner += '<path d="'+d+'" fill="none" stroke="#e3f1fc" stroke-width="18" stroke-linecap="round" opacity="0.85"/>';
     inner += '<path d="'+d+'" fill="none" stroke="#ffffff" stroke-width="19" stroke-linecap="round" opacity="0.16"/>';
     inner += '<path d="'+d+'" fill="none" stroke="#ffffff" stroke-width="4.2" stroke-linecap="round" opacity="0.55"/>';
-    if (opts.water){
+    if (wp != null && wp >= 0.98){
       inner += '<path class="flowdash" d="'+d+'" fill="none" stroke="#eaf7ff" stroke-width="3.6" stroke-linecap="round" stroke-dasharray="9 17"/>';
       inner += BUBBLES[shape];
     }
@@ -764,10 +791,24 @@ function render(){
   }
   boardEl.innerHTML = G.tiles.map((t, i) => {
     const kind = i === G.src ? "src" : (i === G.goal ? "goal" : null);
+    let waterP = null, entryCanon = 0;
+    if (dist && dist.has(i)){
+      waterP = Math.max(0, Math.min(1, G.fillFront - dist.get(i)));
+      if (i !== G.src && parent.has(i)){
+        const par = parent.get(i);
+        const dx = (par % G.W) - (i % G.W), dy = ((par / G.W) | 0) - ((i / G.W) | 0);
+        let wbit = 1;
+        if (dx === 1) wbit = 2; else if (dx === -1) wbit = 8; else if (dy === 1) wbit = 4;
+        const total = (canonRot(shapeOf(t.base), t.base) + t.rot) % 4;
+        let b = wbit;
+        for (let k = 0; k < (4 - total) % 4; k++) b = rotMaskCW(b);
+        entryCanon = b;
+      }
+    }
     const svg = artSVG(G.theme, t, {
       connected: seen.has(i), kind, idx: i,
-      won: (kind === "goal" && dist) ? (G.fillFront >= goalDist) : G.won,
-      water: !!(dist && dist.has(i) && dist.get(i) <= G.fillFront),
+      won: (kind === "goal" && dist) ? (G.fillFront >= goalDist + 0.5) : G.won,
+      waterP, entryCanon,
       tint: G.theme === "pipe" && !G.won && seen.has(i),
     });
     return '<button type="button" class="cell' + (t.fixed ? " fixed" : "") + (i === G.src ? " src" : "") + (i === G.goal ? " goal" : "") + '" data-i="' + i + '" aria-label="タイル' + (i+1) + '">' +
@@ -830,14 +871,18 @@ function checkWin(){
     const { parent } = flowFrom(G.tiles, G.src);
     let gd = 0, c0 = G.goal;
     while (c0 !== G.src && parent.has(c0)){ c0 = parent.get(c0); gd++; }
-    const stepMs = Math.min(170, Math.max(55, 1700 / (gd + 1)));
+    const perTile = Math.min(200, Math.max(95, 1750 / (gd + 1)));
+    const maxFront = gd + 2.5;
+    const t0 = performance.now();
     G.fillFront = 0;
-    if (fillTimer) clearInterval(fillTimer);
-    fillTimer = setInterval(() => {
-      G.fillFront += 1;
+    if (fillTimer) cancelAnimationFrame(fillTimer);
+    const step = () => {
+      G.fillFront = Math.min(maxFront, (performance.now() - t0) / perTile);
       render();
-      if (G.fillFront > gd + 3){ clearInterval(fillTimer); fillTimer = null; }
-    }, stepMs);
+      if (G.fillFront < maxFront && G.won) fillTimer = requestAnimationFrame(step);
+      else fillTimer = null;
+    };
+    fillTimer = requestAnimationFrame(step);
     setTimeout(() => { sndWin(); showWin(); }, 2000);
   } else if (path){
     sndRun();
