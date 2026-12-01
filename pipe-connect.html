@@ -237,9 +237,79 @@
     .flowdash, .bloom, #win .card, .tile-label, .tile-arrow, #win .big, .sparkle, #win .stars span { animation:none; }
     .cell .rot { transition:none; }
   }
+  /* ---- title screen ---- */
+  #title-screen {
+    position:fixed; inset:0; z-index:40; overflow:hidden; cursor:pointer;
+    background:linear-gradient(180deg, #3f9be0 0%, #6fc0f2 34%, #a5dcf9 62%, #d8f3ff 100%);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    transition:opacity .45s ease;
+  }
+  #title-screen.hide { opacity:0; pointer-events:none; }
+  .cloud {
+    position:absolute; left:0; background:#fff; border-radius:999px; opacity:.95;
+    filter:drop-shadow(0 5px 7px rgba(70,130,185,.28));
+    animation-name:cloudDrift; animation-timing-function:linear; animation-iteration-count:infinite;
+  }
+  .cloud::before, .cloud::after { content:""; position:absolute; background:#fff; border-radius:50%; }
+  .cloud::before { width:52%; height:190%; left:13%; top:-95%; }
+  .cloud::after  { width:34%; height:125%; right:13%; top:-55%; }
+  @keyframes cloudDrift {
+    from { transform:translateX(-45vw); }
+    to   { transform:translateX(115vw); }
+  }
+  .title-inner { position:relative; z-index:2; display:flex; flex-direction:column; align-items:center; gap:7vh; padding:0 8px; }
+  #game-title {
+    margin:0; font-weight:900; white-space:nowrap; line-height:1.15;
+    font-size:clamp(38px, 12.6vw, 104px); letter-spacing:.01em;
+  }
+  #game-title span {
+    display:inline-block;
+    text-shadow:
+      2px 0 0 #fff, -2px 0 0 #fff, 0 2px 0 #fff, 0 -2px 0 #fff,
+      2px 2px 0 #fff, -2px 2px 0 #fff, 2px -2px 0 #fff, -2px -2px 0 #fff,
+      0 10px 14px rgba(30,90,150,.35);
+    animation:titleBounce 1.7s ease-in-out infinite;
+  }
+  @keyframes titleBounce {
+    0%, 100% { transform:translateY(0) rotate(-1.5deg); }
+    50% { transform:translateY(-11px) rotate(1.5deg); }
+  }
+  #start-btn {
+    font:inherit; font-size:clamp(21px, 6.4vw, 30px); font-weight:900; color:#fff;
+    background:linear-gradient(180deg, #ffb03a, #ff8a1e);
+    border:4px solid #fff; border-radius:999px; padding:13px 46px; cursor:pointer;
+    box-shadow:0 6px 0 #d96f06, 0 12px 22px rgba(30,90,150,.35);
+    animation:btnPulse 1.15s ease-in-out infinite;
+  }
+  @keyframes btnPulse {
+    0%, 100% { transform:scale(1); }
+    50% { transform:scale(1.08); }
+  }
+  .title-credit {
+    position:absolute; bottom:calc(14px + env(safe-area-inset-bottom)); left:0; right:0; z-index:2;
+    text-align:center; font-size:12px; color:rgba(255,255,255,.92);
+    text-shadow:0 1px 3px rgba(30,90,150,.55); letter-spacing:.06em;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #game-title span, #start-btn, .cloud { animation:none; }
+  }
 </style>
 </head>
 <body data-theme="pipe">
+<div id="title-screen" role="dialog" aria-label="タイトル">
+  <div class="cloud" style="top:6%;  width:110px; height:34px; animation-duration:65s; animation-delay:-12s;"></div>
+  <div class="cloud" style="top:14%; width:70px;  height:22px; animation-duration:48s; animation-delay:-30s; opacity:.85;"></div>
+  <div class="cloud" style="top:24%; width:150px; height:46px; animation-duration:85s; animation-delay:-55s;"></div>
+  <div class="cloud" style="top:38%; width:56px;  height:18px; animation-duration:40s; animation-delay:-6s;  opacity:.8;"></div>
+  <div class="cloud" style="top:52%; width:96px;  height:30px; animation-duration:58s; animation-delay:-38s; opacity:.9;"></div>
+  <div class="cloud" style="top:66%; width:64px;  height:20px; animation-duration:44s; animation-delay:-20s; opacity:.75;"></div>
+  <div class="cloud" style="top:78%; width:128px; height:40px; animation-duration:75s; animation-delay:-64s; opacity:.9;"></div>
+  <div class="title-inner">
+    <h1 id="game-title" aria-label="つなげてパズル"><span style="color:#ff5d5d; animation-delay:0s;">つ</span><span style="color:#ff9f2e; animation-delay:.1s;">な</span><span style="color:#f5b800; animation-delay:.2s;">げ</span><span style="color:#39c26d; animation-delay:.3s;">て</span><span style="color:#2ea6ff; animation-delay:.4s;">パ</span><span style="color:#7a5cff; animation-delay:.5s;">ズ</span><span style="color:#ff6ec7; animation-delay:.6s;">ル</span></h1>
+    <button id="start-btn">▶ スタート</button>
+  </div>
+  <div class="title-credit">製作:Studio KSMRS</div>
+</div>
 <div id="app">
   <div id="topbar">
     <button class="sbtn" id="new-btn"><span class="nw">新しい問題</span></button>
@@ -1157,9 +1227,22 @@ document.getElementById("exit-yes").addEventListener("click", () => {
   history.go(-2);
   setTimeout(() => { try { location.replace("./index.html"); } catch(e){} }, 600);
 });
+/* ---- title screen ---- */
+const titleEl = document.getElementById("title-screen");
+function startGame(){
+  if (!titleEl || titleEl.classList.contains("hide")) return;
+  titleEl.classList.add("hide");
+  kickAudio();
+  setTimeout(() => { titleEl.style.display = "none"; }, 500);
+}
+titleEl.addEventListener("pointerdown", (e) => { e.preventDefault(); startGame(); });
+document.addEventListener("keydown", (e) => {
+  if ((e.key === "Enter" || e.key === " ") && titleEl && !titleEl.classList.contains("hide")) startGame();
+});
 function pushGuard(){ try { history.pushState({ pc: 1 }, ""); } catch(e){} }
 pushGuard(); pushGuard();
 window.addEventListener("popstate", () => {
+  if (titleEl && !titleEl.classList.contains("hide")){ pushGuard(); return; }
   if (settingsEl.classList.contains("show")){ closeSettings(); pushGuard(); return; }
   if (winEl.classList.contains("show")){ winEl.classList.remove("show"); pushGuard(); return; }
   if (exitOpen){ closeExit(); pushGuard(); return; }
