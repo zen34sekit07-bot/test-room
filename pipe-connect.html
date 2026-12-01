@@ -60,6 +60,43 @@
   }
   .szbtn:active { transform:translateY(2px); box-shadow:none; }
   .szbtn:disabled { background:#b6c2cc; box-shadow:none; cursor:default; }
+  /* top bar */
+  #topbar { display:flex; align-items:center; gap:6px; width:100%; box-sizing:border-box; }
+  #topbar .sbtn { font-size:12.5px; padding:0 6px; min-height:38px; min-width:0; flex-shrink:1; }
+  #clear-label {
+    flex:1; min-width:0; text-align:center; font-size:19px; font-weight:900; color:#20303e;
+    text-shadow:0 1px 0 rgba(255,255,255,.55); white-space:nowrap;
+  }
+  .top-right { display:flex; gap:6px; flex-shrink:0; }
+  #settings-btn { font-size:16px; min-width:40px; }
+  /* modals (settings / exit) */
+  .modal {
+    position:fixed; inset:0; z-index:30; display:none;
+    align-items:center; justify-content:center; background:rgba(15,30,45,.45);
+  }
+  .modal.show { display:flex; }
+  .modal .card {
+    background:#fff; color:#20303e; border-radius:20px; padding:22px 22px 18px;
+    width:min(88vw,340px); box-shadow:0 12px 32px rgba(0,0,0,.35); animation:pop .25s ease;
+  }
+  .m-title { font-size:19px; font-weight:900; text-align:center; margin-bottom:12px; }
+  .m-sec { font-size:13px; font-weight:800; color:#5a7186; margin:14px 0 7px; }
+  .m-close {
+    display:block; width:100%; margin-top:18px; border:none; border-radius:12px; min-height:48px;
+    font-family:inherit; font-size:16px; font-weight:900; cursor:pointer;
+    background:#1c7ed6; color:#fff; box-shadow:0 3px 0 rgba(20,60,110,.4);
+  }
+  .m-close:active { transform:translateY(2px); box-shadow:none; }
+  .m-row { display:flex; gap:10px; }
+  .sbtn.wide { flex:1; min-height:48px; font-size:15px; }
+  .m-danger {
+    border:none; border-radius:9px; min-height:48px; padding:0 8px;
+    font-family:inherit; font-size:15px; font-weight:700; cursor:pointer;
+    background:#e03131; color:#fff; box-shadow:0 2px 0 rgba(90,20,20,.35);
+  }
+  .m-danger.wide { flex:1; }
+  #settings #sizebar { background:#eef3f7; box-shadow:none; }
+  #settings #sound-btn { width:100%; }
   /* board */
   #board-wrap { position:relative; width:100%; margin:0 auto; }
   #board {
@@ -133,28 +170,45 @@
 </head>
 <body data-theme="pipe">
 <div id="app">
-  <header><h1>つなげるパズル</h1></header>
-  <div id="theme-tabs" role="tablist" aria-label="テーマ">
-    <button class="ttab on" data-set-theme="pipe" role="tab"><span class="ic">💧</span>水道管</button>
-    <button class="ttab" data-set-theme="road" role="tab"><span class="ic">🚗</span>道路</button>
-    <button class="ttab" data-set-theme="rail" role="tab"><span class="ic">🚃</span>線路</button>
-  </div>
-  <div id="status">
-    <span id="stage-label">ステージ 1</span>
-    <span id="move-label">0手</span>
-    <span class="btns">
-      <button class="sbtn" id="sound-btn" aria-label="音のオンオフ">🔊</button>
+  <div id="topbar">
+    <button class="sbtn" id="new-btn">新しい問題</button>
+    <div id="clear-label">0回クリア！</div>
+    <span class="top-right">
       <button class="sbtn" id="retry-btn">↺ リセット</button>
-      <button class="sbtn" id="new-btn">新しい問題</button>
+      <button class="sbtn" id="settings-btn" aria-label="設定">⚙</button>
     </span>
-  </div>
-  <div id="sizebar" aria-label="盤面の大きさ">
-    <span class="sz-group"><span class="sz-name">よこ</span><button class="szbtn" id="w-minus" aria-label="よこを減らす">−</button><span class="sz-val" id="w-val">4</span><button class="szbtn" id="w-plus" aria-label="よこを増やす">＋</button></span>
-    <span class="sz-group"><span class="sz-name">たて</span><button class="szbtn" id="h-minus" aria-label="たてを減らす">−</button><span class="sz-val" id="h-val">4</span><button class="szbtn" id="h-plus" aria-label="たてを増やす">＋</button></span>
   </div>
   <div id="board-wrap">
     <div id="board" aria-label="パズル盤面"></div>
     <div id="vehicle"></div>
+  </div>
+</div>
+<div id="settings" class="modal" role="dialog" aria-modal="true" aria-label="設定">
+  <div class="card">
+    <div class="m-title">設定</div>
+    <div class="m-sec">ジャンル</div>
+    <div id="theme-tabs" role="tablist" aria-label="テーマ">
+      <button class="ttab on" data-set-theme="pipe" role="tab"><span class="ic">💧</span>水道管</button>
+      <button class="ttab" data-set-theme="road" role="tab"><span class="ic">🚗</span>道路</button>
+      <button class="ttab" data-set-theme="rail" role="tab"><span class="ic">🚃</span>線路</button>
+    </div>
+    <div class="m-sec">難易度（盤面の大きさ）</div>
+    <div id="sizebar" aria-label="盤面の大きさ">
+      <span class="sz-group"><span class="sz-name">よこ</span><button class="szbtn" id="w-minus" aria-label="よこを減らす">−</button><span class="sz-val" id="w-val">4</span><button class="szbtn" id="w-plus" aria-label="よこを増やす">＋</button></span>
+      <span class="sz-group"><span class="sz-name">たて</span><button class="szbtn" id="h-minus" aria-label="たてを減らす">−</button><span class="sz-val" id="h-val">4</span><button class="szbtn" id="h-plus" aria-label="たてを増やす">＋</button></span>
+    </div>
+    <div class="m-sec">音</div>
+    <button class="sbtn wide" id="sound-btn">🔊 音オン</button>
+    <button class="m-close" id="settings-close">閉じる</button>
+  </div>
+</div>
+<div id="exit" class="modal" role="dialog" aria-modal="true" aria-label="終了確認">
+  <div class="card">
+    <div class="m-title">終了しますか？</div>
+    <div class="m-row">
+      <button class="sbtn wide" id="exit-no">もどる</button>
+      <button class="m-danger wide" id="exit-yes">終了する</button>
+    </div>
   </div>
 </div>
 <div id="win" role="dialog" aria-modal="true" aria-label="クリア">
@@ -270,9 +324,10 @@ const G = {
   stage: saved.stage || 1,
   sound: saved.sound !== false,
   W: Math.min(8, Math.max(2, saved.w || 4)), H: Math.min(8, Math.max(2, saved.h || 4)),
+  clears: saved.clears || 0,
   tiles: [], src: 0, goal: 0, moves: 0, won: false, animating: false,
 };
-function persist(){ store.save({ theme:G.theme, stage:G.stage, sound:G.sound, w:G.W, h:G.H }); }
+function persist(){ store.save({ theme:G.theme, stage:G.stage, sound:G.sound, w:G.W, h:G.H, clears:G.clears }); }
 
 function newStage(){
   const n = G.W * G.H;
@@ -456,16 +511,15 @@ const vehicleEl = document.getElementById("vehicle");
 function render(){
   document.body.dataset.theme = G.theme;
   document.querySelectorAll(".ttab").forEach(b => b.classList.toggle("on", b.dataset.setTheme === G.theme));
-  document.getElementById("stage-label").textContent = "ステージ " + G.stage;
-  document.getElementById("move-label").textContent = G.moves + "手";
-  document.getElementById("sound-btn").textContent = G.sound ? "🔊" : "🔇";
+  document.getElementById("clear-label").textContent = G.clears + "回クリア！";
+  document.getElementById("sound-btn").textContent = G.sound ? "🔊 音オン" : "🔇 音オフ";
   document.getElementById("w-val").textContent = G.W;
   document.getElementById("h-val").textContent = G.H;
   document.getElementById("w-minus").disabled = G.W <= 2;
   document.getElementById("w-plus").disabled = G.W >= 8;
   document.getElementById("h-minus").disabled = G.H <= 2;
   document.getElementById("h-plus").disabled = G.H >= 8;
-  const cellPx = Math.max(30, Math.min((window.innerWidth * 0.94) / G.W, 84, (window.innerHeight - 330) / G.H));
+  const cellPx = Math.max(30, Math.min((window.innerWidth * 0.94) / G.W, 96, (window.innerHeight - 120) / G.H));
   wrapEl.style.width = (cellPx * G.W) + "px";
   boardEl.style.gridTemplateColumns = "repeat(" + G.W + ", 1fr)";
   const { seen } = flowFrom(G.tiles, G.src);
@@ -493,6 +547,8 @@ function checkWin(){
   if (G.won) return;
   if (!reachesGoal(G.tiles, G.src, G.goal)) return;
   G.won = true;
+  G.clears++;
+  persist();
   render();
   const path = solutionPath();
   if (G.theme === "pipe"){
@@ -617,6 +673,32 @@ bindSize("w-minus", () => { G.W = Math.max(2, G.W - 1); });
 bindSize("w-plus",  () => { G.W = Math.min(8, G.W + 1); });
 bindSize("h-minus", () => { G.H = Math.max(2, G.H - 1); });
 bindSize("h-plus",  () => { G.H = Math.min(8, G.H + 1); });
+
+/* ============ settings / exit / back button ============ */
+const settingsEl = document.getElementById("settings");
+const exitEl = document.getElementById("exit");
+const winEl = document.getElementById("win");
+function openSettings(){ settingsEl.classList.add("show"); }
+function closeSettings(){ settingsEl.classList.remove("show"); }
+document.getElementById("settings-btn").addEventListener("click", openSettings);
+document.getElementById("settings-close").addEventListener("click", closeSettings);
+settingsEl.addEventListener("click", (e) => { if (e.target === settingsEl) closeSettings(); });
+let exitOpen = false;
+function openExit(){ exitOpen = true; exitEl.classList.add("show"); }
+function closeExit(){ exitOpen = false; exitEl.classList.remove("show"); }
+document.getElementById("exit-no").addEventListener("click", () => { closeExit(); pushGuard(); });
+document.getElementById("exit-yes").addEventListener("click", () => {
+  history.go(-2);
+  setTimeout(() => { try { location.replace("./index.html"); } catch(e){} }, 600);
+});
+function pushGuard(){ try { history.pushState({ pc: 1 }, ""); } catch(e){} }
+pushGuard(); pushGuard();
+window.addEventListener("popstate", () => {
+  if (settingsEl.classList.contains("show")){ closeSettings(); pushGuard(); return; }
+  if (winEl.classList.contains("show")){ winEl.classList.remove("show"); pushGuard(); return; }
+  if (exitOpen){ closeExit(); pushGuard(); return; }
+  openExit();
+});
 document.getElementById("next-btn").addEventListener("click", () => {
   document.getElementById("win").classList.remove("show");
   G.stage++; persist(); newStage();
