@@ -18,7 +18,7 @@
   body[data-theme="pipe"] { background:linear-gradient(180deg,#7ec8e3 0%,#a8d8a8 55%,#8fbf7f 100%); }
   body[data-theme="road"] { background:linear-gradient(180deg,#8fd3f4 0%,#bfe3a8 55%,#a5cc8e 100%); }
   body[data-theme="rail"] { background:linear-gradient(180deg,#79b5e0 0%,#a9d39b 55%,#93c07f 100%); }
-  #app { width:100%; max-width:860px; display:flex; flex-direction:column; gap:10px; }
+  #app { width:100%; max-width:860px; flex:1; display:flex; flex-direction:column; gap:10px; }
   header { text-align:center; }
   h1 { font-size:22px; letter-spacing:.06em; color:#20303e; text-shadow:0 1px 0 rgba(255,255,255,.55); }
   /* theme tabs */
@@ -100,7 +100,7 @@
   #settings #sizebar { background:#eef3f7; box-shadow:none; }
   #settings #sound-btn { width:100%; }
   /* board */
-  #board-wrap { position:relative; width:100%; margin:0 auto; }
+  #board-wrap { position:relative; width:100%; margin:auto; }
   #board {
     display:grid; gap:5px; width:100%;
     background:rgba(46,74,44,.35); padding:7px; border-radius:16px;
