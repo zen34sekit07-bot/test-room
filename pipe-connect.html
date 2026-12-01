@@ -455,12 +455,12 @@ const RAILS = {
 };
 function plateSVG(theme){
   if (theme === "pipe")
-    return '<rect x="2" y="2" width="96" height="96" rx="13" fill="#eadfc0" stroke="#c9b489" stroke-width="2.5"/>' +
+    return '<rect x="2" y="2" width="96" height="96" rx="13" fill="url(#sandGrad)" stroke="#c9b489" stroke-width="2.5"/>' +
            '<rect x="7" y="7" width="86" height="86" rx="9" fill="none" stroke="#f7efdb" stroke-width="2"/>';
   if (theme === "road")
-    return '<rect x="2" y="2" width="96" height="96" rx="13" fill="#8fce62" stroke="#69a843" stroke-width="2.5"/>' +
+    return '<rect x="2" y="2" width="96" height="96" rx="13" fill="url(#grassGrad)" stroke="#69a843" stroke-width="2.5"/>' +
            '<circle cx="20" cy="24" r="3" fill="#7cc254"/><circle cx="82" cy="76" r="3.5" fill="#7cc254"/><circle cx="76" cy="18" r="2.4" fill="#a5dd84"/>';
-  return '<rect x="2" y="2" width="96" height="96" rx="13" fill="#93cc72" stroke="#6fae4e" stroke-width="2.5"/>' +
+  return '<rect x="2" y="2" width="96" height="96" rx="13" fill="url(#grassGrad)" stroke="#6fae4e" stroke-width="2.5"/>' +
          '<circle cx="22" cy="78" r="3" fill="#82bd60"/><circle cx="80" cy="22" r="2.6" fill="#a9da8d"/>';
 }
 function fixtureSVG(theme, kind, won){
@@ -502,6 +502,14 @@ function fixtureSVG(theme, kind, won){
   }
   return "";
 }
+const SVG_DEFS = '<defs>' +
+  '<linearGradient id="pipeGrad" x1="0" y1="0" x2="0" y2="1">' +
+  '<stop offset="0" stop-color="#f7fafc"/><stop offset="0.45" stop-color="#ccd1d6"/><stop offset="1" stop-color="#959da6"/></linearGradient>' +
+  '<radialGradient id="grassGrad" cx="0.38" cy="0.34" r="0.95">' +
+  '<stop offset="0" stop-color="#a9e26b"/><stop offset="1" stop-color="#7cb54d"/></radialGradient>' +
+  '<radialGradient id="sandGrad" cx="0.4" cy="0.35" r="0.95">' +
+  '<stop offset="0" stop-color="#f4ead0"/><stop offset="1" stop-color="#dfca9a"/></radialGradient>' +
+  '</defs>';
 function artSVG(theme, tile, opts){
   const shape = shapeOf(tile.base);
   const d = SHAPE_D[shape];
@@ -510,9 +518,9 @@ function artSVG(theme, tile, opts){
   let inner = "";
   if (theme === "pipe"){
     inner += '<path d="'+d+'" fill="none" stroke="#788089" stroke-width="24" stroke-linecap="round"/>';
-    inner += '<path d="'+d+'" fill="none" stroke="#ccd1d6" stroke-width="17.5" stroke-linecap="round"/>';
+    inner += '<path d="'+d+'" fill="none" stroke="url(#pipeGrad)" stroke-width="17.5" stroke-linecap="round"/>';
     inner += '<path d="'+d+'" fill="none" stroke="#f2f4f6" stroke-width="5.5" stroke-linecap="round" opacity="0.85"/>';
-    if (shape === "tee" || shape === "cross" || shape === "straight") inner += '<circle cx="50" cy="50" r="11" fill="#ccd1d6" stroke="#788089" stroke-width="3"/>';
+    if (shape === "tee" || shape === "cross" || shape === "straight") inner += '<circle cx="50" cy="50" r="11" fill="url(#pipeGrad)" stroke="#788089" stroke-width="3"/>';
     else if (shape === "end") inner += '<circle cx="50" cy="8" r="8.5" fill="#788089"/><circle cx="50" cy="8" r="4.2" fill="#2f353a"/>';
     if (conn){
       inner += '<path d="'+d+'" fill="none" stroke="#2f9dff" stroke-width="10" stroke-linecap="round" opacity="0.92"/>';
@@ -533,28 +541,155 @@ function artSVG(theme, tile, opts){
     }
     if (shape === "tee" || shape === "cross") inner += '<circle cx="50" cy="50" r="5" fill="#77572f"/>';
   }
-  return plateSVG(theme) + '<g class="rot" style="transform:rotate(' + deg + 'deg)">' + inner + "</g>" +
+  return SVG_DEFS + plateSVG(theme) + '<g class="rot" style="transform:rotate(' + deg + 'deg)">' + inner + "</g>" +
     (opts.kind && !(opts.kind === "src" && theme !== "pipe") ? fixtureSVG(theme, opts.kind, opts.won) : "");
 }
 
 /* ============ audio ============ */
-let AC = null;
-function beep(freq, t0, dur, type, vol){
-  if (!G.sound) return;
+let AC = null, seBus = null, bgmBus = null, noiseBuf = null;
+function audioInit(){
+  if (AC){ if (AC.state === "suspended") AC.resume(); return true; }
+  if (!G.sound) return false;
   try {
-    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
-    const t = AC.currentTime + t0;
-    const o = AC.createOscillator(), g = AC.createGain();
-    o.type = type || "sine"; o.frequency.value = freq;
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(vol || 0.12, t + 0.015);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(AC.destination);
-    o.start(t); o.stop(t + dur + 0.03);
-  } catch(e){}
+    AC = new (window.AudioContext || window.webkitAudioContext)();
+    const comp = AC.createDynamicsCompressor();
+    comp.threshold.value = -16; comp.ratio.value = 8; comp.knee.value = 18;
+    const master = AC.createGain(); master.gain.value = 0.9;
+    master.connect(comp); comp.connect(AC.destination);
+    seBus = AC.createGain(); seBus.gain.value = 1; seBus.connect(master);
+    bgmBus = AC.createGain(); bgmBus.gain.value = 0.42; bgmBus.connect(master);
+    noiseBuf = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    return true;
+  } catch(e){ return false; }
 }
-function sndTap(){ beep(640, 0, 0.07, "triangle", 0.1); }
-function sndWin(){ [523,659,784,1047].forEach((f,i)=>beep(f, i*0.11, 0.22, "triangle", 0.13)); }
+function toneAt(freq, t, dur, type, vol, dest, opts){
+  opts = opts || {};
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  if (opts.f2) o.frequency.exponentialRampToValueAtTime(opts.f2, t + dur);
+  const atk = opts.atk || 0.012;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + atk);
+  if (opts.hold) g.gain.setValueAtTime(vol, t + Math.max(atk, dur - (opts.rel || 0.25)));
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(dest || seBus);
+  o.start(t); o.stop(t + dur + 0.05);
+}
+function noiseAt(t, dur, vol, fFrom, fTo, type, q, dest){
+  const src = AC.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+  src.playbackRate.value = 0.85 + Math.random() * 0.3;
+  const fl = AC.createBiquadFilter(); fl.type = type || "bandpass"; fl.frequency.setValueAtTime(fFrom, t);
+  if (fTo) fl.frequency.exponentialRampToValueAtTime(fTo, t + dur);
+  fl.Q.value = q || 0.9;
+  const g = AC.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.08, dur * 0.25));
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(fl); fl.connect(g); g.connect(dest || seBus);
+  src.start(t); src.stop(t + dur + 0.05);
+}
+function now(){ return AC ? AC.currentTime : 0; }
+function sndTap(){
+  if (!audioInit()) return;
+  const t = now();
+  noiseAt(t, 0.045, 0.1, 2600, 1400, "bandpass", 1.1);
+  toneAt(660, t, 0.07, "triangle", 0.09, seBus, { f2: 470 });
+}
+function sndConnect(){
+  if (!audioInit()) return;
+  const t = now();
+  if (G.theme === "pipe"){
+    toneAt(880, t, 0.16, "sine", 0.11, seBus, { f2: 290 });
+    toneAt(1320, t + 0.02, 0.1, "sine", 0.04, seBus, { f2: 620 });
+  } else {
+    toneAt(523, t, 0.13, "triangle", 0.1);
+    toneAt(784, t, 0.13, "sine", 0.05);
+  }
+}
+function sndWin(){
+  if (!audioInit()) return;
+  const t = now();
+  [523, 659, 784, 1047, 1319].forEach((f, i) => {
+    toneAt(f, t + i * 0.09, 0.34, "sine", 0.11);
+    toneAt(f * 3, t + i * 0.09, 0.14, "sine", 0.025);
+  });
+  noiseAt(t + 0.42, 0.3, 0.03, 6000, 9000, "highpass", 0.7);
+}
+function sndRun(){
+  if (!audioInit()) return;
+  const t = now();
+  if (G.theme === "pipe"){
+    noiseAt(t, 2.0, 0.13, 420, 980, "bandpass", 0.7);
+    noiseAt(t, 2.0, 0.05, 180, 320, "lowpass", 0.7);
+    [0.25, 0.8, 1.35].forEach(dt => toneAt(760 + Math.random() * 240, t + dt, 0.13, "sine", 0.05, seBus, { f2: 260 }));
+  } else if (G.theme === "road"){
+    toneAt(56, t, 2.0, "sawtooth", 0.075, seBus, { f2: 88, atk: 0.25, hold: true, rel: 0.4 });
+    toneAt(112, t, 2.0, "square", 0.02, seBus, { f2: 176, atk: 0.25, hold: true, rel: 0.4 });
+    noiseAt(t, 2.0, 0.028, 300, 520, "lowpass", 0.7);
+  } else {
+    toneAt(68, t, 2.0, "sine", 0.07, seBus, { atk: 0.2, hold: true, rel: 0.35 });
+    for (let i = 0; i < 8; i++){
+      const dt = 0.12 + i * 0.25;
+      noiseAt(t + dt, 0.05, 0.085, 1500, 900, "bandpass", 1.4);
+      noiseAt(t + dt + 0.1, 0.05, 0.07, 1300, 800, "bandpass", 1.4);
+    }
+  }
+}
+/* ---- BGM: gentle procedural loop (C - Am - F - G) ---- */
+const BGM_CHORDS = [
+  { bass: 48, pad: [60, 64, 67] },
+  { bass: 45, pad: [57, 60, 64] },
+  { bass: 41, pad: [53, 57, 60] },
+  { bass: 43, pad: [55, 59, 62] },
+];
+const BGM_MELODY = [
+  [64, 67, 69, 67, 64, null, 62, 64],
+  [69, 67, 64, 67, 69, null, 72, 69],
+  [65, 69, 72, 69, 65, 69, 64, null],
+  [67, 71, 74, 71, 67, 74, 79, null],
+];
+const BGM_TEMPO = { pipe: 84, road: 102, rail: 92 };
+const BGM = { on: false, step: 0, nextTime: 0, timer: null };
+function midiHz(m){ return 440 * Math.pow(2, (m - 69) / 12); }
+function bgmStart(){
+  if (!G.sound || !audioInit() || BGM.on) return;
+  BGM.on = true; BGM.step = 0; BGM.nextTime = AC.currentTime + 0.08;
+  BGM.timer = setInterval(bgmTick, 200);
+}
+function bgmStop(){
+  BGM.on = false;
+  if (BGM.timer) clearInterval(BGM.timer);
+  BGM.timer = null;
+}
+function bgmTick(){
+  if (!BGM.on || !AC) return;
+  const eighth = 60 / (BGM_TEMPO[G.theme] || 92) / 2;
+  while (BGM.nextTime < AC.currentTime + 0.45){
+    bgmStep(BGM.step, BGM.nextTime, eighth);
+    BGM.nextTime += eighth;
+    BGM.step = (BGM.step + 1) % 32;
+  }
+}
+function bgmStep(step, t, eighth){
+  const bar = (step / 8) | 0, s8 = step % 8, ch = BGM_CHORDS[bar];
+  if (s8 === 0){
+    ch.pad.forEach(m => toneAt(midiHz(m), t, eighth * 8.4, "triangle", 0.026, bgmBus, { atk: 0.4, hold: true, rel: 0.5 }));
+    toneAt(midiHz(ch.bass), t, 1.1, "sine", 0.055, bgmBus);
+  }
+  if (s8 === 4) toneAt(midiHz(ch.bass + 7), t, 0.7, "sine", 0.032, bgmBus);
+  const mel = BGM_MELODY[bar][s8];
+  if (mel){
+    toneAt(midiHz(mel), t, 0.5, "sine", 0.052, bgmBus);
+    toneAt(midiHz(mel) * 3, t, 0.16, "sine", 0.012, bgmBus);
+  }
+}
+document.addEventListener("pointerdown", () => { if (G.sound) bgmStart(); });
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) bgmStop();
+  else if (G.sound) bgmStart();
+});
 
 /* ============ render & interaction ============ */
 const boardEl = document.getElementById("board");
@@ -621,10 +756,12 @@ boardEl.addEventListener("click", (ev) => {
   const i = Number(btn.dataset.i);
   const t = G.tiles[i];
   if (t.fixed) return;
+  const before = flowFrom(G.tiles, G.src).seen.size;
   t.rot = (t.rot + 1) % 4;
   G.moves++;
   sndTap();
   render();
+  if (!G.won && flowFrom(G.tiles, G.src).seen.size > before) sndConnect();
   checkWin();
 });
 function checkWin(){
@@ -636,9 +773,10 @@ function checkWin(){
   render();
   const path = solutionPath();
   if (G.theme === "pipe"){
-    sndWin();
-    setTimeout(showWin, 2000);
+    sndRun();
+    setTimeout(() => { sndWin(); showWin(); }, 2000);
   } else if (path){
+    sndRun();
     runVehicle(path, () => { sndWin(); showWin(); });
   } else {
     sndWin(); showWin();
@@ -742,7 +880,10 @@ document.querySelectorAll(".ttab").forEach(b => b.addEventListener("click", () =
   if (G.theme === b.dataset.setTheme) return;
   G.theme = b.dataset.setTheme; persist(); sndTap(); render();
 }));
-document.getElementById("sound-btn").addEventListener("click", () => { G.sound = !G.sound; persist(); render(); });
+document.getElementById("sound-btn").addEventListener("click", () => {
+  G.sound = !G.sound; persist(); render();
+  if (G.sound){ bgmStart(); sndTap(); } else { bgmStop(); }
+});
 document.getElementById("retry-btn").addEventListener("click", () => {
   let guard = 0;
   do {
@@ -797,6 +938,8 @@ window.PC = {
   solve(){ G.tiles.forEach(t => { t.rot = 0; }); render(); checkWin(); },
   flowCount(){ return flowFrom(G.tiles, G.src).seen.size; },
   newStage,
+  audio(){ return { hasAC: !!AC, bgmOn: BGM.on, step: BGM.step }; },
+  sndRun, sndConnect,
 };
 
 newStage();
