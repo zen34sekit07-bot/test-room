@@ -66,9 +66,16 @@
   #topbar .sbtn { font-size:14.5px; padding:0 8px; min-height:44px; min-width:0; flex-shrink:0; white-space:nowrap; }
   .nw { white-space:nowrap; display:inline-block; }
   #clear-label {
-    flex:1; min-width:0; text-align:center; font-size:21px; font-weight:900; color:#20303e;
-    text-shadow:0 1px 0 rgba(255,255,255,.55); white-space:nowrap;
+    flex:1; min-width:0; text-align:center; font-size:20px; font-weight:900; letter-spacing:.04em;
+    white-space:nowrap;
+    text-shadow:
+      1.6px 0 0 #fff, -1.6px 0 0 #fff, 0 1.6px 0 #fff, 0 -1.6px 0 #fff,
+      1.6px 1.6px 0 #fff, -1.6px 1.6px 0 #fff, 1.6px -1.6px 0 #fff, -1.6px -1.6px 0 #fff,
+      0 3px 5px rgba(30,60,90,.28);
   }
+  body[data-theme="pipe"] #clear-label { color:#1c7ed6; }
+  body[data-theme="road"] #clear-label { color:#e8590c; }
+  body[data-theme="rail"] #clear-label { color:#2f9e44; }
   .top-right { display:flex; gap:6px; flex-shrink:0; }
   #settings-btn { font-size:17px; min-width:44px; }
   /* modals (settings / exit) */
@@ -98,7 +105,7 @@
   }
   .m-danger.wide { flex:1; }
   #settings #sizebar { background:#eef3f7; box-shadow:none; }
-  #settings #sound-btn, #settings #easy-btn { width:100%; }
+  #settings #easy-btn, #settings #vibe-btn { width:100%; }
   .credit { margin-top:12px; text-align:center; font-size:11px; color:rgba(20,30,20,.55); }
   .vol-row { display:flex; align-items:center; gap:10px; font-size:14px; margin:2px 0 8px; }
   .vol-row input[type="range"] { flex:1; accent-color:#1c7ed6; height:34px; }
@@ -270,9 +277,9 @@
     display:inline-block; position:relative;
     -webkit-text-stroke:.05em currentColor;
     text-shadow:
-      2px 0 0 #fff, -2px 0 0 #fff, 0 2px 0 #fff, 0 -2px 0 #fff,
-      2px 2px 0 #fff, -2px 2px 0 #fff, 2px -2px 0 #fff, -2px -2px 0 #fff,
-      0 10px 14px rgba(30,90,150,.35);
+      2.6px 0 0 #fff, -2.6px 0 0 #fff, 0 2.6px 0 #fff, 0 -2.6px 0 #fff,
+      2.6px 2.6px 0 #fff, -2.6px 2.6px 0 #fff, 2.6px -2.6px 0 #fff, -2.6px -2.6px 0 #fff,
+      0 11px 13px rgba(22,75,135,.55);
     animation:titleBounce 1.7s ease-in-out infinite;
   }
   #game-title span::after {
@@ -325,7 +332,7 @@
 <div id="app">
   <div id="topbar">
     <button class="sbtn" id="new-btn"><span class="nw">新しい問題</span></button>
-    <div id="clear-label">0回クリア！</div>
+    <div id="clear-label">水道管パズル</div>
     <span class="top-right">
       <button class="sbtn" id="retry-btn"><span class="nw">↺ リセット</span></button>
       <button class="sbtn" id="settings-btn" aria-label="設定">⚙</button>
@@ -351,11 +358,11 @@
       <span class="sz-group"><span class="sz-name">よこ</span><button class="szbtn" id="w-minus" aria-label="よこを減らす">−</button><span class="sz-val" id="w-val">4</span><button class="szbtn" id="w-plus" aria-label="よこを増やす">＋</button></span>
       <span class="sz-group"><span class="sz-name">たて</span><button class="szbtn" id="h-minus" aria-label="たてを減らす">−</button><span class="sz-val" id="h-val">4</span><button class="szbtn" id="h-plus" aria-label="たてを増やす">＋</button></span>
     </div>
-    <div class="m-sec">音</div>
-    <button class="sbtn wide" id="sound-btn">🔊 音オン</button>
     <div class="m-sec">音量</div>
     <label class="vol-row">効果音<input type="range" id="se-vol" min="0" max="100" step="1" value="100" aria-label="効果音の音量"></label>
     <label class="vol-row">BGM<input type="range" id="bgm-vol" min="0" max="100" step="1" value="60" aria-label="BGMの音量"></label>
+    <div class="m-sec">振動</div>
+    <button class="sbtn wide" id="vibe-btn">📳 バイブ：オン</button>
     <div class="m-sec">モード</div>
     <button class="sbtn wide" id="easy-btn">かんたんモード：オフ</button>
     <div class="credit">音楽：魔王魂／効果音：効果音ラボ</div>
@@ -493,7 +500,8 @@ const saved = store.load();
 const G = {
   theme: saved.theme || "pipe",
   stage: saved.stage || 1,
-  sound: saved.sound !== false,
+  sound: true,
+  vibe: saved.vibe !== false,
   seVolP: saved.seVolP != null ? saved.seVolP : 100,
   bgmVolP: saved.bgmVolP != null ? saved.bgmVolP : 60,
   easy: !!saved.easy,
@@ -502,7 +510,7 @@ const G = {
   tiles: [], src: 0, goal: 0, moves: 0, won: false, animating: false, fillFront: 0,
 };
 let fillTimer = null;
-function persist(){ store.save({ theme:G.theme, stage:G.stage, sound:G.sound, w:G.W, h:G.H, clears:G.clears, easy:G.easy, seVolP:G.seVolP, bgmVolP:G.bgmVolP }); }
+function persist(){ store.save({ theme:G.theme, stage:G.stage, sound:G.sound, vibe:G.vibe, w:G.W, h:G.H, clears:G.clears, easy:G.easy, seVolP:G.seVolP, bgmVolP:G.bgmVolP }); }
 
 function newStage(){
   const n = G.W * G.H;
@@ -525,6 +533,17 @@ function newStage(){
     guard++;
     if (guard > 40){ route = genRoute(G.W, G.H, G.easy); guard = 0; }
   } while (reachesGoal(tiles, route.src, route.goal));
+  // never start (nearly) solved: at least 2 route tiles begin rotated away
+  const routeTiles = tiles.filter(t => !t.fixed && !t.decoy && !t.empty && shapeOf(t.base) !== "cross");
+  const wantMis = Math.min(2, routeTiles.length);
+  let mis = routeTiles.filter(t => t.rot !== 0).length;
+  for (const t of routeTiles){
+    if (mis >= wantMis) break;
+    if (t.rot !== 0) continue;
+    const keep = t.rot;
+    t.rot = 1 + Math.floor(Math.random()*3);
+    if (reachesGoal(tiles, route.src, route.goal)) t.rot = keep; else mis++;
+  }
   G.tiles = tiles; G.src = route.src; G.goal = route.goal;
   G.parMoves = tiles.filter(t => !t.fixed && !t.decoy).length;
   G.moves = 0; G.won = false; G.animating = false; G.fillFront = 0;
@@ -952,11 +971,13 @@ document.addEventListener("visibilitychange", () => {
 const boardEl = document.getElementById("board");
 const wrapEl = document.getElementById("board-wrap");
 const vehicleEl = document.getElementById("vehicle");
+const THEME_TITLES = { pipe: "水道管パズル", road: "車パズル", rail: "電車パズル" };
+function buzz(ms){ if (G.vibe){ try { navigator.vibrate && navigator.vibrate(ms); } catch(e){} } }
 function render(){
   document.body.dataset.theme = G.theme;
   document.querySelectorAll(".ttab").forEach(b => b.classList.toggle("on", b.dataset.setTheme === G.theme));
-  document.getElementById("clear-label").textContent = G.clears + "回クリア！";
-  document.getElementById("sound-btn").textContent = G.sound ? "🔊 音オン" : "🔇 音オフ";
+  document.getElementById("clear-label").textContent = THEME_TITLES[G.theme];
+  document.getElementById("vibe-btn").textContent = G.vibe ? "📳 バイブ：オン" : "📴 バイブ：オフ";
   document.getElementById("easy-btn").textContent = G.easy ? "かんたんモード：オン" : "かんたんモード：オフ";
   document.getElementById("w-val").textContent = G.W;
   document.getElementById("h-val").textContent = G.H;
@@ -1048,7 +1069,7 @@ boardEl.addEventListener("click", (ev) => {
   const before = flowFrom(G.tiles, G.src).seen.size;
   t.rot = (t.rot + 1) % 4;
   G.moves++;
-  sndTap();
+  sndTap(); buzz(10);
   render();
   if (!G.won && flowFrom(G.tiles, G.src).seen.size > before) sndConnect();
   checkWin();
@@ -1193,9 +1214,9 @@ document.querySelectorAll(".ttab").forEach(b => b.addEventListener("click", () =
   if (G.theme === b.dataset.setTheme) return;
   G.theme = b.dataset.setTheme; persist(); sndTap(); render(); bgmThemeSync();
 }));
-document.getElementById("sound-btn").addEventListener("click", () => {
-  G.sound = !G.sound; persist(); render();
-  if (G.sound){ bgmStart(); sndTap(); } else { bgmStop(); }
+document.getElementById("vibe-btn").addEventListener("click", () => {
+  G.vibe = !G.vibe; persist(); render();
+  if (G.vibe) buzz(25);
 });
 const seVolEl = document.getElementById("se-vol"), bgmVolEl = document.getElementById("bgm-vol");
 seVolEl.value = G.seVolP; bgmVolEl.value = G.bgmVolP;
