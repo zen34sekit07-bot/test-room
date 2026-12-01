@@ -7,10 +7,11 @@
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body { height:100%; }
+  body { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
   body {
     font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;
     background:#2b3a4a; color:#fff; overflow-x:hidden;
-    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    display:flex; flex-direction:column; align-items:center; justify-content:flex-start;
     min-height:100dvh; padding:10px 10px calc(14px + env(safe-area-inset-bottom));
     user-select:none; -webkit-user-select:none; touch-action:manipulation;
   }
@@ -62,13 +63,14 @@
   .szbtn:disabled { background:#b6c2cc; box-shadow:none; cursor:default; }
   /* top bar */
   #topbar { display:flex; align-items:center; gap:6px; width:100%; box-sizing:border-box; }
-  #topbar .sbtn { font-size:12.5px; padding:0 6px; min-height:38px; min-width:0; flex-shrink:1; }
+  #topbar .sbtn { font-size:14.5px; padding:0 8px; min-height:44px; min-width:0; flex-shrink:0; white-space:nowrap; }
+  .nw { white-space:nowrap; display:inline-block; }
   #clear-label {
-    flex:1; min-width:0; text-align:center; font-size:19px; font-weight:900; color:#20303e;
+    flex:1; min-width:0; text-align:center; font-size:21px; font-weight:900; color:#20303e;
     text-shadow:0 1px 0 rgba(255,255,255,.55); white-space:nowrap;
   }
   .top-right { display:flex; gap:6px; flex-shrink:0; }
-  #settings-btn { font-size:16px; min-width:40px; }
+  #settings-btn { font-size:17px; min-width:44px; }
   /* modals (settings / exit) */
   .modal {
     position:fixed; inset:0; z-index:30; display:none;
@@ -171,10 +173,10 @@
 <body data-theme="pipe">
 <div id="app">
   <div id="topbar">
-    <button class="sbtn" id="new-btn">新しい問題</button>
+    <button class="sbtn" id="new-btn"><span class="nw">新しい問題</span></button>
     <div id="clear-label">0回クリア！</div>
     <span class="top-right">
-      <button class="sbtn" id="retry-btn">↺ リセット</button>
+      <button class="sbtn" id="retry-btn"><span class="nw">↺ リセット</span></button>
       <button class="sbtn" id="settings-btn" aria-label="設定">⚙</button>
     </span>
   </div>
@@ -557,7 +559,7 @@ function checkWin(){
   const path = solutionPath();
   if (G.theme === "pipe"){
     sndWin();
-    setTimeout(showWin, 750);
+    setTimeout(showWin, 2000);
   } else if (path){
     runVehicle(path, () => { sndWin(); showWin(); });
   } else {
@@ -635,7 +637,7 @@ function runVehicle(path, done){
   const cum = [0];
   for (let i=1;i<pts.length;i++) cum.push(cum[i-1] + Math.hypot(pts[i].x-pts[i-1].x, pts[i].y-pts[i-1].y));
   const totalLen = cum[cum.length-1] || 1;
-  const total = totalLen / cellSize * 150;
+  const total = 2000;  // always 2 seconds to the goal, whatever the board size
   const t0 = performance.now();
   function frame(now){
     const el = Math.max(0, Math.min(now - t0, total));
