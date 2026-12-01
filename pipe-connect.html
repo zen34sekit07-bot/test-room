@@ -10,14 +10,14 @@
   body {
     font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;
     background:#2b3a4a; color:#fff; overflow-x:hidden;
-    display:flex; flex-direction:column; align-items:center;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
     min-height:100dvh; padding:10px 10px calc(14px + env(safe-area-inset-bottom));
     user-select:none; -webkit-user-select:none; touch-action:manipulation;
   }
   body[data-theme="pipe"] { background:linear-gradient(180deg,#7ec8e3 0%,#a8d8a8 55%,#8fbf7f 100%); }
   body[data-theme="road"] { background:linear-gradient(180deg,#8fd3f4 0%,#bfe3a8 55%,#a5cc8e 100%); }
   body[data-theme="rail"] { background:linear-gradient(180deg,#79b5e0 0%,#a9d39b 55%,#93c07f 100%); }
-  #app { width:100%; max-width:480px; display:flex; flex-direction:column; gap:10px; }
+  #app { width:100%; max-width:860px; display:flex; flex-direction:column; gap:10px; }
   header { text-align:center; }
   h1 { font-size:22px; letter-spacing:.06em; color:#20303e; text-shadow:0 1px 0 rgba(255,255,255,.55); }
   /* theme tabs */
@@ -519,8 +519,12 @@ function render(){
   document.getElementById("w-plus").disabled = G.W >= 8;
   document.getElementById("h-minus").disabled = G.H <= 2;
   document.getElementById("h-plus").disabled = G.H >= 8;
-  const cellPx = Math.max(30, Math.min((window.innerWidth * 0.94) / G.W, 96, (window.innerHeight - 120) / G.H));
-  wrapEl.style.width = (cellPx * G.W) + "px";
+  const availW = Math.min(window.innerWidth - 20, 840);
+  const availH = window.innerHeight - 96;
+  const cellFromW = (availW - 14 - 5 * (G.W - 1)) / G.W;
+  const cellFromH = (availH - 14 - 5 * (G.H - 1)) / G.H;
+  const cellPx = Math.max(24, Math.min(cellFromW, cellFromH));
+  wrapEl.style.width = (cellPx * G.W + 14 + 5 * (G.W - 1)) + "px";
   boardEl.style.gridTemplateColumns = "repeat(" + G.W + ", 1fr)";
   const { seen } = flowFrom(G.tiles, G.src);
   boardEl.innerHTML = G.tiles.map((t, i) => {
