@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>つなげるパズル｜水道管・道路・線路</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; }
+  body {
+    font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;
+    background:#2b3a4a; color:#fff; overflow-x:hidden;
+    display:flex; flex-direction:column; align-items:center;
+    min-height:100dvh; padding:10px 10px calc(14px + env(safe-area-inset-bottom));
+    user-select:none; -webkit-user-select:none; touch-action:manipulation;
+  }
+  body[data-theme="pipe"] { background:linear-gradient(180deg,#7ec8e3 0%,#a8d8a8 55%,#8fbf7f 100%); }
+  body[data-theme="road"] { background:linear-gradient(180deg,#8fd3f4 0%,#bfe3a8 55%,#a5cc8e 100%); }
+  body[data-theme="rail"] { background:linear-gradient(180deg,#79b5e0 0%,#a9d39b 55%,#93c07f 100%); }
+  #app { width:100%; max-width:480px; display:flex; flex-direction:column; gap:10px; }
+  header { text-align:center; }
+  h1 { font-size:22px; letter-spacing:.06em; color:#20303e; text-shadow:0 1px 0 rgba(255,255,255,.55); }
+  /* theme tabs */
+  #theme-tabs { display:flex; gap:8px; }
+  .ttab {
+    flex:1; min-height:52px; border:none; border-radius:14px; cursor:pointer;
+    font-family:inherit; font-size:16px; font-weight:700; color:#33506b;
+    background:rgba(255,255,255,.55); box-shadow:0 2px 0 rgba(30,50,70,.25);
+    display:flex; align-items:center; justify-content:center; gap:6px;
+  }
+  .ttab .ic { font-size:22px; }
+  .ttab.on { background:#ffffff; color:#123c5e; box-shadow:0 3px 0 rgba(30,50,70,.35), inset 0 0 0 3px #ffb703; }
+  /* status bar */
+  #status {
+    display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;
+    background:rgba(255,255,255,.75); border-radius:12px; padding:7px 10px; color:#20303e;
+    font-weight:700; font-size:14.5px; box-shadow:0 2px 0 rgba(30,50,70,.2);
+  }
+  #status > span { white-space:nowrap; }
+  #status .btns { display:flex; gap:6px; }
+  .sbtn {
+    border:none; border-radius:9px; min-width:42px; min-height:40px; padding:0 8px;
+    font-family:inherit; font-size:13.5px; font-weight:700; cursor:pointer; white-space:nowrap;
+    background:#e8eef3; color:#33506b; box-shadow:0 2px 0 rgba(30,50,70,.25);
+  }
+  .sbtn:active { transform:translateY(2px); box-shadow:none; }
+  /* board */
+  #board-wrap { position:relative; width:100%; }
+  #board {
+    display:grid; gap:5px; width:100%;
+    background:rgba(46,74,44,.35); padding:7px; border-radius:16px;
+    box-shadow:inset 0 2px 8px rgba(20,40,20,.35), 0 4px 14px rgba(20,40,20,.25);
+  }
+  body[data-theme="road"] #board { background:rgba(70,90,60,.4); }
+  body[data-theme="rail"] #board { background:rgba(60,80,52,.4); }
+  .cell {
+    position:relative; border:none; padding:0; cursor:pointer; border-radius:12px;
+    aspect-ratio:1/1; overflow:hidden; background:transparent;
+    box-shadow:0 3px 0 rgba(25,45,25,.35);
+    transition:transform .08s;
+  }
+  .cell:active { transform:scale(.94); }
+  .cell svg { display:block; width:100%; height:100%; }
+  .cell.fixed { cursor:default; }
+  .cell.fixed:active { transform:none; }
+  .cell.src { outline:3.5px solid #1c7ed6; outline-offset:-3.5px; }
+  .cell.goal { outline:3.5px solid #f76707; outline-offset:-3.5px; }
+  .cell .rot { transition:transform .16s ease; transform-origin:50% 50%; }
+  /* vehicle layer */
+  #vehicle {
+    position:absolute; top:0; left:0; z-index:5; pointer-events:none; display:none;
+    filter:drop-shadow(0 3px 3px rgba(0,0,0,.35));
+  }
+  #vehicle svg { display:block; width:100%; height:100%; }
+  /* win overlay — centered dialog */
+  #win {
+    position:fixed; inset:0; z-index:20; display:none;
+    align-items:center; justify-content:center; background:rgba(15,30,45,.45);
+  }
+  #win.show { display:flex; }
+  #win .card {
+    background:#fff; color:#20303e; border-radius:20px; padding:26px 30px 22px;
+    text-align:center; width:min(84vw,320px); box-shadow:0 12px 32px rgba(0,0,0,.35);
+    animation:pop .25s ease;
+  }
+  @keyframes pop { from { transform:scale(.8); opacity:0; } to { transform:scale(1); opacity:1; } }
+  #win .big { font-size:30px; font-weight:900; margin-bottom:4px; }
+  #win .sub { font-size:14px; color:#5a7186; margin-bottom:16px; font-weight:700; }
+  #win .stars { font-size:30px; letter-spacing:4px; margin-bottom:14px; }
+  #next-btn {
+    border:none; border-radius:12px; min-height:52px; padding:0 28px; cursor:pointer;
+    font-family:inherit; font-size:18px; font-weight:900; color:#fff;
+    background:#2f9e44; box-shadow:0 4px 0 #1e6b2e;
+  }
+  #next-btn:active { transform:translateY(3px); box-shadow:0 1px 0 #1e6b2e; }
+  .flowdash { animation:flowmove .7s linear infinite; }
+  @keyframes flowmove { to { stroke-dashoffset:-26; } }
+  .bloom { transform-origin:50% 85%; animation:bloompop .5s ease both; }
+  @keyframes bloompop { from { transform:scale(0); } to { transform:scale(1); } }
+  @media (prefers-reduced-motion: reduce) {
+    .flowdash, .bloom, #win .card { animation:none; }
+    .cell .rot { transition:none; }
+  }
+</style>
+</head>
+<body data-theme="pipe">
+<div id="app">
+  <header><h1>つなげるパズル</h1></header>
+  <div id="theme-tabs" role="tablist" aria-label="テーマ">
+    <button class="ttab on" data-set-theme="pipe" role="tab"><span class="ic">💧</span>水道管</button>
+    <button class="ttab" data-set-theme="road" role="tab"><span class="ic">🚗</span>道路</button>
+    <button class="ttab" data-set-theme="rail" role="tab"><span class="ic">🚃</span>線路</button>
+  </div>
+  <div id="status">
+    <span id="stage-label">ステージ 1</span>
+    <span id="move-label">0手</span>
+    <span class="btns">
+      <button class="sbtn" id="sound-btn" aria-label="音のオンオフ">🔊</button>
+      <button class="sbtn" id="retry-btn">↺ リセット</button>
+      <button class="sbtn" id="new-btn">新しい問題</button>
+    </span>
+  </div>
+  <div id="board-wrap">
+    <div id="board" aria-label="パズル盤面"></div>
+    <div id="vehicle"></div>
+  </div>
+</div>
+<div id="win" role="dialog" aria-modal="true" aria-label="クリア">
+  <div class="card">
+    <div class="big">🎉 クリア！</div>
+    <div class="stars" id="win-stars">★★★</div>
+    <div class="sub" id="win-sub"></div>
+    <button id="next-btn">次のステージへ</button>
+  </div>
+</div>
+<script>
+"use strict";
+/* ============ core: masks & directions ============ */
+// bits: N=1 E=2 S=4 W=8
+const DIRS = [
+  { bit:1, dx:0, dy:-1, opp:4 },
+  { bit:2, dx:1, dy:0,  opp:8 },
+  { bit:4, dx:0, dy:1,  opp:1 },
+  { bit:8, dx:-1, dy:0, opp:2 },
+];
+function rotMaskCW(mask){
+  let r = 0;
+  if (mask & 1) r |= 2;
+  if (mask & 2) r |= 4;
+  if (mask & 4) r |= 8;
+  if (mask & 8) r |= 1;
+  return r;
+}
+function applyRot(mask, rot){
+  let m = mask;
+  for (let i=0;i<rot;i++) m = rotMaskCW(m);
+  return m;
+}
+// canonical path shapes keyed by base mask (drawn in "up" orientation)
+function shapeOf(mask){
+  switch(mask){
+    case 1: case 2: case 4: case 8: return "end";
+    case 5: case 10: return "straight";
+    case 3: case 6: case 12: case 9: return "curve";
+    case 7: case 14: case 13: case 11: return "tee";
+    case 15: return "cross";
+    default: return "empty";
+  }
+}
+// canonical base orientation per shape (for art): end=N, straight=N-S, curve=N-E, tee=N-E-S, cross=all
+const CANON = { end:1, straight:5, curve:3, tee:7, cross:15 };
+// rotation (clockwise quarter turns) that turns CANON into the given base mask
+function canonRot(shape, mask){
+  if (shape === "cross") return 0;
+  let m = CANON[shape];
+  for (let r=0;r<4;r++){ if (m === mask) return r; m = rotMaskCW(m); }
+  return 0;
+}
+
+/* ============ puzzle generation: one route start->goal + decoys ============ */
+function genRoute(size){
+  const n = size*size;
+  let best = null;
+  for (let attempt=0; attempt<300; attempt++){
+    const src = Math.floor(Math.random()*size)*size;              // left edge
+    const goal = Math.floor(Math.random()*size)*size + (size-1);  // right edge
+    const path = [src];
+    const inPath = new Set([src]);
+    const dfs = (cur) => {
+      if (cur === goal) return true;
+      const cx = cur % size, cy = (cur/size)|0;
+      const dirs = DIRS.slice().sort(() => Math.random() - 0.5);
+      for (const d of dirs){
+        const nx = cx+d.dx, ny = cy+d.dy;
+        if (nx<0||ny<0||nx>=size||ny>=size) continue;
+        const ni = ny*size+nx;
+        if (inPath.has(ni)) continue;
+        inPath.add(ni); path.push(ni);
+        if (dfs(ni)) return true;
+        path.pop(); inPath.delete(ni);
+      }
+      return false;
+    };
+    if (!dfs(src)) continue;
+    if (!best || path.length > best.path.length) best = { path: path.slice(), src, goal };
+    if (path.length >= size + Math.floor(size/2)) break;  // long enough route
+  }
+  if (!best) return null;
+  const masks = new Array(n).fill(0);
+  const p = best.path;
+  for (let k=0;k<p.length;k++){
+    const cur = p[k], cx = cur % size, cy = (cur/size)|0;
+    let m = 0;
+    for (const nb of [p[k-1], p[k+1]]){
+      if (nb === undefined) continue;
+      const nx = nb % size, ny = (nb/size)|0;
+      for (const d of DIRS) if (cx+d.dx === nx && cy+d.dy === ny) m |= d.bit;
+    }
+    masks[cur] = m;
+  }
+  return { size, masks, src: best.src, goal: best.goal, path: p };
+}
+const DECOY_SHAPES = ["straight","curve","tee","cross","end"];
+function decoyTile(){
+  const shape = DECOY_SHAPES[Math.floor(Math.random()*DECOY_SHAPES.length)];
+  const base = applyRot(CANON[shape], Math.floor(Math.random()*4));
+  return { base, rot: Math.floor(Math.random()*4), fixed: false, decoy: true };
+}
+
+/* ============ state ============ */
+const SIZES = [4,5,5,6,6,7];
+const store = {
+  load(){ try { return JSON.parse(localStorage.getItem("pipeconnect_v1")) || {}; } catch(e){ return {}; } },
+  save(v){ try { localStorage.setItem("pipeconnect_v1", JSON.stringify(v)); } catch(e){} }
+};
+const saved = store.load();
+const G = {
+  theme: saved.theme || "pipe",
+  stage: saved.stage || 1,
+  sound: saved.sound !== false,
+  size: 5, tiles: [], src: 0, goal: 0, moves: 0, won: false, animating: false,
+};
+function persist(){ store.save({ theme:G.theme, stage:G.stage, sound:G.sound }); }
+
+function newStage(){
+  const size = SIZES[Math.min(G.stage-1, SIZES.length-1)];
+  let route = genRoute(size);
+  let tiles, guard = 0;
+  do {
+    tiles = [];
+    for (let i=0;i<size*size;i++){
+      if (route.masks[i]){
+        const fixed = (i === route.src || i === route.goal);
+        let rot = 0;
+        if (!fixed) rot = shapeOf(route.masks[i]) === "cross" ? 0 : Math.floor(Math.random()*4);
+        tiles.push({ base: route.masks[i], rot, fixed, decoy: false });
+      } else {
+        tiles.push(decoyTile());
+      }
+    }
+    guard++;
+    if (guard > 40){ route = genRoute(size); guard = 0; }
+  } while (reachesGoal(size, tiles, route.src, route.goal));
+  G.size = size; G.tiles = tiles; G.src = route.src; G.goal = route.goal;
+  G.parMoves = tiles.filter(t => !t.fixed && !t.decoy).length;
+  G.moves = 0; G.won = false; G.animating = false;
+  render();
+}
+function curMask(t){ return applyRot(t.base, t.rot); }
+function flowFrom(size, tiles, src){
+  // BFS over current masks with mutual openings; returns {seen:Set, parent:Map}
+  const seen = new Set([src]); const parent = new Map();
+  const q = [src];
+  while (q.length){
+    const cur = q.shift(), cx = cur % size, cy = (cur/size)|0;
+    const cm = curMask(tiles[cur]);
+    for (const d of DIRS){
+      if (!(cm & d.bit)) continue;
+      const nx = cx+d.dx, ny = cy+d.dy;
+      if (nx<0||ny<0||nx>=size||ny>=size) continue;
+      const ni = ny*size+nx;
+      if (seen.has(ni)) continue;
+      if (!(curMask(tiles[ni]) & d.opp)) continue;
+      seen.add(ni); parent.set(ni, cur); q.push(ni);
+    }
+  }
+  return { seen, parent };
+}
+function reachesGoal(size, tiles, src, goal){
+  return flowFrom(size, tiles, src).seen.has(goal);
+}
+function solutionPath(){
+  const { parent } = flowFrom(G.size, G.tiles, G.src);
+  const path = [G.goal];
+  let cur = G.goal;
+  while (cur !== G.src){ cur = parent.get(cur); if (cur === undefined) return null; path.push(cur); }
+  return path.reverse();
+}
+</script>
+<script>
+"use strict";
+/* ============ tile art (canonical orientation, group-rotated) ============ */
+const SHAPE_D = {
+  end:      "M50 50 L50 6",
+  straight: "M50 0 L50 100",
+  curve:    "M50 0 A50 50 0 0 1 100 50",
+  tee:      "M50 0 L50 100 M50 50 L100 50",
+  cross:    "M50 0 L50 100 M0 50 L100 50",
+};
+const RAILS = {
+  end:      ["M44 0 L44 52", "M56 0 L56 52"],
+  straight: ["M44 0 L44 100", "M56 0 L56 100"],
+  curve:    ["M44 0 A44 44 0 0 1 100 44", "M56 0 A56 56 0 0 1 100 56"],
+  tee:      ["M44 0 L44 100", "M56 0 L56 100", "M50 44 L100 44", "M50 56 L100 56"],
+  cross:    ["M44 0 L44 100", "M56 0 L56 100", "M0 44 L100 44", "M0 56 L100 56"],
+};
+function plateSVG(theme){
+  if (theme === "pipe")
+    return '<rect x="2" y="2" width="96" height="96" rx="13" fill="#eadfc0" stroke="#c9b489" stroke-width="2.5"/>' +
+           '<rect x="7" y="7" width="86" height="86" rx="9" fill="none" stroke="#f7efdb" stroke-width="2"/>';
+  if (theme === "road")
+    return '<rect x="2" y="2" width="96" height="96" rx="13" fill="#8fce62" stroke="#69a843" stroke-width="2.5"/>' +
+           '<circle cx="20" cy="24" r="3" fill="#7cc254"/><circle cx="82" cy="76" r="3.5" fill="#7cc254"/><circle cx="76" cy="18" r="2.4" fill="#a5dd84"/>';
+  return '<rect x="2" y="2" width="96" height="96" rx="13" fill="#93cc72" stroke="#6fae4e" stroke-width="2.5"/>' +
+         '<circle cx="22" cy="78" r="3" fill="#82bd60"/><circle cx="80" cy="22" r="2.6" fill="#a9da8d"/>';
+}
+function fixtureSVG(theme, kind, won){
+  if (kind === "src"){
+    if (theme === "pipe") return '<g><circle cx="50" cy="14" r="10.5" fill="#b57a34" stroke="#6e4520" stroke-width="2.5"/><path d="M50 5 L50 23 M41 14 L59 14 M43.5 7.5 L56.5 20.5 M56.5 7.5 L43.5 20.5" stroke="#6e4520" stroke-width="2.4"/></g>';
+    if (theme === "road") return '<g><rect x="30" y="1" width="40" height="18" rx="3" fill="#f8f9fa" stroke="#868e96" stroke-width="2"/><rect x="30" y="1" width="40" height="5" fill="#e8590c"/><path d="M40 8 L40 19 M50 8 L50 19 M60 8 L60 19" stroke="#adb5bd" stroke-width="2"/></g>';
+    return '<g><rect x="33" y="1" width="34" height="14" rx="3" fill="#1971c2"/><circle cx="50" cy="8" r="4.2" fill="#ffd43b" stroke="#fff" stroke-width="1.6"/></g>';
+  }
+  if (kind === "goal"){
+    if (theme === "pipe"){
+      if (!won) return '<g><path d="M50 50 L38 58 M50 50 L50 62 M50 50 L62 58" stroke="#5b8c4e" stroke-width="2.5" fill="none"/><circle cx="37" cy="60" r="4.5" fill="#7fb069"/><circle cx="50" cy="65" r="4.5" fill="#7fb069"/><circle cx="63" cy="60" r="4.5" fill="#7fb069"/></g>';
+      return '<g class="bloom"><path d="M50 50 L38 58 M50 50 L50 62 M50 50 L62 58" stroke="#5b8c4e" stroke-width="2.5" fill="none"/><circle cx="37" cy="60" r="7" fill="#ff6b9d"/><circle cx="50" cy="66" r="7.5" fill="#ffd43b"/><circle cx="63" cy="60" r="7" fill="#b197fc"/><circle cx="37" cy="60" r="2.6" fill="#fff"/><circle cx="50" cy="66" r="2.8" fill="#fff"/><circle cx="63" cy="60" r="2.6" fill="#fff"/></g>';
+    }
+    if (theme === "road") return '<g><rect x="27" y="1" width="46" height="20" rx="3" fill="#fff5f5" stroke="#e8590c" stroke-width="2"/><path d="M27 13 L35 13 L35 19 L27 19 Z M43 13 L51 13 L51 19 L43 19 Z M59 13 L67 13 L67 19 L59 19 Z" fill="#ff8787"/><rect x="35" y="13" width="8" height="6" fill="#fff"/><rect x="51" y="13" width="8" height="6" fill="#fff"/><rect x="67" y="13" width="6" height="6" fill="#fff"/></g>';
+    return '<g><rect x="29" y="1" width="42" height="17" rx="3" fill="#f1f3f5" stroke="#495057" stroke-width="2"/><rect x="29" y="1" width="42" height="5.5" fill="#1971c2"/><circle cx="50" cy="12" r="3.6" fill="#ffd43b" stroke="#495057" stroke-width="1.4"/></g>';
+  }
+  return "";
+}
+function artSVG(theme, tile, opts){
+  const shape = shapeOf(tile.base);
+  const d = SHAPE_D[shape];
+  const deg = (canonRot(shape, tile.base) + tile.rot) * 90;
+  const conn = opts.connected;
+  let inner = "";
+  if (theme === "pipe"){
+    inner += '<path d="'+d+'" fill="none" stroke="#96682c" stroke-width="24" stroke-linecap="round"/>';
+    inner += '<path d="'+d+'" fill="none" stroke="#dd9f45" stroke-width="17.5" stroke-linecap="round"/>';
+    inner += '<path d="'+d+'" fill="none" stroke="#f0bd72" stroke-width="5.5" stroke-linecap="round" opacity="0.8"/>';
+    if (shape === "tee" || shape === "cross" || shape === "straight") inner += '<circle cx="50" cy="50" r="11" fill="#dd9f45" stroke="#96682c" stroke-width="3"/>';
+    else if (shape === "end") inner += '<circle cx="50" cy="8" r="8.5" fill="#96682c"/><circle cx="50" cy="8" r="4.2" fill="#33200e"/>';
+    if (conn){
+      inner += '<path d="'+d+'" fill="none" stroke="#2f9dff" stroke-width="10" stroke-linecap="round" opacity="0.92"/>';
+      inner += '<path class="flowdash" d="'+d+'" fill="none" stroke="#cfeaff" stroke-width="3.6" stroke-linecap="round" stroke-dasharray="9 17"/>';
+    }
+  } else if (theme === "road"){
+    if (conn) inner += '<path d="'+d+'" fill="none" stroke="#ffd43b" stroke-width="37" stroke-linecap="round" opacity="0.5"/>';
+    inner += '<path d="'+d+'" fill="none" stroke="#f4f6f8" stroke-width="32.5" stroke-linecap="round"/>';
+    inner += '<path d="'+d+'" fill="none" stroke="#4a4f55" stroke-width="29" stroke-linecap="round"/>';
+    inner += '<path d="'+d+'" fill="none" stroke="#ffd43b" stroke-width="3.2" stroke-dasharray="8 8" opacity="0.95"/>';
+  } else { // rail
+    if (conn) inner += '<path d="'+d+'" fill="none" stroke="#ffd43b" stroke-width="36" stroke-linecap="round" opacity="0.45"/>';
+    inner += '<path d="'+d+'" fill="none" stroke="#b09a7a" stroke-width="30" stroke-linecap="round"/>';
+    inner += '<path d="'+d+'" fill="none" stroke="#77572f" stroke-width="23" stroke-dasharray="5 6.5" stroke-linecap="butt"/>';
+    for (const rp of RAILS[shape]){
+      inner += '<path d="'+rp+'" fill="none" stroke="#54606a" stroke-width="5" stroke-linecap="round"/>';
+      inner += '<path d="'+rp+'" fill="none" stroke="#e9eef2" stroke-width="2.8" stroke-linecap="round"/>';
+    }
+    if (shape === "tee" || shape === "cross") inner += '<circle cx="50" cy="50" r="5" fill="#77572f"/>';
+  }
+  if (opts.kind) inner += fixtureSVG(theme, opts.kind, opts.won);
+  return plateSVG(theme) + '<g class="rot" style="transform:rotate(' + deg + 'deg)">' + inner + "</g>";
+}
+
+/* ============ audio ============ */
+let AC = null;
+function beep(freq, t0, dur, type, vol){
+  if (!G.sound) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const t = AC.currentTime + t0;
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = type || "sine"; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol || 0.12, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(AC.destination);
+    o.start(t); o.stop(t + dur + 0.03);
+  } catch(e){}
+}
+function sndTap(){ beep(640, 0, 0.07, "triangle", 0.1); }
+function sndWin(){ [523,659,784,1047].forEach((f,i)=>beep(f, i*0.11, 0.22, "triangle", 0.13)); }
+
+/* ============ render & interaction ============ */
+const boardEl = document.getElementById("board");
+const wrapEl = document.getElementById("board-wrap");
+const vehicleEl = document.getElementById("vehicle");
+function render(){
+  document.body.dataset.theme = G.theme;
+  document.querySelectorAll(".ttab").forEach(b => b.classList.toggle("on", b.dataset.setTheme === G.theme));
+  document.getElementById("stage-label").textContent = "ステージ " + G.stage;
+  document.getElementById("move-label").textContent = G.moves + "手";
+  document.getElementById("sound-btn").textContent = G.sound ? "🔊" : "🔇";
+  boardEl.style.gridTemplateColumns = "repeat(" + G.size + ", 1fr)";
+  const { seen } = flowFrom(G.size, G.tiles, G.src);
+  boardEl.innerHTML = G.tiles.map((t, i) => {
+    const kind = i === G.src ? "src" : (i === G.goal ? "goal" : null);
+    const svg = artSVG(G.theme, t, { connected: seen.has(i), kind, won: G.won });
+    return '<button type="button" class="cell' + (t.fixed ? " fixed" : "") + (i === G.src ? " src" : "") + (i === G.goal ? " goal" : "") + '" data-i="' + i + '" aria-label="タイル' + (i+1) + '">' +
+           '<svg viewBox="0 0 100 100" aria-hidden="true">' + svg + "</svg></button>";
+  }).join("");
+}
+boardEl.addEventListener("click", (ev) => {
+  const btn = ev.target.closest(".cell");
+  if (!btn || G.won || G.animating) return;
+  const i = Number(btn.dataset.i);
+  const t = G.tiles[i];
+  if (t.fixed) return;
+  t.rot = (t.rot + 1) % 4;
+  G.moves++;
+  sndTap();
+  render();
+  checkWin();
+});
+function checkWin(){
+  if (G.won) return;
+  if (!reachesGoal(G.size, G.tiles, G.src, G.goal)) return;
+  G.won = true;
+  render();
+  const path = solutionPath();
+  if (G.theme === "pipe"){
+    sndWin();
+    setTimeout(showWin, 750);
+  } else if (path){
+    runVehicle(path, () => { sndWin(); showWin(); });
+  } else {
+    sndWin(); showWin();
+  }
+}
+function showWin(){
+  const par = G.parMoves || G.tiles.filter(t => !t.fixed).length;
+  const stars = G.moves <= par ? 3 : (G.moves <= Math.ceil(par * 1.8) ? 2 : 1);
+  document.getElementById("win-stars").textContent = "★★★".slice(0, stars) + "☆☆☆".slice(0, 3 - stars);
+  document.getElementById("win-sub").textContent = G.moves + "手でクリア！";
+  document.getElementById("win").classList.add("show");
+}
+function vehicleSVG(){
+  if (G.theme === "road")
+    return '<svg viewBox="-30 -30 60 60"><rect x="-15" y="-13" width="5" height="10" rx="2" fill="#212529"/><rect x="10" y="-13" width="5" height="10" rx="2" fill="#212529"/><rect x="-15" y="4" width="5" height="10" rx="2" fill="#212529"/><rect x="10" y="4" width="5" height="10" rx="2" fill="#212529"/><rect x="-13" y="-21" width="26" height="42" rx="9" fill="#e03131"/><rect x="-10" y="-15" width="20" height="8" rx="3.5" fill="#a5d8ff"/><rect x="-10" y="-3" width="20" height="13" rx="5" fill="#ff8787"/><rect x="-10" y="13" width="20" height="6" rx="3" fill="#a5d8ff"/></svg>';
+  return '<svg viewBox="-30 -30 60 60"><rect x="-13" y="-16" width="4.5" height="9" rx="2" fill="#212529"/><rect x="8.5" y="-16" width="4.5" height="9" rx="2" fill="#212529"/><rect x="-13" y="8" width="4.5" height="9" rx="2" fill="#212529"/><rect x="8.5" y="8" width="4.5" height="9" rx="2" fill="#212529"/><rect x="-12" y="-27" width="24" height="54" rx="8" fill="#1971c2"/><rect x="-9" y="-23" width="18" height="9" rx="3" fill="#a5d8ff"/><rect x="-12" y="-8" width="24" height="6" fill="#ffd43b"/><rect x="-9" y="16" width="18" height="7" rx="3" fill="#74c0fc"/></svg>';
+}
+function runVehicle(path, done){
+  if (!path || path.length < 2){ done(); return; }
+  G.animating = true;
+  const cells = boardEl.children;
+  const wrapRect = wrapEl.getBoundingClientRect();
+  const centers = path.map(i => {
+    const r = cells[i].getBoundingClientRect();
+    return { x: r.left - wrapRect.left + r.width/2, y: r.top - wrapRect.top + r.height/2, s: r.width };
+  });
+  const cellSize = centers[0].s;
+  vehicleEl.innerHTML = vehicleSVG();
+  vehicleEl.style.width = cellSize + "px";
+  vehicleEl.style.height = cellSize + "px";
+  vehicleEl.style.display = "block";
+  const segMs = 150;
+  const total = (centers.length - 1) * segMs;
+  const t0 = performance.now();
+  function frame(now){
+    const el = Math.max(0, Math.min(now - t0, total));
+    const seg = Math.max(0, Math.min(Math.floor(el / segMs), centers.length - 2));
+    const fr = centers.length > 1 ? (el - seg * segMs) / segMs : 0;
+    const a = centers[seg] || centers[0], b = centers[seg + 1] || a;
+    const x = a.x + (b.x - a.x) * fr, y = a.y + (b.y - a.y) * fr;
+    const ang = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI + 90;
+    vehicleEl.style.transform = "translate(" + (x - cellSize/2) + "px," + (y - cellSize/2) + "px) rotate(" + ang + "deg)";
+    if (el < total) requestAnimationFrame(frame);
+    else setTimeout(() => { vehicleEl.style.display = "none"; G.animating = false; done(); }, 350);
+  }
+  vehicleEl.style.transform = "translate(" + (centers[0].x - cellSize/2) + "px," + (centers[0].y - cellSize/2) + "px)";
+  requestAnimationFrame(frame);
+}
+
+/* ============ controls ============ */
+document.querySelectorAll(".ttab").forEach(b => b.addEventListener("click", () => {
+  if (G.theme === b.dataset.setTheme) return;
+  G.theme = b.dataset.setTheme; persist(); sndTap(); render();
+}));
+document.getElementById("sound-btn").addEventListener("click", () => { G.sound = !G.sound; persist(); render(); });
+document.getElementById("retry-btn").addEventListener("click", () => {
+  let guard = 0;
+  do {
+    G.tiles.forEach(t => { if (!t.fixed && !t.decoy) t.rot = shapeOf(t.base) === "cross" ? 0 : Math.floor(Math.random()*4); });
+    guard++;
+  } while (reachesGoal(G.size, G.tiles, G.src, G.goal) && guard < 60);
+  G.moves = 0; G.won = false; render();
+});
+document.getElementById("new-btn").addEventListener("click", () => { newStage(); });
+document.getElementById("next-btn").addEventListener("click", () => {
+  document.getElementById("win").classList.remove("show");
+  G.stage++; persist(); newStage();
+});
+window.addEventListener("resize", () => { if (!G.animating) render(); });
+
+/* debug/test handle */
+window.PC = {
+  G,
+  solve(){ G.tiles.forEach(t => { t.rot = 0; }); render(); checkWin(); },
+  flowCount(){ return flowFrom(G.size, G.tiles, G.src).seen.size; },
+  newStage,
+};
+
+newStage();
+</script>
+</body>
+</html>
