@@ -246,11 +246,15 @@
   }
   #title-screen.hide { opacity:0; pointer-events:none; }
   .cloud {
-    position:absolute; left:0; background:#fff; border-radius:999px; opacity:.95;
-    filter:drop-shadow(0 5px 7px rgba(70,130,185,.28));
+    position:absolute; left:0; border-radius:999px; opacity:.97;
+    background:linear-gradient(180deg, #ffffff 52%, #d9efff 100%);
+    box-shadow:inset 0 -9px 13px rgba(110,165,220,.38), inset 0 5px 8px rgba(255,255,255,1);
+    filter:drop-shadow(0 6px 8px rgba(70,130,185,.30));
     animation-name:cloudDrift; animation-timing-function:linear; animation-iteration-count:infinite;
   }
-  .cloud::before, .cloud::after { content:""; position:absolute; background:#fff; border-radius:50%; }
+  .cloud::before, .cloud::after { content:""; position:absolute; border-radius:50%; }
+  .cloud::before { background:linear-gradient(180deg, #ffffff 55%, #e4f2fe 100%); box-shadow:inset 0 -7px 10px rgba(110,165,220,.30); }
+  .cloud::after  { background:linear-gradient(180deg, #ffffff 55%, #e0f0fd 100%); box-shadow:inset 0 -6px 9px rgba(110,165,220,.30); }
   .cloud::before { width:52%; height:190%; left:13%; top:-95%; }
   .cloud::after  { width:34%; height:125%; right:13%; top:-55%; }
   @keyframes cloudDrift {
@@ -263,22 +267,30 @@
     font-size:clamp(38px, 12.6vw, 104px); letter-spacing:.01em;
   }
   #game-title span {
-    display:inline-block;
+    display:inline-block; position:relative;
+    -webkit-text-stroke:.05em currentColor;
     text-shadow:
       2px 0 0 #fff, -2px 0 0 #fff, 0 2px 0 #fff, 0 -2px 0 #fff,
       2px 2px 0 #fff, -2px 2px 0 #fff, 2px -2px 0 #fff, -2px -2px 0 #fff,
       0 10px 14px rgba(30,90,150,.35);
     animation:titleBounce 1.7s ease-in-out infinite;
   }
+  #game-title span::after {
+    content:attr(data-ch); position:absolute; left:0; top:0; pointer-events:none;
+    text-shadow:none; -webkit-text-stroke:0;
+    background:linear-gradient(180deg, rgba(255,255,255,.95) 0%, rgba(255,255,255,.30) 42%, rgba(255,255,255,0) 62%);
+    -webkit-background-clip:text; background-clip:text;
+    color:transparent; -webkit-text-fill-color:transparent;
+  }
   @keyframes titleBounce {
     0%, 100% { transform:translateY(0) rotate(-1.5deg); }
     50% { transform:translateY(-11px) rotate(1.5deg); }
   }
   #start-btn {
-    font:inherit; font-size:clamp(21px, 6.4vw, 30px); font-weight:900; color:#fff;
+    font:inherit; font-size:clamp(17px, 5vw, 23px); font-weight:900; color:#fff;
     background:linear-gradient(180deg, #ffb03a, #ff8a1e);
-    border:4px solid #fff; border-radius:999px; padding:13px 46px; cursor:pointer;
-    box-shadow:0 6px 0 #d96f06, 0 12px 22px rgba(30,90,150,.35);
+    border:3px solid #fff; border-radius:999px; padding:9px 32px; cursor:pointer;
+    box-shadow:0 4px 0 #d96f06, 0 9px 16px rgba(30,90,150,.32);
     animation:btnPulse 1.15s ease-in-out infinite;
   }
   @keyframes btnPulse {
@@ -287,8 +299,8 @@
   }
   .title-credit {
     position:absolute; bottom:calc(14px + env(safe-area-inset-bottom)); left:0; right:0; z-index:2;
-    text-align:center; font-size:12px; color:rgba(255,255,255,.92);
-    text-shadow:0 1px 3px rgba(30,90,150,.55); letter-spacing:.06em;
+    text-align:center; font-size:12px; color:#fff; font-weight:600;
+    text-shadow:0 1px 4px rgba(15,65,125,.95), 0 0 7px rgba(15,65,125,.5); letter-spacing:.06em;
   }
   @media (prefers-reduced-motion: reduce) {
     #game-title span, #start-btn, .cloud { animation:none; }
@@ -305,7 +317,7 @@
   <div class="cloud" style="top:66%; width:64px;  height:20px; animation-duration:44s; animation-delay:-20s; opacity:.75;"></div>
   <div class="cloud" style="top:78%; width:128px; height:40px; animation-duration:75s; animation-delay:-64s; opacity:.9;"></div>
   <div class="title-inner">
-    <h1 id="game-title" aria-label="つなげてパズル"><span style="color:#ff5d5d; animation-delay:0s;">つ</span><span style="color:#ff9f2e; animation-delay:.1s;">な</span><span style="color:#f5b800; animation-delay:.2s;">げ</span><span style="color:#39c26d; animation-delay:.3s;">て</span><span style="color:#2ea6ff; animation-delay:.4s;">パ</span><span style="color:#7a5cff; animation-delay:.5s;">ズ</span><span style="color:#ff6ec7; animation-delay:.6s;">ル</span></h1>
+    <h1 id="game-title" aria-label="つなげてパズル"><span data-ch="つ" style="color:#ff5d5d; animation-delay:0s;">つ</span><span data-ch="な" style="color:#ff9f2e; animation-delay:.1s;">な</span><span data-ch="げ" style="color:#f5b800; animation-delay:.2s;">げ</span><span data-ch="て" style="color:#39c26d; animation-delay:.3s;">て</span><span data-ch="パ" style="color:#2ea6ff; animation-delay:.4s;">パ</span><span data-ch="ズ" style="color:#7a5cff; animation-delay:.5s;">ズ</span><span data-ch="ル" style="color:#ff6ec7; animation-delay:.6s;">ル</span></h1>
     <button id="start-btn">▶ スタート</button>
   </div>
   <div class="title-credit">製作:Studio KSMRS</div>
