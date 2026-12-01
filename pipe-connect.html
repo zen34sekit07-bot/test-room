@@ -44,8 +44,24 @@
     background:#e8eef3; color:#33506b; box-shadow:0 2px 0 rgba(30,50,70,.25);
   }
   .sbtn:active { transform:translateY(2px); box-shadow:none; }
+  /* size selector */
+  #sizebar {
+    display:flex; align-items:center; justify-content:center; gap:18px;
+    background:rgba(255,255,255,.75); border-radius:12px; padding:6px 10px; color:#20303e;
+    font-weight:700; font-size:14.5px; box-shadow:0 2px 0 rgba(30,50,70,.2);
+  }
+  .sz-group { display:flex; align-items:center; gap:7px; }
+  .sz-name { color:#33506b; }
+  .sz-val { min-width:20px; text-align:center; font-size:16px; }
+  .szbtn {
+    border:none; border-radius:9px; width:40px; height:40px;
+    font-family:inherit; font-size:19px; font-weight:900; cursor:pointer;
+    background:#1c7ed6; color:#fff; box-shadow:0 2px 0 rgba(30,50,70,.3); line-height:1;
+  }
+  .szbtn:active { transform:translateY(2px); box-shadow:none; }
+  .szbtn:disabled { background:#b6c2cc; box-shadow:none; cursor:default; }
   /* board */
-  #board-wrap { position:relative; width:100%; }
+  #board-wrap { position:relative; width:100%; margin:0 auto; }
   #board {
     display:grid; gap:5px; width:100%;
     background:rgba(46,74,44,.35); padding:7px; border-radius:16px;
@@ -132,6 +148,10 @@
       <button class="sbtn" id="new-btn">新しい問題</button>
     </span>
   </div>
+  <div id="sizebar" aria-label="盤面の大きさ">
+    <span class="sz-group"><span class="sz-name">よこ</span><button class="szbtn" id="w-minus" aria-label="よこを減らす">−</button><span class="sz-val" id="w-val">4</span><button class="szbtn" id="w-plus" aria-label="よこを増やす">＋</button></span>
+    <span class="sz-group"><span class="sz-name">たて</span><button class="szbtn" id="h-minus" aria-label="たてを減らす">−</button><span class="sz-val" id="h-val">4</span><button class="szbtn" id="h-plus" aria-label="たてを増やす">＋</button></span>
+  </div>
   <div id="board-wrap">
     <div id="board" aria-label="パズル盤面"></div>
     <div id="vehicle"></div>
@@ -190,22 +210,22 @@ function canonRot(shape, mask){
 }
 
 /* ============ puzzle generation: one route start->goal + decoys ============ */
-function genRoute(size){
-  const n = size*size;
+function genRoute(w, h){
+  const n = w*h;
   let best = null;
   for (let attempt=0; attempt<300; attempt++){
-    const src = Math.floor(Math.random()*size)*size;              // left edge
-    const goal = Math.floor(Math.random()*size)*size + (size-1);  // right edge
+    const src = Math.floor(Math.random()*h)*w;              // left edge
+    const goal = Math.floor(Math.random()*h)*w + (w-1);     // right edge
     const path = [src];
     const inPath = new Set([src]);
     const dfs = (cur) => {
       if (cur === goal) return true;
-      const cx = cur % size, cy = (cur/size)|0;
+      const cx = cur % w, cy = (cur/w)|0;
       const dirs = DIRS.slice().sort(() => Math.random() - 0.5);
       for (const d of dirs){
         const nx = cx+d.dx, ny = cy+d.dy;
-        if (nx<0||ny<0||nx>=size||ny>=size) continue;
-        const ni = ny*size+nx;
+        if (nx<0||ny<0||nx>=w||ny>=h) continue;
+        const ni = ny*w+nx;
         if (inPath.has(ni)) continue;
         inPath.add(ni); path.push(ni);
         if (dfs(ni)) return true;
@@ -215,22 +235,22 @@ function genRoute(size){
     };
     if (!dfs(src)) continue;
     if (!best || path.length > best.path.length) best = { path: path.slice(), src, goal };
-    if (path.length >= size + Math.floor(size/2)) break;  // long enough route
+    if (path.length >= w + Math.floor(h/2)) break;  // long enough route
   }
   if (!best) return null;
   const masks = new Array(n).fill(0);
   const p = best.path;
   for (let k=0;k<p.length;k++){
-    const cur = p[k], cx = cur % size, cy = (cur/size)|0;
+    const cur = p[k], cx = cur % w, cy = (cur/w)|0;
     let m = 0;
     for (const nb of [p[k-1], p[k+1]]){
       if (nb === undefined) continue;
-      const nx = nb % size, ny = (nb/size)|0;
+      const nx = nb % w, ny = (nb/w)|0;
       for (const d of DIRS) if (cx+d.dx === nx && cy+d.dy === ny) m |= d.bit;
     }
     masks[cur] = m;
   }
-  return { size, masks, src: best.src, goal: best.goal, path: p };
+  return { masks, src: best.src, goal: best.goal, path: p };
 }
 const DECOY_SHAPES = ["straight","curve","tee","cross","end"];
 function decoyTile(){
@@ -240,7 +260,6 @@ function decoyTile(){
 }
 
 /* ============ state ============ */
-const SIZES = [4,5,5,6,6,7];
 const store = {
   load(){ try { return JSON.parse(localStorage.getItem("pipeconnect_v1")) || {}; } catch(e){ return {}; } },
   save(v){ try { localStorage.setItem("pipeconnect_v1", JSON.stringify(v)); } catch(e){} }
@@ -250,17 +269,18 @@ const G = {
   theme: saved.theme || "pipe",
   stage: saved.stage || 1,
   sound: saved.sound !== false,
-  size: 5, tiles: [], src: 0, goal: 0, moves: 0, won: false, animating: false,
+  W: Math.min(8, Math.max(2, saved.w || 4)), H: Math.min(8, Math.max(2, saved.h || 4)),
+  tiles: [], src: 0, goal: 0, moves: 0, won: false, animating: false,
 };
-function persist(){ store.save({ theme:G.theme, stage:G.stage, sound:G.sound }); }
+function persist(){ store.save({ theme:G.theme, stage:G.stage, sound:G.sound, w:G.W, h:G.H }); }
 
 function newStage(){
-  const size = SIZES[Math.min(G.stage-1, SIZES.length-1)];
-  let route = genRoute(size);
+  const n = G.W * G.H;
+  let route = genRoute(G.W, G.H);
   let tiles, guard = 0;
   do {
     tiles = [];
-    for (let i=0;i<size*size;i++){
+    for (let i=0;i<n;i++){
       if (route.masks[i]){
         const fixed = (i === route.src || i === route.goal);
         let rot = 0;
@@ -271,26 +291,26 @@ function newStage(){
       }
     }
     guard++;
-    if (guard > 40){ route = genRoute(size); guard = 0; }
-  } while (reachesGoal(size, tiles, route.src, route.goal));
-  G.size = size; G.tiles = tiles; G.src = route.src; G.goal = route.goal;
+    if (guard > 40){ route = genRoute(G.W, G.H); guard = 0; }
+  } while (reachesGoal(tiles, route.src, route.goal));
+  G.tiles = tiles; G.src = route.src; G.goal = route.goal;
   G.parMoves = tiles.filter(t => !t.fixed && !t.decoy).length;
   G.moves = 0; G.won = false; G.animating = false;
   render();
 }
 function curMask(t){ return applyRot(t.base, t.rot); }
-function flowFrom(size, tiles, src){
+function flowFrom(tiles, src){
   // BFS over current masks with mutual openings; returns {seen:Set, parent:Map}
   const seen = new Set([src]); const parent = new Map();
   const q = [src];
   while (q.length){
-    const cur = q.shift(), cx = cur % size, cy = (cur/size)|0;
+    const cur = q.shift(), cx = cur % G.W, cy = (cur/G.W)|0;
     const cm = curMask(tiles[cur]);
     for (const d of DIRS){
       if (!(cm & d.bit)) continue;
       const nx = cx+d.dx, ny = cy+d.dy;
-      if (nx<0||ny<0||nx>=size||ny>=size) continue;
-      const ni = ny*size+nx;
+      if (nx<0||ny<0||nx>=G.W||ny>=G.H) continue;
+      const ni = ny*G.W+nx;
       if (seen.has(ni)) continue;
       if (!(curMask(tiles[ni]) & d.opp)) continue;
       seen.add(ni); parent.set(ni, cur); q.push(ni);
@@ -298,11 +318,11 @@ function flowFrom(size, tiles, src){
   }
   return { seen, parent };
 }
-function reachesGoal(size, tiles, src, goal){
-  return flowFrom(size, tiles, src).seen.has(goal);
+function reachesGoal(tiles, src, goal){
+  return flowFrom(tiles, src).seen.has(goal);
 }
 function solutionPath(){
-  const { parent } = flowFrom(G.size, G.tiles, G.src);
+  const { parent } = flowFrom(G.tiles, G.src);
   const path = [G.goal];
   let cur = G.goal;
   while (cur !== G.src){ cur = parent.get(cur); if (cur === undefined) return null; path.push(cur); }
@@ -439,8 +459,16 @@ function render(){
   document.getElementById("stage-label").textContent = "ステージ " + G.stage;
   document.getElementById("move-label").textContent = G.moves + "手";
   document.getElementById("sound-btn").textContent = G.sound ? "🔊" : "🔇";
-  boardEl.style.gridTemplateColumns = "repeat(" + G.size + ", 1fr)";
-  const { seen } = flowFrom(G.size, G.tiles, G.src);
+  document.getElementById("w-val").textContent = G.W;
+  document.getElementById("h-val").textContent = G.H;
+  document.getElementById("w-minus").disabled = G.W <= 2;
+  document.getElementById("w-plus").disabled = G.W >= 8;
+  document.getElementById("h-minus").disabled = G.H <= 2;
+  document.getElementById("h-plus").disabled = G.H >= 8;
+  const cellPx = Math.max(30, Math.min((window.innerWidth * 0.94) / G.W, 84, (window.innerHeight - 330) / G.H));
+  wrapEl.style.width = (cellPx * G.W) + "px";
+  boardEl.style.gridTemplateColumns = "repeat(" + G.W + ", 1fr)";
+  const { seen } = flowFrom(G.tiles, G.src);
   boardEl.innerHTML = G.tiles.map((t, i) => {
     const kind = i === G.src ? "src" : (i === G.goal ? "goal" : null);
     const svg = artSVG(G.theme, t, { connected: seen.has(i), kind, won: G.won });
@@ -463,7 +491,7 @@ boardEl.addEventListener("click", (ev) => {
 });
 function checkWin(){
   if (G.won) return;
-  if (!reachesGoal(G.size, G.tiles, G.src, G.goal)) return;
+  if (!reachesGoal(G.tiles, G.src, G.goal)) return;
   G.won = true;
   render();
   const path = solutionPath();
@@ -578,10 +606,17 @@ document.getElementById("retry-btn").addEventListener("click", () => {
   do {
     G.tiles.forEach(t => { if (!t.fixed && !t.decoy) t.rot = shapeOf(t.base) === "cross" ? 0 : Math.floor(Math.random()*4); });
     guard++;
-  } while (reachesGoal(G.size, G.tiles, G.src, G.goal) && guard < 60);
+  } while (reachesGoal(G.tiles, G.src, G.goal) && guard < 60);
   G.moves = 0; G.won = false; render();
 });
 document.getElementById("new-btn").addEventListener("click", () => { newStage(); });
+function bindSize(id, fn){
+  document.getElementById(id).addEventListener("click", () => { fn(); persist(); sndTap(); newStage(); });
+}
+bindSize("w-minus", () => { G.W = Math.max(2, G.W - 1); });
+bindSize("w-plus",  () => { G.W = Math.min(8, G.W + 1); });
+bindSize("h-minus", () => { G.H = Math.max(2, G.H - 1); });
+bindSize("h-plus",  () => { G.H = Math.min(8, G.H + 1); });
 document.getElementById("next-btn").addEventListener("click", () => {
   document.getElementById("win").classList.remove("show");
   G.stage++; persist(); newStage();
@@ -592,7 +627,7 @@ window.addEventListener("resize", () => { if (!G.animating) render(); });
 window.PC = {
   G,
   solve(){ G.tiles.forEach(t => { t.rot = 0; }); render(); checkWin(); },
-  flowCount(){ return flowFrom(G.size, G.tiles, G.src).seen.size; },
+  flowCount(){ return flowFrom(G.tiles, G.src).seen.size; },
   newStage,
 };
 
