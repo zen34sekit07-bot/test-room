@@ -105,7 +105,7 @@
   }
   .m-danger.wide { flex:1; }
   #settings #sizebar { background:#eef3f7; box-shadow:none; }
-  #settings #easy-btn, #settings #vibe-btn { width:100%; }
+  #settings #easy-btn { width:100%; }
   .credit { margin-top:12px; text-align:center; font-size:11px; color:rgba(20,30,20,.55); }
   .vol-row { display:flex; align-items:center; gap:10px; font-size:14px; margin:2px 0 8px; }
   .vol-row input[type="range"] { flex:1; accent-color:#1c7ed6; height:34px; }
@@ -361,8 +361,6 @@
     <div class="m-sec">音量</div>
     <label class="vol-row">効果音<input type="range" id="se-vol" min="0" max="100" step="1" value="100" aria-label="効果音の音量"></label>
     <label class="vol-row">BGM<input type="range" id="bgm-vol" min="0" max="100" step="1" value="60" aria-label="BGMの音量"></label>
-    <div class="m-sec">振動</div>
-    <button class="sbtn wide" id="vibe-btn">📳 バイブ：オン</button>
     <div class="m-sec">モード</div>
     <button class="sbtn wide" id="easy-btn">かんたんモード：オフ</button>
     <div class="credit">音楽：魔王魂／効果音：効果音ラボ</div>
@@ -501,7 +499,6 @@ const G = {
   theme: saved.theme || "pipe",
   stage: saved.stage || 1,
   sound: true,
-  vibe: saved.vibe !== false,
   seVolP: saved.seVolP != null ? saved.seVolP : 100,
   bgmVolP: saved.bgmVolP != null ? saved.bgmVolP : 60,
   easy: !!saved.easy,
@@ -510,7 +507,7 @@ const G = {
   tiles: [], src: 0, goal: 0, moves: 0, won: false, animating: false, fillFront: 0,
 };
 let fillTimer = null;
-function persist(){ store.save({ theme:G.theme, stage:G.stage, sound:G.sound, vibe:G.vibe, w:G.W, h:G.H, clears:G.clears, easy:G.easy, seVolP:G.seVolP, bgmVolP:G.bgmVolP }); }
+function persist(){ store.save({ theme:G.theme, stage:G.stage, sound:G.sound, w:G.W, h:G.H, clears:G.clears, easy:G.easy, seVolP:G.seVolP, bgmVolP:G.bgmVolP }); }
 
 function newStage(){
   const n = G.W * G.H;
@@ -972,12 +969,10 @@ const boardEl = document.getElementById("board");
 const wrapEl = document.getElementById("board-wrap");
 const vehicleEl = document.getElementById("vehicle");
 const THEME_TITLES = { pipe: "水道管パズル", road: "車パズル", rail: "電車パズル" };
-function buzz(ms){ if (G.vibe){ try { navigator.vibrate && navigator.vibrate(ms); } catch(e){} } }
 function render(){
   document.body.dataset.theme = G.theme;
   document.querySelectorAll(".ttab").forEach(b => b.classList.toggle("on", b.dataset.setTheme === G.theme));
   document.getElementById("clear-label").textContent = THEME_TITLES[G.theme];
-  document.getElementById("vibe-btn").textContent = G.vibe ? "📳 バイブ：オン" : "📴 バイブ：オフ";
   document.getElementById("easy-btn").textContent = G.easy ? "かんたんモード：オン" : "かんたんモード：オフ";
   document.getElementById("w-val").textContent = G.W;
   document.getElementById("h-val").textContent = G.H;
@@ -1069,7 +1064,7 @@ boardEl.addEventListener("click", (ev) => {
   const before = flowFrom(G.tiles, G.src).seen.size;
   t.rot = (t.rot + 1) % 4;
   G.moves++;
-  sndTap(); buzz(10);
+  sndTap();
   render();
   if (!G.won && flowFrom(G.tiles, G.src).seen.size > before) sndConnect();
   checkWin();
@@ -1214,10 +1209,6 @@ document.querySelectorAll(".ttab").forEach(b => b.addEventListener("click", () =
   if (G.theme === b.dataset.setTheme) return;
   G.theme = b.dataset.setTheme; persist(); sndTap(); render(); bgmThemeSync();
 }));
-document.getElementById("vibe-btn").addEventListener("click", () => {
-  G.vibe = !G.vibe; persist(); render();
-  if (G.vibe) buzz(25);
-});
 const seVolEl = document.getElementById("se-vol"), bgmVolEl = document.getElementById("bgm-vol");
 seVolEl.value = G.seVolP; bgmVolEl.value = G.bgmVolP;
 seVolEl.addEventListener("input", () => { G.seVolP = +seVolEl.value; applyVolumes(); persist(); });
