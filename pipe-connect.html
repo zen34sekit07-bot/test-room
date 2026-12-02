@@ -70,6 +70,15 @@
   #topbar .ticon.on { background:#ffffff; box-shadow:0 2px 0 rgba(30,50,70,.3), inset 0 0 0 3px #ffb703; }
   .top-right { display:flex; gap:6px; flex-shrink:0; }
   #settings-btn { font-size:17px; min-width:44px; }
+  /* round icon buttons: theme x3 + settings (56px circles, big icons) */
+  #topbar .ticon, #topbar #settings-btn {
+    width:56px; height:56px; min-width:56px; min-height:56px; padding:0;
+    border-radius:50%; display:inline-flex; align-items:center; justify-content:center;
+  }
+  #topbar .ticon { font-size:30px; }
+  #topbar #settings-btn { font-size:27px; }
+  /* text button stays a pill, height matched to the round buttons */
+  #topbar #retry-btn { min-height:56px; }
   /* modals (settings / exit) */
   .modal {
     position:fixed; inset:0; z-index:30; display:none;
@@ -235,9 +244,9 @@
   }
   /* ---- title screen ---- */
   #title-screen {
-    position:fixed; inset:0; z-index:40; overflow:hidden; cursor:pointer;
+    position:fixed; inset:0; z-index:40; overflow:hidden;
     background:linear-gradient(180deg, #3f9be0 0%, #6fc0f2 34%, #a5dcf9 62%, #d8f3ff 100%);
-    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    display:flex; flex-direction:column; align-items:center; justify-content:flex-start;
     transition:opacity .45s ease;
   }
   #title-screen.hide { opacity:0; pointer-events:none; }
@@ -257,7 +266,7 @@
     from { transform:translateX(-45vw); }
     to   { transform:translateX(115vw); }
   }
-  .title-inner { position:relative; z-index:2; display:flex; flex-direction:column; align-items:center; gap:7vh; padding:0 8px; }
+  .title-inner { position:relative; z-index:2; display:flex; flex-direction:column; align-items:center; padding:9vh 8px 0; }
   #game-title {
     margin:0; font-weight:900; white-space:nowrap; line-height:1.15;
     font-size:clamp(38px, 12.6vw, 104px); letter-spacing:.01em;
@@ -282,29 +291,30 @@
     0%, 100% { transform:translateY(0) rotate(-1.5deg); }
     50% { transform:translateY(-11px) rotate(1.5deg); }
   }
-  #title-themes { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
-  .tsel {
-    font:inherit; font-size:17px; font-weight:900; color:#33506b;
-    background:rgba(255,255,255,.72); border:3px solid transparent; border-radius:16px;
-    padding:10px 15px; cursor:pointer; display:flex; align-items:center; gap:6px;
-    box-shadow:0 3px 0 rgba(30,50,70,.25);
+  /* theme bubbles: tap one to pop it and start the game in that theme */
+  #bubble-field { position:absolute; left:0; right:0; top:27%; bottom:7%; z-index:2; }
+  .bubble {
+    position:absolute; width:118px; height:118px; border-radius:50%; border:none; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; padding:0;
+    background:
+      radial-gradient(circle at 33% 27%, rgba(255,255,255,.95) 0%, rgba(255,255,255,.38) 17%, rgba(255,255,255,0) 42%),
+      radial-gradient(circle at 50% 50%, rgba(190,230,255,.16) 52%, rgba(150,205,255,.28) 80%, rgba(255,255,255,.55) 95%, rgba(170,215,255,.6) 100%);
+    box-shadow: inset 0 0 18px rgba(255,255,255,.35), inset -6px -9px 16px rgba(120,180,240,.28), 0 9px 18px rgba(30,90,150,.20);
+    animation:bubbleDrift 5s ease-in-out infinite alternate;
   }
-  .tsel .ic { font-size:24px; line-height:1; }
-  .tsel.on {
-    background:#ffffff; color:#123c5e; border-color:var(--tc, #ffb703);
-    box-shadow:0 3px 0 rgba(30,50,70,.3), 0 0 0 3px rgba(255,255,255,.65);
+  .bubble::after {
+    content:""; position:absolute; right:16%; bottom:13%; width:26%; height:15%;
+    border-radius:50%; background:rgba(255,255,255,.35); transform:rotate(-24deg);
   }
-  .tsel:active { transform:translateY(2px); }
-  #start-btn {
-    font:inherit; font-size:clamp(17px, 5vw, 23px); font-weight:900; color:#fff;
-    background:linear-gradient(180deg, #ffb03a, #ff8a1e);
-    border:3px solid #fff; border-radius:999px; padding:9px 32px; cursor:pointer;
-    box-shadow:0 4px 0 #d96f06, 0 9px 16px rgba(30,90,150,.32);
-    animation:btnPulse 1.15s ease-in-out infinite;
-  }
-  @keyframes btnPulse {
-    0%, 100% { transform:scale(1); }
-    50% { transform:scale(1.08); }
+  .bubble .bic { font-size:52px; line-height:1; pointer-events:none; filter:drop-shadow(0 2px 3px rgba(20,60,110,.35)); }
+  .bubble:nth-child(1) { left:8%; top:4%; }
+  .bubble:nth-child(2) { left:54%; top:36%; }
+  .bubble:nth-child(3) { left:12%; top:64%; }
+  @keyframes bubbleDrift { from { transform:translateY(-9px); } to { transform:translateY(11px); } }
+  .bubble.pop { animation:bubblePop .18s ease-in forwards; }
+  @keyframes bubblePop {
+    35% { transform:scale(1.22); opacity:.95; }
+    100% { transform:scale(1.75); opacity:0; }
   }
   .title-credit {
     position:absolute; bottom:calc(14px + env(safe-area-inset-bottom)); left:0; right:0; z-index:2;
@@ -312,7 +322,7 @@
     text-shadow:0 1px 4px rgba(15,65,125,.95), 0 0 7px rgba(15,65,125,.5); letter-spacing:.06em;
   }
   @media (prefers-reduced-motion: reduce) {
-    #game-title span, #start-btn, .cloud { animation:none; }
+    #game-title span, .bubble, .cloud { animation:none; }
   }
 </style>
 </head>
@@ -327,12 +337,11 @@
   <div class="cloud" style="top:78%; width:128px; height:40px; animation-duration:75s; animation-delay:-64s; opacity:.9;"></div>
   <div class="title-inner">
     <h1 id="game-title" aria-label="つなげてパズル"><span data-ch="つ" style="color:#ff5d5d; animation-delay:0s;">つ</span><span data-ch="な" style="color:#ff9f2e; animation-delay:.1s;">な</span><span data-ch="げ" style="color:#f5b800; animation-delay:.2s;">げ</span><span data-ch="て" style="color:#39c26d; animation-delay:.3s;">て</span><span data-ch="パ" style="color:#2ea6ff; animation-delay:.4s;">パ</span><span data-ch="ズ" style="color:#7a5cff; animation-delay:.5s;">ズ</span><span data-ch="ル" style="color:#ff6ec7; animation-delay:.6s;">ル</span></h1>
-    <div id="title-themes" role="group" aria-label="テーマをえらぶ">
-      <button class="tsel on" data-set-theme="pipe" style="--tc:#1c7ed6;"><span class="ic">💧</span>水道管</button>
-      <button class="tsel" data-set-theme="road" style="--tc:#e8590c;"><span class="ic">🚗</span>車</button>
-      <button class="tsel" data-set-theme="rail" style="--tc:#2f9e44;"><span class="ic">🚃</span>電車</button>
-    </div>
-    <button id="start-btn">▶ スタート</button>
+  </div>
+  <div id="bubble-field" role="group" aria-label="テーマをえらんでスタート">
+    <button class="bubble" data-btheme="pipe" aria-label="水道管でスタート" style="animation-duration:5.2s; animation-delay:-.7s;"><span class="bic">💧</span></button>
+    <button class="bubble" data-btheme="road" aria-label="車でスタート" style="animation-duration:6.4s; animation-delay:-2.1s;"><span class="bic">🚗</span></button>
+    <button class="bubble" data-btheme="rail" aria-label="電車でスタート" style="animation-duration:4.6s; animation-delay:-1.3s;"><span class="bic">🚃</span></button>
   </div>
   <div class="title-credit">製作:Studio KSMRS</div>
 </div>
@@ -640,9 +649,9 @@ function fixtureSVG(theme, kind, won){
   if (kind === "goal"){
     if (theme === "pipe"){
       let s = '<g><ellipse cx="50" cy="78" rx="21" ry="7.5" fill="' + (won ? "#2f9dff" : "#dceefc") + '" stroke="#7fb6e8" stroke-width="2"/>';
-      if (won) s += '<path class="flowdash" d="M50 55 L50 72" stroke="#2f9dff" stroke-width="7.5" stroke-linecap="round" stroke-dasharray="9 17"/>' +
+      if (won) s += '<path class="flowdash" d="M50 59 L50 71" stroke="#2f9dff" stroke-width="7.5" stroke-linecap="round" stroke-dasharray="9 17"/>' +
         '<circle class="puff" cx="42" cy="74" r="3.4" fill="#74c0fc"/><circle class="puff" cx="58" cy="74" r="3.4" fill="#74c0fc" style="animation-delay:.6s"/>';
-      s += '<circle cx="50" cy="46" r="10.5" fill="url(#brassGrad)" stroke="#7c4a16" stroke-width="1.6"/><circle cx="50" cy="46" r="5" fill="#5f3a10"/></g>';
+      s += '<circle cx="50" cy="50" r="10.5" fill="url(#brassGrad)" stroke="#7c4a16" stroke-width="1.6"/><circle cx="50" cy="50" r="5" fill="#5f3a10"/></g>';
       return s;
     }
     if (theme === "road") return '<g>' +
@@ -735,8 +744,15 @@ function artSVG(theme, tile, opts){
     }
     if (shape === "tee" || shape === "cross") inner += '<circle cx="50" cy="50" r="5" fill="#77572f"/>';
   }
-  return SVG_DEFS + plateSVG(theme, opts.idx) + '<g class="rot" style="transform:rotate(' + deg + 'deg)">' + inner + "</g>" +
-    (opts.kind && !(opts.kind === "src" && theme !== "pipe") ? fixtureSVG(theme, opts.kind, opts.won) : "");
+  let fx = "";
+  if (opts.kind && !(opts.kind === "src" && theme !== "pipe")){
+    fx = fixtureSVG(theme, opts.kind, opts.won);
+    /* the pipe start valve is drawn in the canonical "opening up" pose —
+       rotate it with the tile so it always sits on the pipe's own axis */
+    if (theme === "pipe" && opts.kind === "src")
+      fx = '<g class="rot" style="transform:rotate(' + deg + 'deg)">' + fx + "</g>";
+  }
+  return SVG_DEFS + plateSVG(theme, opts.idx) + '<g class="rot" style="transform:rotate(' + deg + 'deg)">' + inner + "</g>" + fx;
 }
 
 /* ============ audio ============ */
@@ -1252,9 +1268,6 @@ function setTheme(name){
 }
 document.querySelectorAll("[data-set-theme]").forEach(b =>
   b.addEventListener("click", () => setTheme(b.dataset.setTheme)));
-/* title-screen theme buttons: select only — never start the game */
-document.querySelectorAll(".tsel").forEach(b =>
-  b.addEventListener("pointerdown", (e) => { e.stopPropagation(); }));
 const seVolEl = document.getElementById("se-vol"), bgmVolEl = document.getElementById("bgm-vol");
 seVolEl.value = G.seVolP; bgmVolEl.value = G.bgmVolP;
 seVolEl.addEventListener("input", () => { G.seVolP = +seVolEl.value; applyVolumes(); persist(); });
@@ -1305,10 +1318,41 @@ function startGame(){
   kickAudio();
   setTimeout(() => { titleEl.style.display = "none"; }, 500);
 }
-titleEl.addEventListener("pointerdown", (e) => { e.preventDefault(); startGame(); });
-document.addEventListener("keydown", (e) => {
-  if ((e.key === "Enter" || e.key === " ") && titleEl && !titleEl.classList.contains("hide")) startGame();
-});
+/* ---- title bubbles: the ONLY way to start — tap a bubble to pop it ---- */
+const bubbleField = document.getElementById("bubble-field");
+const bubbleEls = Array.from(document.querySelectorAll(".bubble"));
+function placeBubbles(){
+  if (!bubbleField || !bubbleEls.length) return;
+  const W = bubbleField.clientWidth, H = bubbleField.clientHeight;
+  if (W < 140 || H < 140) return;
+  const S = bubbleEls[0].offsetWidth || 118, M = 6, MINC = S * 1.14;
+  const FR = [[0.03, 0.02], [0.58, 0.33], [0.08, 0.64]];
+  const placed = [];
+  for (const b of bubbleEls){
+    let bx = M, by = M, ok = false;
+    for (let i = 0; i < 80 && !ok; i++){
+      const x = M + Math.random() * Math.max(1, W - S - M * 2);
+      const y = M + Math.random() * Math.max(1, H - S - M * 2);
+      if (placed.every(p => Math.hypot(p[0] - x, p[1] - y) >= MINC)){ bx = x; by = y; ok = true; }
+    }
+    if (!ok){
+      const f = FR[placed.length % FR.length];
+      bx = M + f[0] * Math.max(1, W - S - M * 2);
+      by = M + f[1] * Math.max(1, H - S - M * 2);
+    }
+    placed.push([bx, by]);
+    b.style.left = bx + "px"; b.style.top = by + "px";
+  }
+}
+placeBubbles();
+window.addEventListener("resize", () => { if (titleEl && !titleEl.classList.contains("hide")) placeBubbles(); });
+bubbleEls.forEach(b => b.addEventListener("click", () => {
+  if (b.classList.contains("pop")) return;
+  b.classList.add("pop");
+  if (G.theme !== b.dataset.btheme) setTheme(b.dataset.btheme); else sndTap();
+  kickAudio();
+  setTimeout(startGame, 200);
+}));
 function pushGuard(){ try { history.pushState({ pc: 1 }, ""); } catch(e){} }
 pushGuard(); pushGuard();
 window.addEventListener("popstate", () => {
