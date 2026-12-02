@@ -10,13 +10,13 @@
   body {
     font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic UI","Yu Gothic",sans-serif;
     background:linear-gradient(180deg,#b3e5fc 0%,#e1f5fe 55%,#c8e6c9 100%);
-    min-height:100vh; color:#37474f; user-select:none; -webkit-user-select:none;
+    min-height:100vh; height:100dvh; color:#37474f; user-select:none; -webkit-user-select:none;
     display:flex; flex-direction:column; align-items:center;
   }
-  #app { width:100%; max-width:430px; padding:10px 12px 18px; display:flex; flex-direction:column; align-items:center; }
+  #app { width:100%; max-width:430px; padding:8px 10px 10px; height:100%; display:flex; flex-direction:column; align-items:center; }
   header { width:100%; display:flex; align-items:center; gap:8px; position:relative; }
   #title {
-    font-size:21px; font-weight:900; letter-spacing:.02em; color:#0277bd;
+    font-size:18px; font-weight:900; letter-spacing:.02em; color:#0277bd;
     text-shadow:0 2px 0 #ffffff, 0 4px 8px rgba(2,119,189,.25); white-space:nowrap;
   }
   #title .c1{ color:#ff5d5d; } #title .c2{ color:#ff9f2e; } #title .c3{ color:#f5b800; }
@@ -31,25 +31,25 @@
   #meterFill.clean { background:linear-gradient(90deg,#fff59d,#ffd54f); }
   #meterStar { font-size:17px; filter:grayscale(1); opacity:.45; transition:all .3s; }
   #meterStar.on { filter:none; opacity:1; transform:scale(1.3) rotate(15deg); }
-  #muteBtn { width:46px; height:46px; border-radius:50%; border:3px solid #ffffff; background:#fff;
-    font-size:21px; box-shadow:0 2px 6px rgba(0,0,0,.12); cursor:pointer; flex:none; }
-  #msg { margin-top:10px; font-size:19px; font-weight:900; color:#455a64; text-align:center; min-height:27px; }
-  #stage { position:relative; width:100%; margin-top:6px; border-radius:22px; overflow:hidden;
+  #muteBtn { width:40px; height:40px; border-radius:50%; border:3px solid #ffffff; background:#fff;
+    font-size:21px; box-shadow:0 2px 6px rgba(0,0,0,.12); cursor:pointer; flex:none; font-size:18px; }
+  #msg { margin-top:6px; font-size:16px; font-weight:900; color:#455a64; text-align:center; min-height:23px; }
+  #stage { position:relative; width:100%; flex:1; min-height:0; margin-top:4px; border-radius:22px; overflow:hidden;
     box-shadow:0 6px 18px rgba(2,119,189,.18); border:3px solid #ffffff; background:#b3e5fc; }
-  #scene { display:block; width:100%; height:auto; touch-action:none; }
+  #scene { display:block; width:100%; height:100%; touch-action:none; }
   #fxLayer { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
   .fallingStar { position:absolute; top:-40px; animation:starFall 1.8s ease-in forwards; }
   @keyframes starFall {
     0% { transform:translateY(0) rotate(0deg); opacity:0; }
     12% { opacity:1; }
-    100% { transform:translateY(360px) rotate(330deg); opacity:.85; }
+    100% { transform:translateY(80vh) rotate(330deg); opacity:.85; }
   }
   .sparkle { position:absolute; pointer-events:none; line-height:1; }
   /* フェーズの大きな説明文字 */
   #phaseBig {
     position:absolute; left:50%; top:42%; z-index:5; pointer-events:none;
     transform:translate(-50%,-50%) scale(.55); opacity:0;
-    font-size:39px; font-weight:900; text-align:center; line-height:1.25; white-space:nowrap;
+    font-size:40px; font-weight:900; text-align:center; line-height:1.25; white-space:nowrap;
     color:#0277bd;
     text-shadow:0 3px 0 #fff, 3px 0 0 #fff, -3px 0 0 #fff, 0 -3px 0 #fff,
       0 0 22px rgba(255,255,255,.9), 0 8px 18px rgba(0,60,110,.35);
@@ -71,7 +71,7 @@
   #nextBtn:active, #againBtn:active { transform:translateY(3px); }
   @keyframes btnPulse { from { transform:scale(1); } to { transform:scale(1.06); } }
   .hidden { display:none !important; }
-  #hint { margin-top:10px; font-size:13px; color:#78909c; font-weight:700; }
+  #hint { margin-top:6px; font-size:12px; color:#78909c; font-weight:700; }
 
   /* ================= タイトル画面（つなげてパズルと同デザイン） ================= */
   #title-screen {
@@ -200,7 +200,7 @@
   </header>
   <div id="msg">ホースをもって泡をかけてね</div>
   <div id="stage">
-    <svg id="scene" viewBox="0 0 400 320" preserveAspectRatio="xMidYMid meet">
+    <svg id="scene" viewBox="0 0 400 560" preserveAspectRatio="xMidYMid meet">
       <defs>
         <linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stop-color="#4db2f0"/><stop offset=".55" stop-color="#8fd0fa"/><stop offset="1" stop-color="#dff4ff"/>
@@ -248,22 +248,24 @@
           <stop offset="0" stop-color="#eceff1"/><stop offset=".5" stop-color="#b0bec5"/><stop offset="1" stop-color="#78909c"/>
         </linearGradient>
       </defs>
-      <rect x="0" y="0" width="400" height="320" fill="url(#skyG)"/>
+      <rect id="skyRect" x="0" y="0" width="400" height="560" fill="url(#skyG)"/>
       <circle cx="46" cy="42" r="34" fill="url(#sunG)"/>
       <circle cx="46" cy="42" r="17" fill="#ffd54f"/>
       <g fill="#ffffff" opacity=".94">
         <ellipse cx="318" cy="40" rx="36" ry="13"/><ellipse cx="344" cy="32" rx="23" ry="11"/><ellipse cx="296" cy="33" rx="18" ry="9"/>
         <ellipse cx="120" cy="70" rx="25" ry="9" opacity=".85"/><ellipse cx="136" cy="64" rx="16" ry="8" opacity=".85"/>
       </g>
-      <rect x="0" y="246" width="400" height="74" fill="url(#grassG)"/>
-      <ellipse cx="200" cy="262" rx="178" ry="17" fill="#ffffff" opacity=".20"/>
-      <g stroke="#5da75f" stroke-width="3" stroke-linecap="round">
-        <path d="M26 268 v-9 M34 268 v-6 M368 272 v-9 M376 272 v-6 M176 282 v-7 M184 282 v-5 M52 288 v-7 M332 292 v-7"/>
+      <g id="groundG">
+        <rect x="0" y="246" width="400" height="204" fill="url(#grassG)"/>
+        <ellipse cx="200" cy="262" rx="178" ry="17" fill="#ffffff" opacity=".20"/>
+        <g stroke="#5da75f" stroke-width="3" stroke-linecap="round">
+          <path d="M26 268 v-9 M34 268 v-6 M368 272 v-9 M376 272 v-6 M176 282 v-7 M184 282 v-5 M52 288 v-7 M332 292 v-7 M96 330 v-8 M104 330 v-5 M286 344 v-8 M294 344 v-5 M150 372 v-7 M226 388 v-8 M318 402 v-7 M64 420 v-7"/>
+        </g>
       </g>
       <g id="targetAll"><g id="bodyG"></g><g id="mudG"></g><g id="foamG"></g></g>
       <path id="hoseMain" fill="none" stroke="#1565c0" stroke-width="10" stroke-linecap="round"/>
       <path id="hoseHi" fill="none" stroke="rgba(255,255,255,.38)" stroke-width="3.4" stroke-linecap="round"/>
-      <g id="faucetG">
+      <g id="faucetG" transform="translate(0 240)">
         <rect x="0" y="282" width="30" height="17" rx="4" fill="url(#metalG)"/>
         <rect x="24" y="288" width="13" height="10" rx="3" fill="#90a4ae"/>
         <circle cx="18" cy="276" r="8" fill="none" stroke="#78909c" stroke-width="4"/>
@@ -271,29 +273,33 @@
       </g>
       <g id="fxG"></g>
       <g id="gunG">
-        <ellipse id="gunShadow" cx="0" cy="88" rx="48" ry="8" fill="#000000" opacity="0.10"/>
-        <path d="M-21 -26 Q0 -46 21 -26" fill="none" stroke="#78909c" stroke-width="7" stroke-linecap="round"/>
-        <rect x="-25" y="-28" width="50" height="37" rx="11" fill="rgba(255,255,255,.45)" stroke="rgba(255,255,255,.9)" stroke-width="2"/>
-        <rect id="tankLiquid" x="-20" y="-12" width="40" height="17" rx="8" fill="#ffffff"/>
+        <ellipse id="gunShadow" cx="0" cy="118" rx="46" ry="8" fill="#000000" opacity="0.10"/>
+        <rect x="-8" y="-64" width="36" height="9" rx="4" fill="url(#metalG)"/>
+        <rect x="-4" y="-56" width="28" height="34" rx="9" fill="rgba(255,255,255,.45)" stroke="rgba(255,255,255,.9)" stroke-width="2"/>
+        <rect id="tankLiquid" x="0" y="-38" width="20" height="14" rx="6" fill="#ffffff"/>
         <g id="tankBubbles" fill="#ffffff">
-          <circle cx="-10" cy="-6" r="3.4"/><circle cx="2" cy="-9" r="2.6"/><circle cx="11" cy="-5" r="3"/><circle cx="-3" cy="-3" r="2"/>
+          <circle cx="5" cy="-33" r="2.8"/><circle cx="13" cy="-35" r="2.1"/><circle cx="9" cy="-30" r="1.8"/>
         </g>
-        <rect x="-8" y="-35" width="16" height="9" rx="4" fill="url(#metalG)"/>
-        <rect id="gunBody" x="-36" y="4" width="72" height="44" rx="13" fill="url(#gunBodyFoam)" stroke="rgba(21,101,192,.30)" stroke-width="2"/>
-        <rect x="-36" y="21" width="72" height="8" fill="#ffffff" opacity=".35"/>
-        <g id="iconFoam">
-          <circle cx="-7" cy="33" r="6.5" fill="#ffffff"/><circle cx="5" cy="30" r="8" fill="#ffffff"/><circle cx="10" cy="38" r="5" fill="#ffffff"/>
-          <circle cx="2" cy="27" r="2" fill="#ffffff"/>
+        <rect x="4" y="-23" width="12" height="7" fill="url(#metalG)"/>
+        <rect id="gunBody" x="0" y="-24" width="54" height="32" rx="9" fill="url(#gunBodyFoam)" stroke="rgba(21,101,192,.30)" stroke-width="2"/>
+        <rect x="0" y="-6" width="54" height="6" fill="#ffffff" opacity=".35"/>
+        <g id="iconFoam" fill="#ffffff">
+          <circle cx="20" cy="-11" r="5"/><circle cx="29" cy="-14" r="6.5"/><circle cx="34" cy="-7" r="4.2"/><circle cx="24" cy="-5" r="3.4"/>
         </g>
         <g id="iconWater" style="display:none">
-          <path d="M0 22 C -8 33, -9 38, 0 42 C 9 38, 8 33, 0 22 Z" fill="#ffffff"/>
-          <ellipse cx="-3" cy="35" rx="2" ry="3.4" fill="#90caf9"/>
+          <path d="M27 -21 C 20 -11, 19 -5, 27 -2 C 35 -5, 34 -11, 27 -21 Z" fill="#ffffff"/>
+          <ellipse cx="25" cy="-9" rx="1.8" ry="3" fill="#90caf9"/>
         </g>
-        <circle cx="25" cy="14" r="6.5" fill="#ffffff" opacity=".85"/>
-        <circle cx="25" cy="14" r="2.4" fill="#78909c"/>
-        <rect x="-10" y="46" width="20" height="10" rx="3" fill="url(#metalG)"/>
-        <polygon points="-10,54 10,54 4,68 -4,68" fill="url(#metalG)" stroke="rgba(84,110,122,.5)" stroke-width="1"/>
-        <rect x="25" y="38" width="13" height="13" rx="4" fill="#546e7a"/>
+        <rect x="52" y="-19" width="9" height="22" rx="3.5" fill="url(#metalG)"/>
+        <polygon points="15.1,2.8 -30.4,47.4 -37.6,40.6 4.9,-6.8" fill="url(#metalG)" stroke="rgba(84,110,122,.45)" stroke-width="1"/>
+        <polygon points="12.5,0.5 -29,44.5 -33.5,41.5 8,-3.5" fill="#ffffff" opacity=".28"/>
+        <polygon points="-30.4,47.4 -38.0,52.6 -42.4,48.4 -37.6,40.6" fill="#546e7a"/>
+        <circle cx="-40.2" cy="50.5" r="2.7" fill="#263238"/>
+        <path d="M8 8 q1 13 11 15" fill="none" stroke="#546e7a" stroke-width="3" stroke-linecap="round"/>
+        <path d="M16 7 l-3 10" stroke="#37474f" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+        <polygon id="gunGrip" points="34,6 50,4 57,38 43,43" fill="url(#gunBodyFoam)" stroke="rgba(21,101,192,.30)" stroke-width="2"/>
+        <path d="M40 16 l13 -1 M43 26 l12 -1" stroke="rgba(84,110,122,.45)" stroke-width="2.4" stroke-linecap="round"/>
+        <rect x="43" y="41" width="13" height="9" rx="3" fill="url(#metalG)"/>
       </g>
     </svg>
     <div id="fxLayer"></div>
@@ -468,9 +474,10 @@ function inside(spec,x,y){
 }
 
 /* ---------- グリッド状態 ---------- */
-const CELL = 16, COLS = 25, ROWS = 20;
+const CELL = 16, COLS = 25, ROWS = 42;
 const MUD_FILLS = ["#795548","#6d4c41","#8d6e63","#5d4037","#4e342e","#a1887f"];
 let cells = [], targetIdx = 0, phase = "foam";
+let sceneH = 560, TARGET_DY = 110, HOSE_FLOOR = 542;
 let foamPct = 0, cleanPct = 0, runSeq = 0;
 
 function buildTarget(idx, showIntro){
@@ -478,13 +485,14 @@ function buildTarget(idx, showIntro){
   setPhase("foam");
   bodyG.innerHTML = ""; mudG.innerHTML = ""; foamG.innerHTML = ""; fxG.innerHTML = "";
   parts.length = 0;
+  bodyG.setAttribute("transform", `translate(0 ${TARGET_DY})`);
   TARGETS[idx].draw.forEach(s => bodyG.appendChild(makeEl(s)));
   const solids = TARGETS[idx].draw.filter(s=>s.solid);
   const rand = rng(1234 + idx*777);
   cells = [];
   for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
     const cx = c*CELL + CELL/2, cy = r*CELL + CELL/2;
-    if(!solids.some(s=>inside(s,cx,cy))) continue;
+    if(!solids.some(s=>inside(s,cx,cy - TARGET_DY))) continue;
     const cell = { cx, cy, mud: (rand()<0.12 ? 0.5+rand()*0.2 : 0.72+rand()*0.28), foam: 0 };
     /* 泥レイヤー（質感: 大小の泥はね＋斑点） */
     const mg = document.createElementNS(SVGNS,"g");
@@ -612,15 +620,18 @@ function sparkleBurst(n){
 }
 
 /* ---------- 洗浄ガン ---------- */
-const GUN_SCALE = 1.35, NOZZLE_OFF = 68 * GUN_SCALE, STAND = { x:316, y:168 };
+const GUN_SCALE = 1.35, STAND = { x:308, y:230 };
+const MUZZLE_LOCAL = { x:-40.2, y:50.5 }, GRIP_LOCAL = { x:50, y:45 }, GUN_OFF = { x:92, y:-108 };
+const JET_DIR0 = { x:-0.691, y:0.723 };
 const gun = { x:STAND.x, y:STAND.y, angle:-6, opacity:1, state:"stand", mode:"foam" };
 let gunTween = null;
 function nozzlePos(){
-  const rad = gun.angle * Math.PI/180;
-  return { x: gun.x - Math.sin(rad)*NOZZLE_OFF, y: gun.y + Math.cos(rad)*NOZZLE_OFF };
+  const rad = gun.angle * Math.PI/180, c = Math.cos(rad), s = Math.sin(rad);
+  return { x: gun.x + (MUZZLE_LOCAL.x*c - MUZZLE_LOCAL.y*s)*GUN_SCALE,
+           y: gun.y + (MUZZLE_LOCAL.x*s + MUZZLE_LOCAL.y*c)*GUN_SCALE };
 }
 function gripPos(){
-  const rad = gun.angle * Math.PI/180, gx = 32*GUN_SCALE, gy = 46*GUN_SCALE;
+  const rad = gun.angle * Math.PI/180, gx = GRIP_LOCAL.x*GUN_SCALE, gy = GRIP_LOCAL.y*GUN_SCALE;
   return { x: gun.x + gx*Math.cos(rad) - gy*Math.sin(rad),
            y: gun.y + gx*Math.sin(rad) + gy*Math.cos(rad) };
 }
@@ -633,8 +644,8 @@ function setGunMode(mode){
   gun.mode = mode;
   $("gunBody").setAttribute("fill", mode==="foam" ? "url(#gunBodyFoam)" : "url(#gunBodyWater)");
   const liq = $("tankLiquid");
-  if(mode==="foam"){ liq.setAttribute("fill","#ffffff"); liq.setAttribute("y","-12"); liq.setAttribute("height","17"); }
-  else { liq.setAttribute("fill","#29b6f6"); liq.setAttribute("y","-19"); liq.setAttribute("height","24"); }
+  if(mode==="foam"){ liq.setAttribute("fill","#ffffff"); liq.setAttribute("y","-38"); liq.setAttribute("height","14"); }
+  else { liq.setAttribute("fill","#29b6f6"); liq.setAttribute("y","-50"); liq.setAttribute("height","26"); }
   $("tankBubbles").style.display = mode==="foam" ? "" : "none";
   $("iconFoam").style.display = mode==="foam" ? "" : "none";
   $("iconWater").style.display = mode==="water" ? "" : "none";
@@ -654,11 +665,11 @@ function resetGun(mode){
 function gunLeave(){
   if(gun.state==="gone") return;
   gun.state = "busy"; Snd.whoosh(true);
-  tweenGun({ x:486, y:36, angle:26, opacity:0 }, 0.55, ()=>{ gun.state="gone"; gunG.style.display="none"; });
+  tweenGun({ x:500, y:50, angle:26, opacity:0 }, 0.55, ()=>{ gun.state="gone"; gunG.style.display="none"; });
 }
 function gunEnter(){
   gunG.style.display = "";
-  gun.x = 486; gun.y = 36; gun.angle = 26; gun.opacity = 0; gun.state = "busy";
+  gun.x = 500; gun.y = 50; gun.angle = 26; gun.opacity = 0; gun.state = "busy";
   Snd.whoosh(false);
   tweenGun({ x:STAND.x, y:STAND.y, angle:-6, opacity:1 }, 0.55, ()=>{ gun.state="stand"; });
 }
@@ -669,7 +680,7 @@ function gunReturn(){
 }
 
 /* ---------- ホース（Verletロープ） ---------- */
-const HOSE_N = 13, HOSE_REST = 430/(HOSE_N-1), HOSE_ANCHOR = { x:32, y:294 };
+const HOSE_N = 15, HOSE_REST = 480/(HOSE_N-1), HOSE_ANCHOR = { x:32, y:534 };
 const hose = { pts: [] };
 function initHose(){
   const g = gripPos(); hose.pts = [];
@@ -703,7 +714,7 @@ function stepHose(dt){
         else if(!aFixed && bFixed){ a.x += dx*diff; a.y += dy*diff; }
       }
     }
-    for(const p of hose.pts){ p.y = Math.min(p.y, 302); p.x = clamp(p.x, 4, 396); }
+    for(const p of hose.pts){ p.y = Math.min(p.y, HOSE_FLOOR); p.x = clamp(p.x, 4, 396); }
     hose.pts[0].x = HOSE_ANCHOR.x; hose.pts[0].y = HOSE_ANCHOR.y;
     hose.pts[HOSE_N-1].x = g.x; hose.pts[HOSE_N-1].y = g.y;
   }
@@ -763,6 +774,31 @@ $("againBtn").addEventListener("click", ()=>{ Snd.init(); buildTarget(0, true); 
 
 /* ---------- パーティクル ---------- */
 const parts = [];
+const spawnLog = [];
+let lastJet = null;
+function spawnJet(kind, tip, dir){
+  const cap = kind==="jet" ? 170 : 90;
+  if(parts.filter(p=>p.kind===kind).length > cap) return;
+  const cir = document.createElementNS(SVGNS,"circle");
+  const sx = tip.x + (Math.random()-0.5)*3, sy = tip.y + (Math.random()-0.5)*3;
+  cir.setAttribute("cx", sx); cir.setAttribute("cy", sy);
+  const px = -dir[1], py = dir[0], sp = (Math.random()-0.5)*64;
+  const P = { el:cir, kind, x:sx, y:sy, life:0 };
+  if(kind==="jet"){
+    const v = 320 + Math.random()*130;
+    cir.setAttribute("r", (2 + Math.random()*1.4).toFixed(1));
+    cir.setAttribute("fill", "#4fc3f7"); cir.setAttribute("opacity","0.9");
+    P.vx = dir[0]*v + px*sp; P.vy = dir[1]*v + py*sp; P.max = 0.5;
+  } else {
+    const v = 235 + Math.random()*95;
+    P.r0 = 2.4 + Math.random()*1.6;
+    cir.setAttribute("r", P.r0.toFixed(1));
+    cir.setAttribute("fill", "#ffffff"); cir.setAttribute("opacity","0.95");
+    P.vx = dir[0]*v + px*sp; P.vy = dir[1]*v + py*sp; P.max = 0.42;
+  }
+  fxG.appendChild(cir); parts.push(P);
+  spawnLog.push([sx, sy]); if(spawnLog.length > 40) spawnLog.shift();
+}
 function spawnPart(kind, x, y, muddy){
   const cap = kind==="drop" ? 150 : 70;
   if(parts.filter(p=>p.kind===kind).length > cap) return;
@@ -884,11 +920,16 @@ function frame(now){
   }
   /* ガンの追随（指の少し上） */
   if(gun.state==="held"){
-    const tx = clamp(pointer.x, 26, 374), ty = clamp(pointer.y - NOZZLE_OFF, 24, 252);
-    const prevX = gun.x, kk = Math.min(1, dt*16);
+    const tx = clamp(pointer.x + GUN_OFF.x, 64, 390), ty = clamp(pointer.y + GUN_OFF.y, 74, sceneH-130);
+    const kk = Math.min(1, dt*16);
     gun.x += (tx-gun.x)*kk; gun.y += (ty-gun.y)*kk;
-    const vx = dt>0 ? (gun.x-prevX)/dt : 0;
-    gun.angle += (clamp(vx*0.045, -14, 14) - gun.angle) * Math.min(1, dt*10);
+    const tip = nozzlePos();
+    const idx = pointer.x - tip.x, idy = pointer.y - tip.y, il = Math.hypot(idx, idy) || 1;
+    const rad = gun.angle*Math.PI/180, ca = Math.cos(rad), sa = Math.sin(rad);
+    const cdx = JET_DIR0.x*ca - JET_DIR0.y*sa, cdy = JET_DIR0.x*sa + JET_DIR0.y*ca;
+    const da = Math.atan2(cdx*(idy/il) - cdy*(idx/il), cdx*(idx/il) + cdy*(idy/il)) * 180/Math.PI;
+    const atarget = clamp(gun.angle + da, -30, 34);
+    gun.angle += (atarget - gun.angle) * Math.min(1, dt*7);
   } else if(gun.state==="stand"){
     gun.angle += (-6 - gun.angle) * Math.min(1, dt*8);
   }
@@ -897,15 +938,19 @@ function frame(now){
   /* 噴射 */
   const wantSpray = gun.state==="held" && pointer.down && (phase==="foam" || phase==="wash");
   if(wantSpray){
-    const n = nozzlePos();
+    const tip = nozzlePos();
+    const imp = { x: clamp(pointer.x, 8, 392), y: clamp(pointer.y, 8, sceneH-8) };
+    let jdx = imp.x - tip.x, jdy = imp.y - tip.y;
+    const jl = Math.hypot(jdx, jdy) || 1; jdx /= jl; jdy /= jl;
+    lastJet = { tip:[tip.x, tip.y], dir:[jdx, jdy], imp:[imp.x, imp.y] };
     if(phase==="foam"){
-      Snd.startNoise("spray"); applyFoam(n.x, n.y, 0.11);
-      for(let i=0;i<3;i++) spawnPart("foamP", n.x+(Math.random()-0.5)*10, n.y+(Math.random()-0.5)*6);
-      if(Math.random()<0.4) spawnPart("mist", n.x+(Math.random()-0.5)*30, n.y+8+(Math.random()-0.5)*16);
+      Snd.startNoise("spray"); applyFoam(imp.x, imp.y, 0.11);
+      for(let i=0;i<5;i++) spawnJet("foamJet", tip, lastJet.dir);
+      if(Math.random()<0.4) spawnPart("mist", imp.x+(Math.random()-0.5)*30, imp.y+(Math.random()-0.5)*16);
     } else {
-      Snd.startNoise("shower"); applyShower(n.x, n.y, 0.11);
-      for(let i=0;i<3;i++) spawnPart("drop", n.x+(Math.random()-0.5)*12, n.y, Math.random()<0.3);
-      if(Math.random()<0.35) spawnRing(n.x+(Math.random()-0.5)*26, n.y+10+(Math.random()-0.5)*14);
+      Snd.startNoise("shower"); applyShower(imp.x, imp.y, 0.11);
+      for(let i=0;i<6;i++) spawnJet("jet", tip, lastJet.dir);
+      if(Math.random()<0.35) spawnRing(imp.x+(Math.random()-0.5)*26, imp.y+(Math.random()-0.5)*14);
     }
     spraying = true;
   } else if(spraying){
@@ -918,7 +963,19 @@ function frame(now){
       P.vy += 520*dt; P.x += P.vx*dt; P.y += P.vy*dt;
       P.el.setAttribute("cx", P.x.toFixed(1)); P.el.setAttribute("cy", P.y.toFixed(1));
       if(P.life > P.max-0.3) P.el.setAttribute("opacity", Math.max(0, 0.85*(1-(P.life-(P.max-0.3))/0.3)).toFixed(2));
-      if(P.y > 300 || P.life > P.max){ P.el.remove(); parts.splice(i,1); }
+      if(P.y > sceneH-14 || P.life > P.max){ P.el.remove(); parts.splice(i,1); }
+    } else if(P.kind==="jet"){
+      P.vy += 460*dt; P.x += P.vx*dt; P.y += P.vy*dt;
+      P.el.setAttribute("cx", P.x.toFixed(1)); P.el.setAttribute("cy", P.y.toFixed(1));
+      if(P.life > P.max-0.12) P.el.setAttribute("opacity", Math.max(0, 0.9*(1-(P.life-(P.max-0.12))/0.12)).toFixed(2));
+      if(P.life > P.max || P.y > sceneH-10){ P.el.remove(); parts.splice(i,1); }
+    } else if(P.kind==="foamJet"){
+      const dr = Math.max(0, 1-2.6*dt); P.vx *= dr; P.vy = P.vy*dr + 90*dt;
+      P.x += P.vx*dt; P.y += P.vy*dt;
+      P.el.setAttribute("cx", P.x.toFixed(1)); P.el.setAttribute("cy", P.y.toFixed(1));
+      P.el.setAttribute("r", (P.r0 + P.life*9).toFixed(1));
+      P.el.setAttribute("opacity", Math.max(0, 0.95*(1-P.life/P.max)).toFixed(2));
+      if(P.life > P.max){ P.el.remove(); parts.splice(i,1); }
     } else if(P.kind==="foamP"){
       P.x += P.vx*dt; P.y += P.vy*dt;
       P.el.setAttribute("cx", P.x.toFixed(1)); P.el.setAttribute("cy", P.y.toFixed(1));
@@ -1043,6 +1100,14 @@ const WG = {
     return { state:gun.state, mode:gun.mode, x:Math.round(gun.x), y:Math.round(gun.y),
              nozzle:[Math.round(n.x), Math.round(n.y)] }; },
   hose(){ return hose.pts.map(p=>[+p.x.toFixed(1), +p.y.toFixed(1)]); },
+  jet(){ if(!lastJet) return null;
+    return { tip: lastJet.tip.map(v=>Math.round(v)), dir: lastJet.dir.map(v=>+v.toFixed(2)),
+             imp: lastJet.imp.map(v=>Math.round(v)),
+             spawns: spawnLog.slice(-8).map(p=>p.map(v=>Math.round(v))) }; },
+  nozzleTip(){ const n = nozzlePos(); return [Math.round(n.x), Math.round(n.y)]; },
+  sceneInfo(){ const r = scene.getBoundingClientRect();
+    return { w: Math.round(r.width), h: Math.round(r.height), vh: window.innerHeight,
+             viewBox: scene.getAttribute("viewBox") }; },
   titleShown(){ return !!titleEl && !titleEl.classList.contains("hide"); },
   bigText(){ const el = $("phaseBig"); return el.classList.contains("show") ? el.textContent : ""; },
   start(i){ startFromTitle(i||0); },
@@ -1054,6 +1119,20 @@ const WG = {
 };
 window.WG = WG;
 
+function fitScene(){
+  const r = $("stage").getBoundingClientRect();
+  if(r.width > 50 && r.height > 50)
+    sceneH = Math.round(clamp(400 * r.height / r.width, 460, 660));
+  scene.setAttribute("viewBox", `0 0 400 ${sceneH}`);
+  $("skyRect").setAttribute("height", sceneH);
+  TARGET_DY = sceneH - 450;
+  $("groundG").setAttribute("transform", `translate(0 ${TARGET_DY})`);
+  $("faucetG").setAttribute("transform", `translate(0 ${sceneH - 320})`);
+  HOSE_ANCHOR.y = sceneH - 26;
+  HOSE_FLOOR = sceneH - 18;
+}
+window.addEventListener("resize", fitScene);
+fitScene();
 buildTarget(0, false);
 placeBubbles();
 requestAnimationFrame(frame);
