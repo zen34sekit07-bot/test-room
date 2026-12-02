@@ -47,7 +47,8 @@
   #msg { margin-top:6px; font-size:16px; font-weight:900; color:#455a64; text-align:center; min-height:23px; }
   #stage { position:relative; width:100%; flex:1; min-height:0; margin-top:4px; border-radius:22px; overflow:hidden;
     box-shadow:0 6px 18px rgba(2,119,189,.18); border:3px solid #ffffff; background:#b3e5fc; }
-  #scene { display:block; width:100%; height:100%; touch-action:none; }
+  #scene, #sceneTop, #cv { position:absolute; inset:0; display:block; width:100%; height:100%; }
+  #sceneTop { touch-action:none; }
   #fxLayer { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
   .fallingStar { position:absolute; top:-40px; animation:starFall 1.8s ease-in forwards; }
   @keyframes starFall {
@@ -72,17 +73,7 @@
     60% { transform:translate(-50%,-50%) scale(1.13); }
     100% { transform:translate(-50%,-50%) scale(1); }
   }
-  .foamCell { transform-box:fill-box; transform-origin:center; animation:foamPulse ease-in-out infinite alternate; }
-  @keyframes foamPulse { from { transform:scale(.90); } to { transform:scale(1.22); } }
-  /* 泡の中でプクプク生まれてはじける小さい泡 */
-  .foamPop { transform-box:fill-box; transform-origin:center; animation:foamPopA ease-in-out infinite; }
-  @keyframes foamPopA {
-    0% { transform:scale(.15); opacity:0; }
-    35% { transform:scale(1.15); opacity:.95; }
-    55% { transform:scale(1); opacity:.9; }
-    72% { transform:scale(1.45); opacity:0; }
-    100% { transform:scale(.15); opacity:0; }
-  }
+  /* 泡・汚れ・パーティクルは canvas (#cv) に統合描画する（セル単位のCSSアニメーションは廃止） */
   #targetAll.bounce { transform-box:fill-box; transform-origin:center bottom; animation:bounceY .45s ease 2; }
   @keyframes bounceY { 0%,100% { transform:translateY(0); } 35% { transform:translateY(-13px); } 65% { transform:translateY(0); } 82% { transform:translateY(-6px); } }
   #nextBtn, #chooseBtn { margin-top:14px; height:60px; padding:0 34px; border-radius:999px; border:4px solid #ffffff;
@@ -194,7 +185,7 @@
     text-shadow:0 1px 4px rgba(15,65,125,.95), 0 0 7px rgba(15,65,125,.5); letter-spacing:.06em;
   }
   @media (prefers-reduced-motion: reduce) {
-    #game-title span, #title-hint span, .bubble, .deco, .cloud, .foamCell, .foamPop { animation:none; }
+    #game-title span, #title-hint span, .bubble, .deco, .cloud { animation:none; }
   }
 </style>
 </head>
@@ -408,26 +399,39 @@
           <path d="M26 268 v-9 M34 268 v-6 M368 272 v-9 M376 272 v-6 M176 282 v-7 M184 282 v-5 M52 288 v-7 M332 292 v-7 M96 330 v-8 M104 330 v-5 M286 344 v-8 M294 344 v-5 M150 372 v-7 M226 388 v-8 M318 402 v-7 M64 420 v-7"/>
         </g>
       </g>
-      <g id="targetAll"><g id="targetScale"><g id="bodyG"></g><g id="mudG"></g><g id="foamG"></g></g></g>
+      <g id="targetAll"><g id="targetScale"><g id="bodyG"></g></g></g>
+    </svg>
+    <canvas id="cv"></canvas>
+    <svg id="sceneTop" viewBox="0 0 400 560" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+      <defs>
+        <linearGradient id="metalGT" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#eceff1"/><stop offset=".5" stop-color="#b0bec5"/><stop offset="1" stop-color="#78909c"/>
+        </linearGradient>
+        <linearGradient id="gunBodyFoamT" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#b3e5fc"/><stop offset="1" stop-color="#4fc3f7"/>
+        </linearGradient>
+        <linearGradient id="gunBodyWaterT" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#90caf9"/><stop offset=".55" stop-color="#42a5f5"/><stop offset="1" stop-color="#1565c0"/>
+        </linearGradient>
+      </defs>
       <path id="hoseMain" fill="none" stroke="#1565c0" stroke-width="10" stroke-linecap="round"/>
       <path id="hoseHi" fill="none" stroke="rgba(255,255,255,.38)" stroke-width="3.4" stroke-linecap="round"/>
       <g id="faucetG" transform="translate(0 240)">
-        <rect x="0" y="282" width="30" height="17" rx="4" fill="url(#metalG)"/>
+        <rect x="0" y="282" width="30" height="17" rx="4" fill="url(#metalGT)"/>
         <rect x="24" y="288" width="13" height="10" rx="3" fill="#90a4ae"/>
         <circle cx="18" cy="276" r="8" fill="none" stroke="#78909c" stroke-width="4"/>
         <path d="M18 268 v16 M10 276 h16" stroke="#78909c" stroke-width="4" stroke-linecap="round"/>
       </g>
-      <g id="fxG"></g>
       <g id="gunG">
         <ellipse id="gunShadow" cx="0" cy="118" rx="46" ry="8" fill="#000000" opacity="0.10"/>
-        <rect x="-8" y="-64" width="36" height="9" rx="4" fill="url(#metalG)"/>
+        <rect x="-8" y="-64" width="36" height="9" rx="4" fill="url(#metalGT)"/>
         <rect x="-4" y="-56" width="28" height="34" rx="9" fill="rgba(255,255,255,.45)" stroke="rgba(255,255,255,.9)" stroke-width="2"/>
         <rect id="tankLiquid" x="0" y="-38" width="20" height="14" rx="6" fill="#ffffff"/>
         <g id="tankBubbles" fill="#ffffff">
           <circle cx="5" cy="-33" r="2.8"/><circle cx="13" cy="-35" r="2.1"/><circle cx="9" cy="-30" r="1.8"/>
         </g>
-        <rect x="4" y="-23" width="12" height="7" fill="url(#metalG)"/>
-        <rect id="gunBody" x="0" y="-24" width="54" height="32" rx="9" fill="url(#gunBodyFoam)" stroke="rgba(21,101,192,.30)" stroke-width="2"/>
+        <rect x="4" y="-23" width="12" height="7" fill="url(#metalGT)"/>
+        <rect id="gunBody" x="0" y="-24" width="54" height="32" rx="9" fill="url(#gunBodyFoamT)" stroke="rgba(21,101,192,.30)" stroke-width="2"/>
         <rect x="0" y="-6" width="54" height="6" fill="#ffffff" opacity=".35"/>
         <g id="iconFoam" fill="#ffffff">
           <circle cx="20" cy="-11" r="5"/><circle cx="29" cy="-14" r="6.5"/><circle cx="34" cy="-7" r="4.2"/><circle cx="24" cy="-5" r="3.4"/>
@@ -436,16 +440,16 @@
           <path d="M27 -21 C 20 -11, 19 -5, 27 -2 C 35 -5, 34 -11, 27 -21 Z" fill="#ffffff"/>
           <ellipse cx="25" cy="-9" rx="1.8" ry="3" fill="#90caf9"/>
         </g>
-        <rect x="52" y="-19" width="9" height="22" rx="3.5" fill="url(#metalG)"/>
-        <polygon points="15.1,2.8 -30.4,47.4 -37.6,40.6 4.9,-6.8" fill="url(#metalG)" stroke="rgba(84,110,122,.45)" stroke-width="1"/>
+        <rect x="52" y="-19" width="9" height="22" rx="3.5" fill="url(#metalGT)"/>
+        <polygon points="15.1,2.8 -30.4,47.4 -37.6,40.6 4.9,-6.8" fill="url(#metalGT)" stroke="rgba(84,110,122,.45)" stroke-width="1"/>
         <polygon points="12.5,0.5 -29,44.5 -33.5,41.5 8,-3.5" fill="#ffffff" opacity=".28"/>
         <polygon points="-30.4,47.4 -38.0,52.6 -42.4,48.4 -37.6,40.6" fill="#546e7a"/>
         <circle cx="-40.2" cy="50.5" r="2.7" fill="#263238"/>
         <path d="M8 8 q1 13 11 15" fill="none" stroke="#546e7a" stroke-width="3" stroke-linecap="round"/>
         <path d="M16 7 l-3 10" stroke="#37474f" stroke-width="3.5" stroke-linecap="round" fill="none"/>
-        <polygon id="gunGrip" points="34,6 50,4 57,38 43,43" fill="url(#gunBodyFoam)" stroke="rgba(21,101,192,.30)" stroke-width="2"/>
+        <polygon id="gunGrip" points="34,6 50,4 57,38 43,43" fill="url(#gunBodyFoamT)" stroke="rgba(21,101,192,.30)" stroke-width="2"/>
         <path d="M40 16 l13 -1 M43 26 l12 -1" stroke="rgba(84,110,122,.45)" stroke-width="2.4" stroke-linecap="round"/>
-        <rect x="43" y="41" width="13" height="9" rx="3" fill="url(#metalG)"/>
+        <rect x="43" y="41" width="13" height="9" rx="3" fill="url(#metalGT)"/>
       </g>
     </svg>
     <div id="fxLayer"></div>
@@ -459,8 +463,9 @@
 "use strict";
 const SVGNS = "http://www.w3.org/2000/svg";
 const $ = id => document.getElementById(id);
-const scene = $("scene"), bodyG = $("bodyG"), mudG = $("mudG"), foamG = $("foamG"),
-      fxG = $("fxG"), targetAll = $("targetAll"), gunG = $("gunG");
+const scene = $("scene"), sceneTop = $("sceneTop"), bodyG = $("bodyG"),
+      targetAll = $("targetAll"), gunG = $("gunG");
+const cv = $("cv"), cvCtx = cv.getContext("2d");
 
 /* ---------- 乱数（決定的） ---------- */
 function rng(seed){ return function(){ seed|=0; seed = seed+0x6D2B79F5|0;
@@ -1604,10 +1609,11 @@ let sceneH = 560, TARGET_DY = 110, HOSE_FLOOR = 542;
 let foamPct = 0, cleanPct = 0, runSeq = 0;
 let curScale = 1;
 
+let cellMap = new Map();
 function buildTarget(idx, showIntro){
   targetIdx = idx; runSeq++;
   setPhase("foam");
-  bodyG.innerHTML = ""; mudG.innerHTML = ""; foamG.innerHTML = ""; fxG.innerHTML = "";
+  bodyG.innerHTML = "";
   parts.length = 0;
   /* 対象ごとの相対サイズ（実物感の大小）: 足元をピボットに拡縮 */
   curScale = TARGETS[idx].size || 1;
@@ -1625,35 +1631,23 @@ function buildTarget(idx, showIntro){
     if(!solids.some(s=>inside(s,cx,cy - TARGET_DY))) continue;
     /* 描画は targetScale で拡縮される。セルも同じ拡縮で描かれるため登録は一致し、
        噴射判定には拡縮後の表示位置 (rx, ry) を使う */
-    const cell = { cx, cy,
+    const cell = { cx, cy, gc: c, gr: r,
       rx: 200 + (cx - 200)*curScale, ry: pivotY + (cy - pivotY)*curScale,
       mud: (rand()<0.12 ? 0.5+rand()*0.2 : 0.72+rand()*0.28), foam: 0 };
-    /* 泥レイヤー（質感: 大小の泥はね＋斑点） */
-    const mg = document.createElementNS(SVGNS,"g");
-    cell.mudCircles = [];
+    /* 泥レイヤー（質感: 大小の泥はね＋斑点）— canvas描画用データとして保持 */
+    cell.mudBlobs = [];
     for(let i=0;i<3;i++){
-      const cir = document.createElementNS(SVGNS,"circle");
-      cir.setAttribute("cx", cx + (rand()-0.5)*9); cir.setAttribute("cy", cy + (rand()-0.5)*9);
-      cir.setAttribute("r", (i===0? 9.5 : 5.5+rand()*3.5).toFixed(1));
-      cir.setAttribute("fill", MUD_FILLS[Math.floor(rand()*MUD_FILLS.length)]);
-      cir.setAttribute("stroke","rgba(62,39,35,.25)"); cir.setAttribute("stroke-width","0.6");
-      cir.dataset.b = cir.getAttribute("r");
-      mg.appendChild(cir); cell.mudCircles.push(cir);
+      cell.mudBlobs.push({ dx:(rand()-0.5)*9, dy:(rand()-0.5)*9,
+        r: i===0 ? 9.5 : 5.5+rand()*3.5,
+        fill: MUD_FILLS[Math.floor(rand()*MUD_FILLS.length)] });
     }
-    const spk = document.createElementNS(SVGNS,"circle");
-    spk.setAttribute("cx", cx + (rand()-0.5)*10); spk.setAttribute("cy", cy + (rand()-0.5)*10);
-    spk.setAttribute("r", (1.4+rand()*1.4).toFixed(1)); spk.setAttribute("fill", "#3e2723"); spk.setAttribute("opacity","0.55");
-    mg.appendChild(spk);
-    const spk2 = document.createElementNS(SVGNS,"circle");
-    spk2.setAttribute("cx", cx + (rand()-0.5)*12); spk2.setAttribute("cy", cy + (rand()-0.5)*12);
-    spk2.setAttribute("r", (1+rand()).toFixed(1)); spk2.setAttribute("fill", "#d7ccc8"); spk2.setAttribute("opacity","0.5");
-    mg.appendChild(spk2);
-    mudG.appendChild(mg); cell.mudG = mg;
-    /* 泡レイヤー（つやのある泡クラスター） */
-    const fg = document.createElementNS(SVGNS,"g");
-    fg.setAttribute("class","foamCell");
-    fg.style.animationDuration = (0.65 + rand()*0.8).toFixed(2)+"s";
-    fg.style.animationDelay = (-rand()*1.2).toFixed(2)+"s";
+    cell.specks = [
+      { dx:(rand()-0.5)*10, dy:(rand()-0.5)*10, r:1.4+rand()*1.4, fill:"#3e2723", op:0.55 },
+      { dx:(rand()-0.5)*12, dy:(rand()-0.5)*12, r:1+rand(), fill:"#d7ccc8", op:0.5 }
+    ];
+    /* 泡レイヤー（つやのある泡クラスター）— canvas描画用データとして保持 */
+    cell.pulseDur = 0.65 + rand()*0.8;
+    cell.pulseOff = rand()*6.28;
     const partsDef = [
       {dx:1, dy:3, r:12.5, fill:"#7fb2d9", op:0.20},
       {dx:0, dy:0, r:14.2, fill:"#ffffff", stroke:"rgba(110,165,220,.40)"},
@@ -1667,33 +1661,19 @@ function buildTarget(idx, showIntro){
       {dx:3.5, dy:2.5, r:5.8, fill:"#fdeef7", op:0.55},
       {dx:-3.5, dy:-5, r:3.4, fill:"#ffffff", op:0.95}
     ];
-    cell.foamCircles = partsDef.map(p=>{
-      const cir = document.createElementNS(SVGNS,"circle");
-      cir.setAttribute("cx", cx + p.dx + (rand()-0.5)*3); cir.setAttribute("cy", cy + p.dy + (rand()-0.5)*3);
-      cir.setAttribute("r", p.r); cir.setAttribute("fill", p.fill);
-      if(p.stroke){ cir.setAttribute("stroke", p.stroke); cir.setAttribute("stroke-width","0.7"); }
-      if(p.op!==undefined) cir.setAttribute("opacity", p.op);
-      cir.dataset.baseR = (p.r * (0.85 + rand()*0.35)).toFixed(2);
-      fg.appendChild(cir); return cir;
-    });
+    cell.foamParts = partsDef.map(p=>({ dx: p.dx + (rand()-0.5)*3, dy: p.dy + (rand()-0.5)*3,
+      baseR: p.r * (0.85 + rand()*0.35), fill: p.fill, stroke: p.stroke, op: p.op }));
+    cell.foamBaseRSum = cell.foamParts.reduce((a,p)=>a+p.baseR, 0);
     /* プクプク生まれてはじける小さい泡（ブクブク感） */
-    cell.popBubbles = [];
+    cell.pops = [];
     for(let i=0;i<2;i++){
-      const cir = document.createElementNS(SVGNS,"circle");
-      cir.setAttribute("cx", cx + (rand()-0.5)*17); cir.setAttribute("cy", cy + (rand()-0.5)*17);
-      cir.setAttribute("r", (2 + rand()*2.2).toFixed(1));
-      cir.setAttribute("fill", "#ffffff"); cir.setAttribute("opacity","0.9");
-      cir.setAttribute("stroke","rgba(110,165,220,.35)"); cir.setAttribute("stroke-width","0.6");
-      cir.setAttribute("class","foamPop");
-      cir.style.animationDuration = (1.1 + rand()*1.6).toFixed(2)+"s";
-      cir.style.animationDelay = (-rand()*2.4).toFixed(2)+"s";
-      fg.appendChild(cir); cell.popBubbles.push(cir);
+      cell.pops.push({ dx:(rand()-0.5)*17, dy:(rand()-0.5)*17, r:2 + rand()*2.2,
+        dur: 1.1 + rand()*1.6, off: rand()*2.4 });
     }
-    fg.setAttribute("opacity","0");
-    foamG.appendChild(fg); cell.foamG = fg;
     cells.push(cell);
   }
-  updateCellVisuals(cells);
+  cellMap = new Map();
+  for(const cell of cells) cellMap.set(cell.gc + "," + cell.gr, cell);
   resetGun("foam");
   $("nextBtn").classList.add("hidden"); $("chooseBtn").classList.add("hidden");
   targetAll.classList.remove("bounce");
@@ -1703,26 +1683,26 @@ function buildTarget(idx, showIntro){
   if(showIntro) showBig("ホースをもって<br>泡をかけてね", "#0277bd", 2500);
   syncState();
 }
-function updateCellVisuals(list){
-  for(const cell of list){
-    cell.mudG.setAttribute("opacity", cell.mud.toFixed(2));
-    const ms = 0.45 + 0.55*cell.mud;
-    cell.mudCircles.forEach(cir=> cir.setAttribute("r", (parseFloat(cir.dataset.b)*ms).toFixed(1)));
-    cell.foamG.setAttribute("opacity", cell.foam<=0 ? "0" : Math.min(1, cell.foam*1.6).toFixed(2));
-    const fs = 0.35 + 1.18*cell.foam; /* 満タンではセルからはみ出すほど盛り上がる */
-    cell.foamCircles.forEach(cir=> cir.setAttribute("r", (parseFloat(cir.dataset.baseR)*fs).toFixed(1)));
-  }
-}
 function setPhase(p){ phase = p; if(window.WG) WG.phase = p; }
+/* 「全部」を数えるための被覆/清潔の定義:
+   泡が付いた = foam >= COVER_MIN（見た目にもほぼ満タンになる量）
+   きれい = 泡も汚れもほぼゼロ (foam <= CLEAN_MAX かつ mud <= CLEAN_MAX) */
+const COVER_MIN = 0.6, CLEAN_MAX = 0.05;
+let coveredCount = 0, cleanCount = 0;
 function syncState(){
   const total = cells.length || 1;
-  foamPct = Math.round(cells.filter(c=>c.foam>=0.55).length / total * 100);
-  cleanPct = Math.round(cells.filter(c=>c.mud<=0.08).length / total * 100);
+  coveredCount = 0; cleanCount = 0;
+  for(const c of cells){
+    if(c.foam >= COVER_MIN) coveredCount++;
+    if(c.foam <= CLEAN_MAX && c.mud <= CLEAN_MAX) cleanCount++;
+  }
+  foamPct = Math.round(coveredCount / total * 100);
+  cleanPct = Math.round(cleanCount / total * 100);
   const fill = $("meterFill"), star = $("meterStar");
   if(phase==="foam" || phase==="celebrate"){ fill.style.width = foamPct+"%"; fill.classList.remove("clean");
-    $("meterEmoji").textContent = "🫧"; star.classList.toggle("on", foamPct>=85); }
+    $("meterEmoji").textContent = "🫧"; star.classList.toggle("on", coveredCount>=cells.length && cells.length>0); }
   else { fill.style.width = cleanPct+"%"; fill.classList.add("clean");
-    $("meterEmoji").textContent = "✨"; star.classList.toggle("on", cleanPct>=95); }
+    $("meterEmoji").textContent = "✨"; star.classList.toggle("on", cleanCount>=cells.length && cells.length>0); }
   WG.phase = phase; WG.foamPct = foamPct; WG.cleanPct = cleanPct; WG.target = targetIdx;
 }
 
@@ -1793,7 +1773,7 @@ function renderGun(){
 }
 function setGunMode(mode){
   gun.mode = mode;
-  $("gunBody").setAttribute("fill", mode==="foam" ? "url(#gunBodyFoam)" : "url(#gunBodyWater)");
+  $("gunBody").setAttribute("fill", mode==="foam" ? "url(#gunBodyFoamT)" : "url(#gunBodyWaterT)");
   const liq = $("tankLiquid");
   if(mode==="foam"){ liq.setAttribute("fill","#ffffff"); liq.setAttribute("y","-38"); liq.setAttribute("height","14"); }
   else { liq.setAttribute("fill","#29b6f6"); liq.setAttribute("y","-50"); liq.setAttribute("height","26"); }
@@ -1885,6 +1865,98 @@ function drawHose(){
   $("hoseMain").style.display = vis; $("hoseHi").style.display = vis; $("faucetG").style.display = vis;
 }
 
+/* ---------- canvas統合描画（汚れ・泡・パーティクル） ----------
+   以前はセルごとに約18個のSVG円＋セル単位のCSSアニメーション（約390個）で
+   描いていたのを、1枚のcanvasへの一括描画に置き換えた（ノード数と再描画を削減）。
+   見た目のパラメータ（泡クラスターの形・脈動・小泡のポップ）は従来どおり。 */
+const TAU = Math.PI*2;
+function drawCanvas(now){
+  if(titleEl && !titleEl.classList.contains("hide")) return; /* タイトル表示中は裏を描かない */
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if(w < 10 || h < 10 || !cv.width) return;
+  const dpr = cv.width / w;
+  const sc = Math.min(w/400, h/sceneH);
+  const ctx = cvCtx;
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  ctx.setTransform(dpr*sc, 0, 0, dpr*sc, dpr*(w-400*sc)/2, dpr*(h-sceneH*sc)/2);
+  const t = now/1000, cs = curScale;
+  for(const cell of cells){
+    if(cell.mud > 0.02){
+      const ms = (0.45 + 0.55*cell.mud) * cs;
+      ctx.globalAlpha = cell.mud;
+      ctx.strokeStyle = "rgba(62,39,35,.25)"; ctx.lineWidth = 0.6*cs;
+      for(const b of cell.mudBlobs){
+        ctx.fillStyle = b.fill;
+        ctx.beginPath(); ctx.arc(cell.rx + b.dx*cs, cell.ry + b.dy*cs, b.r*ms, 0, TAU); ctx.fill(); ctx.stroke();
+      }
+      for(const sp of cell.specks){
+        ctx.globalAlpha = cell.mud * sp.op;
+        ctx.fillStyle = sp.fill;
+        ctx.beginPath(); ctx.arc(cell.rx + sp.dx*cs, cell.ry + sp.dy*cs, sp.r*cs, 0, TAU); ctx.fill();
+      }
+    }
+    if(cell.foam > 0.02){
+      /* 満タンではセルからはみ出すほど盛り上がる＋ブクブク脈動（旧CSSアニメーション相当） */
+      const fs = 0.35 + 1.18*cell.foam;
+      const pulse = 1.06 + 0.16*Math.sin(TAU * t/(2*cell.pulseDur) + cell.pulseOff);
+      const R = fs * pulse * cs, fa = Math.min(1, cell.foam*1.6);
+      for(const p of cell.foamParts){
+        ctx.globalAlpha = fa * (p.op!==undefined ? p.op : 1);
+        ctx.fillStyle = p.fill;
+        ctx.beginPath(); ctx.arc(cell.rx + p.dx*cs, cell.ry + p.dy*cs, Math.max(0.1, p.baseR*R), 0, TAU); ctx.fill();
+        if(p.stroke){ ctx.globalAlpha = fa; ctx.strokeStyle = p.stroke; ctx.lineWidth = 0.7*cs; ctx.stroke(); }
+      }
+      /* プクッと生まれてはじける小さい泡 */
+      if(cell.foam > 0.25){
+        for(const pb of cell.pops){
+          const k = ((t + pb.off) % pb.dur) / pb.dur;
+          if(k > 0.78) continue;
+          let s, a;
+          if(k < 0.35){ s = 0.15 + k/0.35; a = 0.95 * (k/0.35); }
+          else if(k < 0.55){ s = 1.15 - 0.15*((k-0.35)/0.2); a = 0.9; }
+          else { const u = (k-0.55)/0.23; s = 1 + 0.45*u; a = 0.9*(1-u); }
+          ctx.globalAlpha = a * fa;
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath(); ctx.arc(cell.rx + pb.dx*cs, cell.ry + pb.dy*cs, Math.max(0.1, pb.r*s*fs*cs), 0, TAU); ctx.fill();
+          ctx.strokeStyle = "rgba(110,165,220,.35)"; ctx.lineWidth = 0.6*cs; ctx.stroke();
+        }
+      }
+    }
+  }
+  /* パーティクル */
+  for(const P of parts){
+    if(P.kind==="jet"){
+      const fade = P.life > P.max-0.12 ? Math.max(0, 1-(P.life-(P.max-0.12))/0.12) : 1;
+      ctx.globalAlpha = 0.9*fade; ctx.fillStyle = "#4fc3f7";
+      ctx.beginPath(); ctx.arc(P.x, P.y, P.r, 0, TAU); ctx.fill();
+    } else if(P.kind==="foamJet"){
+      ctx.globalAlpha = Math.max(0, 0.95*(1-P.life/P.max)); ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.arc(P.x, P.y, P.r0 + P.life*15, 0, TAU); ctx.fill();
+    } else if(P.kind==="drop"){
+      const fade = P.life > P.max-0.3 ? Math.max(0, 1-(P.life-(P.max-0.3))/0.3) : 1;
+      ctx.globalAlpha = 0.85*fade; ctx.fillStyle = P.fill;
+      ctx.beginPath(); ctx.arc(P.x, P.y, P.r, 0, TAU); ctx.fill();
+    } else if(P.kind==="flow"){
+      const fade = P.life > P.max-0.2 ? Math.max(0, 1-(P.life-(P.max-0.2))/0.2) : 1;
+      ctx.globalAlpha = 0.92*fade; ctx.fillStyle = P.fill;
+      ctx.beginPath(); ctx.ellipse(P.x, P.y, P.r, P.r*1.7, 0, 0, TAU); ctx.fill();
+    } else if(P.kind==="foamP"){
+      ctx.globalAlpha = Math.max(0, 0.9*(1-P.life/P.max)); ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.arc(P.x, P.y, P.r, 0, TAU); ctx.fill();
+    } else if(P.kind==="mist"){
+      const k = P.life/P.max;
+      ctx.globalAlpha = Math.max(0, 0.5*(1-k)); ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.arc(P.x, P.y, 4 + k*9, 0, TAU); ctx.fill();
+    } else { /* ring */
+      const k = P.life/P.max;
+      ctx.globalAlpha = Math.max(0, 0.7*(1-k)); ctx.strokeStyle = "#81d4fa"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(P.x, P.y, 4 + k*17, 0, TAU); ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
 /* ---------- フェーズ遷移 ---------- */
 function onFoamDone(){
   const seq = runSeq;
@@ -1931,59 +2003,46 @@ let lastJet = null;
 function spawnJet(kind, tip, dir){
   const cap = kind==="jet" ? 260 : 240;
   if(parts.filter(p=>p.kind===kind).length > cap) return;
-  const cir = document.createElementNS(SVGNS,"circle");
   const sx = tip.x + (Math.random()-0.5)*3, sy = tip.y + (Math.random()-0.5)*3;
-  cir.setAttribute("cx", sx); cir.setAttribute("cy", sy);
   const px = -dir[1], py = dir[0], sp = (Math.random()-0.5)*64;
-  const P = { el:cir, kind, x:sx, y:sy, life:0 };
+  const P = { kind, x:sx, y:sy, life:0 };
   if(kind==="jet"){
     const v = 340 + Math.random()*140;
-    cir.setAttribute("r", (2.2 + Math.random()*1.6).toFixed(1));
-    cir.setAttribute("fill", "#4fc3f7"); cir.setAttribute("opacity","0.9");
+    P.r = 2.2 + Math.random()*1.6;
     P.vx = dir[0]*v + px*sp; P.vy = dir[1]*v + py*sp; P.max = 0.5;
   } else {
     const v = 235 + Math.random()*95;
     P.r0 = 3.2 + Math.random()*2.4;
-    cir.setAttribute("r", P.r0.toFixed(1));
-    cir.setAttribute("fill", "#ffffff"); cir.setAttribute("opacity","0.95");
     P.vx = dir[0]*v + px*sp; P.vy = dir[1]*v + py*sp; P.max = 0.46;
   }
-  fxG.appendChild(cir); parts.push(P);
+  parts.push(P);
   spawnLog.push([sx, sy]); if(spawnLog.length > 40) spawnLog.shift();
 }
 function spawnPart(kind, x, y, muddy){
   const cap = kind==="drop" ? 170 : kind==="flow" ? 130 : 70;
   if(parts.filter(p=>p.kind===kind).length > cap) return;
-  const cir = document.createElementNS(SVGNS, kind==="flow" ? "ellipse" : "circle");
-  cir.setAttribute("cx", x); cir.setAttribute("cy", y);
-  const P = { el:cir, kind, x, y, life:0 };
+  const P = { kind, x, y, life:0 };
   if(kind==="flow"){ /* 流れ落ちる泡・汚れ水 */
     P.r = 3 + Math.random()*3.6;
-    cir.setAttribute("rx", P.r.toFixed(1)); cir.setAttribute("ry", (P.r*1.7).toFixed(1));
-    cir.setAttribute("fill", muddy ? "#a1887f" : "#ffffff"); cir.setAttribute("opacity","0.92");
+    P.fill = muddy ? "#a1887f" : "#ffffff";
     P.vx = (Math.random()-0.5)*22; P.vy = 130+Math.random()*110; P.max = 0.55;
   } else if(kind==="drop"){
-    cir.setAttribute("r", (2.2 + Math.random()*2.4).toFixed(1));
-    cir.setAttribute("fill", muddy ? "#8d6e63" : "#4fc3f7"); cir.setAttribute("opacity","0.85");
+    P.r = 2.2 + Math.random()*2.4;
+    P.fill = muddy ? "#8d6e63" : "#4fc3f7";
     P.vx = (Math.random()-0.5)*36; P.vy = 60+Math.random()*80; P.max = 0.8;
   } else if(kind==="foamP"){
-    cir.setAttribute("r", (2.8 + Math.random()*3).toFixed(1));
-    cir.setAttribute("fill", "#ffffff"); cir.setAttribute("opacity","0.9");
+    P.r = 2.8 + Math.random()*3;
+    P.fill = "#ffffff";
     P.vx = (Math.random()-0.5)*54; P.vy = 34+Math.random()*66; P.max = 0.34;
   } else { /* mist */
-    cir.setAttribute("r", 4); cir.setAttribute("fill","#ffffff"); cir.setAttribute("opacity","0.5");
+    P.r = 4; P.fill = "#ffffff";
     P.vx = 0; P.vy = -6; P.max = 0.28;
   }
-  fxG.appendChild(cir); parts.push(P);
+  parts.push(P);
 }
 function spawnRing(x, y){
   if(parts.filter(p=>p.kind==="ring").length > 24) return;
-  const cir = document.createElementNS(SVGNS,"circle");
-  cir.setAttribute("cx", x); cir.setAttribute("cy", y); cir.setAttribute("r", 4);
-  cir.setAttribute("fill","none"); cir.setAttribute("stroke","#81d4fa"); cir.setAttribute("stroke-width","2");
-  cir.setAttribute("opacity","0.7");
-  fxG.appendChild(cir);
-  parts.push({ el:cir, kind:"ring", x, y, vx:0, vy:0, life:0, max:0.35 });
+  parts.push({ kind:"ring", x, y, vx:0, vy:0, life:0, max:0.35 });
 }
 
 /* ---------- 効果の適用 ---------- */
@@ -1998,14 +2057,24 @@ function applyFoam(x, y, s){
     cell.foam = clamp(cell.foam + s*(0.75+1.15*fall), 0, 1);
     if(cell.foam !== before) touched.push(cell);
   }
+  /* 泡の広がり: 満タンのセルから隣のセルへ泡が少しずつ回り込む。
+     端の1セルだけ残って進めなくなる事態を防ぐ */
+  for(const cell of touched){
+    if(cell.foam < 0.999) continue;
+    const nb = [cellMap.get((cell.gc+1)+","+cell.gr), cellMap.get((cell.gc-1)+","+cell.gr),
+                cellMap.get(cell.gc+","+(cell.gr+1)), cellMap.get(cell.gc+","+(cell.gr-1))];
+    for(const n of nb){
+      if(n && n.foam < 1) n.foam = clamp(n.foam + s*0.55, 0, 1);
+    }
+  }
   if(touched.length){
-    updateCellVisuals(touched);
     if(Math.random()<0.75) Snd.pop(0.07);
     const now = performance.now();
     if(now - lastVibe > 350){ lastVibe = now; try{ navigator.vibrate && navigator.vibrate(10); }catch(e){} }
   }
   syncState();
-  if(phase==="foam" && foamPct>=85) onFoamDone();
+  /* バッチリは「全部のセルに泡が付いたら」だけ出す */
+  if(phase==="foam" && cells.length>0 && coveredCount>=cells.length) onFoamDone();
 }
 function applyShower(x, y, s){
   if(phase!=="wash") return;
@@ -2021,7 +2090,6 @@ function applyShower(x, y, s){
     if(cell.foam!==bF || cell.mud!==bM){ touched.push(cell); mudSum += cell.mud; mudN++; washed += (bF-cell.foam) + (bM-cell.mud); }
   }
   if(touched.length){
-    updateCellVisuals(touched);
     const muddy = mudN && (mudSum/mudN) > 0.25;
     for(let i=0;i<4;i++) spawnPart("drop", x+(Math.random()-0.5)*52, y+(Math.random()-0.5)*22, muddy && Math.random()<0.6);
     /* 泡と汚れが水と一緒に下へ流れ落ちる表現 */
@@ -2031,20 +2099,21 @@ function applyShower(x, y, s){
     if(Math.random()<0.3) Snd.pop(0.02, 900+Math.random()*500);
   }
   syncState();
-  if(phase==="wash" && cleanPct>=95) onWashDone();
+  /* 完了は「泡も汚れも全部落ちたら」だけ出す */
+  if(phase==="wash" && cells.length>0 && cleanCount>=cells.length) onWashDone();
 }
 
 /* ---------- ポインタ操作（ガンをつかむ） ---------- */
 const pointer = { down:false, x:0, y:0 };
 function toVB(e){
-  const pt = scene.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
-  const m = scene.getScreenCTM(); if(!m) return {x:0,y:0};
+  const pt = sceneTop.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+  const m = sceneTop.getScreenCTM(); if(!m) return {x:0,y:0};
   const p = pt.matrixTransform(m.inverse()); return { x:p.x, y:p.y };
 }
-scene.addEventListener("pointerdown", e=>{
+sceneTop.addEventListener("pointerdown", e=>{
   Snd.init();
   const p = toVB(e); pointer.down = true; pointer.x = p.x; pointer.y = p.y;
-  try{ scene.setPointerCapture(e.pointerId); }catch(err){}
+  try{ sceneTop.setPointerCapture(e.pointerId); }catch(err){}
   if((phase==="foam" || phase==="wash") && gun.state==="stand"){
     if(Math.hypot(p.x-gun.x, p.y-gun.y) < 118){
       gun.state = "held";
@@ -2054,7 +2123,7 @@ scene.addEventListener("pointerdown", e=>{
   }
   e.preventDefault();
 });
-scene.addEventListener("pointermove", e=>{
+sceneTop.addEventListener("pointermove", e=>{
   if(!pointer.down) return;
   const p = toVB(e); pointer.x = p.x; pointer.y = p.y;
 });
@@ -2063,8 +2132,8 @@ function pointerEnd(){
   Snd.stopNoise("spray"); Snd.stopNoise("shower");
   if(gun.state==="held") gunReturn();
 }
-scene.addEventListener("pointerup", pointerEnd);
-scene.addEventListener("pointercancel", pointerEnd);
+sceneTop.addEventListener("pointerup", pointerEnd);
+sceneTop.addEventListener("pointercancel", pointerEnd);
 
 /* ---------- メインループ ---------- */
 let lastT = performance.now(), spraying = false;
@@ -2119,48 +2188,30 @@ function frame(now){
   } else if(spraying){
     Snd.stopNoise("spray"); Snd.stopNoise("shower"); spraying = false;
   }
-  /* パーティクル更新 */
+  /* パーティクル更新（物理のみ。描画は drawCanvas がまとめて行う） */
   for(let i=parts.length-1;i>=0;i--){ const P = parts[i];
     P.life += dt;
     if(P.kind==="flow"){
       P.vy += 300*dt; P.x += P.vx*dt; P.y += P.vy*dt;
-      P.el.setAttribute("cx", P.x.toFixed(1)); P.el.setAttribute("cy", P.y.toFixed(1));
-      if(P.life > P.max-0.2) P.el.setAttribute("opacity", Math.max(0, 0.92*(1-(P.life-(P.max-0.2))/0.2)).toFixed(2));
-      if(P.y > sceneH-12 || P.life > P.max){ P.el.remove(); parts.splice(i,1); }
+      if(P.y > sceneH-12 || P.life > P.max) parts.splice(i,1);
     } else if(P.kind==="drop"){
       P.vy += 520*dt; P.x += P.vx*dt; P.y += P.vy*dt;
-      P.el.setAttribute("cx", P.x.toFixed(1)); P.el.setAttribute("cy", P.y.toFixed(1));
-      if(P.life > P.max-0.3) P.el.setAttribute("opacity", Math.max(0, 0.85*(1-(P.life-(P.max-0.3))/0.3)).toFixed(2));
-      if(P.y > sceneH-14 || P.life > P.max){ P.el.remove(); parts.splice(i,1); }
+      if(P.y > sceneH-14 || P.life > P.max) parts.splice(i,1);
     } else if(P.kind==="jet"){
       P.vy += 460*dt; P.x += P.vx*dt; P.y += P.vy*dt;
-      P.el.setAttribute("cx", P.x.toFixed(1)); P.el.setAttribute("cy", P.y.toFixed(1));
-      if(P.life > P.max-0.12) P.el.setAttribute("opacity", Math.max(0, 0.9*(1-(P.life-(P.max-0.12))/0.12)).toFixed(2));
-      if(P.life > P.max || P.y > sceneH-10){ P.el.remove(); parts.splice(i,1); }
+      if(P.life > P.max || P.y > sceneH-10) parts.splice(i,1);
     } else if(P.kind==="foamJet"){
       const dr = Math.max(0, 1-2.6*dt); P.vx *= dr; P.vy = P.vy*dr + 90*dt;
       P.x += P.vx*dt; P.y += P.vy*dt;
-      P.el.setAttribute("cx", P.x.toFixed(1)); P.el.setAttribute("cy", P.y.toFixed(1));
-      P.el.setAttribute("r", (P.r0 + P.life*15).toFixed(1));
-      P.el.setAttribute("opacity", Math.max(0, 0.95*(1-P.life/P.max)).toFixed(2));
-      if(P.life > P.max){ P.el.remove(); parts.splice(i,1); }
+      if(P.life > P.max) parts.splice(i,1);
     } else if(P.kind==="foamP"){
       P.x += P.vx*dt; P.y += P.vy*dt;
-      P.el.setAttribute("cx", P.x.toFixed(1)); P.el.setAttribute("cy", P.y.toFixed(1));
-      P.el.setAttribute("opacity", Math.max(0, 0.9*(1-P.life/P.max)).toFixed(2));
-      if(P.life > P.max){ P.el.remove(); parts.splice(i,1); }
-    } else if(P.kind==="mist"){
-      const k = P.life/P.max;
-      P.el.setAttribute("r", (4 + k*9).toFixed(1));
-      P.el.setAttribute("opacity", Math.max(0, 0.5*(1-k)).toFixed(2));
-      if(k >= 1){ P.el.remove(); parts.splice(i,1); }
-    } else { /* ring */
-      const k = P.life/P.max;
-      P.el.setAttribute("r", (4 + k*17).toFixed(1));
-      P.el.setAttribute("opacity", Math.max(0, 0.7*(1-k)).toFixed(2));
-      if(k >= 1){ P.el.remove(); parts.splice(i,1); }
+      if(P.life > P.max) parts.splice(i,1);
+    } else { /* mist / ring */
+      if(P.life >= P.max) parts.splice(i,1);
     }
   }
+  drawCanvas(now);
   requestAnimationFrame(frame);
 }
 
@@ -2321,11 +2372,13 @@ const WG = {
     for(const c of cells){
       if(c.foam <= 0) continue;
       visCells++;
-      for(const cir of c.foamCircles) visualR += parseFloat(cir.getAttribute("r"));
+      visualR += c.foamBaseRSum * (0.35 + 1.18*c.foam);
     }
     return { particles: byKind, totalParts: parts.length,
              foamVisualR: Math.round(visualR), foamedCells: visCells, cellCount: cells.length };
   },
+  coverage(){ return { covered: coveredCount, clean: cleanCount, total: cells.length,
+             foamPct, cleanPct }; },
   measure(){ const r = bodyG.getBoundingClientRect(), sr = scene.getBoundingClientRect();
     return { name: TARGETS[targetIdx].name, scale: curScale,
              bodyW: Math.round(r.width), sceneW: Math.round(sr.width),
@@ -2338,6 +2391,11 @@ function fitScene(){
   if(r.width > 50 && r.height > 50)
     sceneH = Math.round(clamp(400 * r.height / r.width, 460, 660));
   scene.setAttribute("viewBox", `0 0 400 ${sceneH}`);
+  sceneTop.setAttribute("viewBox", `0 0 400 ${sceneH}`);
+  if(r.width > 50 && r.height > 50){
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+  }
   $("skyRect").setAttribute("height", sceneH);
   TARGET_DY = sceneH - 450;
   $("groundG").setAttribute("transform", `translate(0 ${TARGET_DY})`);
