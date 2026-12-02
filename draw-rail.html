@@ -300,7 +300,7 @@ let puffTimer = 0;
 let muted = false;
 
 /* ---- tap-to-jump (while running) ---- */
-const JUMP_DUR = 0.6, JUMP_H = 50, TAP_JUMP_R = 60;
+const JUMP_DUR = 0.6, JUMP_H = 50;
 let jumping = false, jumpT = 0, jumpCount = 0;
 
 /* ---- settings (persisted volumes) ---- */
@@ -732,11 +732,10 @@ function vehicleCenter(){
   }
   return p;
 }
-function tryVehicleTap(p){
+function tryJumpTap(){
   if (phase !== "running" || jumping) return false;
-  const c = vehicleCenter();
-  if (Math.hypot(c.x - p.x, c.y - p.y) <= TAP_JUMP_R) { startJump(c); return true; }
-  return false;
+  startJump(vehicleCenter());
+  return true;
 }
 function placeVehicle(d){
   if (samples.length < 2) { vehicleEl.style.display = "none"; return null; }
@@ -830,7 +829,7 @@ function evPos(ev){
 cv.addEventListener("pointerdown", ev => {
   ensureAudio();
   const p = evPos(ev);
-  if (phase === "running") { tryVehicleTap(p); ev.preventDefault(); return; }
+  if (phase === "running") { tryJumpTap(); ev.preventDefault(); return; }
   if (phase === "done") { rawPts = []; samples = []; totalLen = 0; puffs = []; confetti = []; phase = "draw"; }
   drawing = true;
   try { cv.setPointerCapture(ev.pointerId); } catch(e) {}
@@ -912,7 +911,7 @@ window.DR = {
   get pointCount(){ return samples.length; },
   get rawCount(){ return rawPts.length; },
   get jumpCount(){ return jumpCount; },
-  tapVehicle(){ return tryVehicleTap(vehicleCenter()); },
+  tapJump(){ return tryJumpTap(); },
   get airborne(){ return jumping; },
   jumpOffset(){ return jumpOffsetNow(); },
   audioBufs(){ return Object.keys(BUFS); },
