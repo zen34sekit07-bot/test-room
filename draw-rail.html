@@ -14,10 +14,11 @@
   }
   /* ---------- top bar ---------- */
   #bar {
-    display:flex; align-items:center; gap:8px; padding:8px 10px;
+    display:flex; flex-direction:column; gap:8px; padding:8px 10px;
     background:linear-gradient(180deg,#fff8e6,#ffedb8);
-    border-bottom:3px solid #f0c94e; z-index:20; flex-wrap:wrap;
+    border-bottom:3px solid #f0c94e; z-index:20;
   }
+  .bar-row { display:flex; align-items:center; gap:8px; width:100%; }
   .tab {
     display:flex; align-items:center; gap:5px;
     font:inherit; font-size:19px; font-weight:900; color:#7a6a53;
@@ -46,8 +47,7 @@
   }
   .sbtn:active { transform:translateY(2px); box-shadow:none; }
   .sbtn:disabled { opacity:.45; box-shadow:none; cursor:default; }
-  #jump-btn.on { background:#ffe3b3; border-color:#f08c00; color:#b25f00; box-shadow:0 3px 0 #f08c00; }
-  #mute-btn, #settings-btn { min-width:56px; font-size:21px; padding:8px 6px; }
+  #settings-btn { min-width:56px; font-size:21px; padding:8px 6px; margin-left:auto; }
   button:disabled { pointer-events:none; }
   /* ---------- stage ---------- */
   #stage {
@@ -96,6 +96,17 @@
     font-size:16px; font-weight:900; color:#5b4a2f; margin:12px 0;
   }
   .vol-row input[type="range"] { flex:1; accent-color:#2fb84d; height:32px; }
+  .sound-row {
+    display:flex; align-items:center; gap:10px;
+    font-size:16px; font-weight:900; color:#5b4a2f; margin:12px 0;
+  }
+  #sound-toggle {
+    margin-left:auto; font:inherit; font-size:16px; font-weight:900; color:#5b4a2f;
+    background:#fff; border:3px solid #d8c9a3; border-radius:999px;
+    padding:6px 18px; min-height:44px; cursor:pointer; box-shadow:0 3px 0 #d8c9a3;
+  }
+  #sound-toggle:active { transform:translateY(2px); box-shadow:none; }
+  #sound-toggle.off { background:#ececec; color:#9a9a9a; box-shadow:none; }
   .credit { text-align:center; font-size:12.5px; color:#9a8a6d; margin:14px 0 12px; }
   #settings-close {
     display:block; margin:0 auto; font:inherit; font-size:18px; font-weight:900; color:#fff;
@@ -107,13 +118,15 @@
 </head>
 <body>
 <div id="bar">
-  <button class="tab on" data-mode="train" id="tab-train"><span class="ic">🚃</span>でんしゃ</button>
-  <button class="tab" data-mode="car" id="tab-car"><span class="ic">🚗</span>くるま</button>
-  <button class="sbtn" id="jump-btn" disabled>▲ ジャンプだい</button>
-  <button id="launch-btn" disabled>はっしゃ！</button>
-  <button class="sbtn" id="clear-btn" disabled>🗑 けす</button>
-  <button class="sbtn" id="settings-btn" aria-label="せってい">⚙</button>
-  <button class="sbtn" id="mute-btn" aria-label="おと">🔊</button>
+  <div class="bar-row">
+    <button class="tab on" data-mode="train" id="tab-train"><span class="ic">🚃</span>でんしゃ</button>
+    <button class="tab" data-mode="car" id="tab-car"><span class="ic">🚗</span>くるま</button>
+    <button class="sbtn" id="settings-btn" aria-label="せってい">⚙</button>
+  </div>
+  <div class="bar-row">
+    <button id="launch-btn" disabled>はっしゃ！</button>
+    <button class="sbtn" id="clear-btn" disabled>🗑 けす</button>
+  </div>
 </div>
 <div id="stage">
   <div class="hill h1"></div>
@@ -130,6 +143,7 @@
     <div class="set-title">せってい</div>
     <label class="vol-row">効果音<input type="range" id="se-vol" min="0" max="100" step="1" value="100" aria-label="効果音の音量"></label>
     <label class="vol-row">BGM<input type="range" id="bgm-vol" min="0" max="100" step="1" value="60" aria-label="BGMの音量"></label>
+    <div class="sound-row">おと<button id="sound-toggle" aria-label="おとのオンオフ">🔊 オン</button></div>
     <div class="credit">音楽：魔王魂／効果音：効果音ラボ</div>
     <button id="settings-close">とじる</button>
   </div>
@@ -144,9 +158,8 @@ const ctx = cv.getContext("2d");
 const vehicleEl = document.getElementById("vehicle");
 const launchBtn = document.getElementById("launch-btn");
 const clearBtn = document.getElementById("clear-btn");
-const jumpBtn = document.getElementById("jump-btn");
-const muteBtn = document.getElementById("mute-btn");
 const settingsBtn = document.getElementById("settings-btn");
+const soundToggle = document.getElementById("sound-toggle");
 const settingsOverlay = document.getElementById("settings-overlay");
 const hintEl = document.getElementById("hint");
 
@@ -286,11 +299,8 @@ let confetti = [];                // celebration particles
 let puffTimer = 0;
 let muted = false;
 
-/* ---- jump ramps ---- */
-let ramps = [];                   // {d, hit}
-let rampMode = false;
-const MAX_RAMPS = 3;
-const JUMP_DUR = 0.48, JUMP_H = 19;
+/* ---- tap-to-jump (while running) ---- */
+const JUMP_DUR = 0.6, JUMP_H = 50, TAP_JUMP_R = 60;
 let jumping = false, jumpT = 0, jumpCount = 0;
 
 /* ---- settings (persisted volumes) ---- */
@@ -579,14 +589,7 @@ function roofNormal(ang){
   const s = Math.cos(ang) >= 0 ? 1 : -1;
   return { x: Math.sin(ang) * s, y: -Math.cos(ang) * s };
 }
-function nearestOnPath(p){
-  let best = null, bd = 1e9;
-  for (const s of samples) {
-    const dd = Math.hypot(s.x - p.x, s.y - p.y);
-    if (dd < bd) { bd = dd; best = s; }
-  }
-  return best ? { d: best.cum, dist: bd } : null;
-}
+
 
 /* ================= drawing the track ================= */
 function strokePath(pts){
@@ -623,7 +626,6 @@ function drawTrack(){
       ctx.strokeStyle = "#cfd8dc"; ctx.lineWidth = 1.6; strokePath(pts);
     });
   }
-  drawRamps();
 }
 /* ---- goal flag (the ONLY marker): tall pole + waving checkered flag ---- */
 function drawFlag(ts){
@@ -664,38 +666,6 @@ function drawFlag(ts){
   ctx.beginPath(); ctx.fillStyle = "#ffc107"; ctx.arc(bx, topY - 3, 4.6, 0, Math.PI * 2); ctx.fill();
   ctx.beginPath(); ctx.fillStyle = "#ffe082"; ctx.arc(bx - 1.4, topY - 4.4, 1.7, 0, Math.PI * 2); ctx.fill();
 }
-/* ---- jump ramps (wedged onto the path, aligned to tangent) ---- */
-function drawRamps(){
-  for (const r of ramps) {
-    const p = posAt(r.d);
-    const t = { x: Math.cos(p.ang), y: Math.sin(p.ang) };
-    const n = roofNormal(p.ang);
-    const A = { x: p.x - t.x * 30, y: p.y - t.y * 30 };
-    const L = { x: p.x + n.x * 17, y: p.y + n.y * 17 };
-    const B = { x: p.x + t.x * 13, y: p.y + t.y * 13 };
-    ctx.beginPath();
-    ctx.moveTo(A.x, A.y); ctx.lineTo(L.x, L.y); ctx.lineTo(B.x, B.y); ctx.closePath();
-    ctx.fillStyle = "#ffa726"; ctx.fill();
-    // stripes along the slope
-    ctx.save(); ctx.clip();
-    ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = 5;
-    for (let k = -1; k <= 2; k++) {
-      const cxp = A.x + (L.x - A.x) * (0.3 + k * 0.24), cyp = A.y + (L.y - A.y) * (0.3 + k * 0.24);
-      ctx.beginPath();
-      ctx.moveTo(cxp - n.x * 4, cyp - n.y * 4);
-      ctx.lineTo(cxp + n.x * 22, cyp + n.y * 22);
-      ctx.stroke();
-    }
-    ctx.restore();
-    ctx.beginPath();
-    ctx.moveTo(A.x, A.y); ctx.lineTo(L.x, L.y); ctx.lineTo(B.x, B.y); ctx.closePath();
-    ctx.strokeStyle = "#e65100"; ctx.lineWidth = 2.6; ctx.stroke();
-    // support strut
-    ctx.beginPath(); ctx.strokeStyle = "#bf360c"; ctx.lineWidth = 3;
-    ctx.moveTo(L.x, L.y); ctx.lineTo(p.x, p.y); ctx.stroke();
-  }
-}
-
 /* ================= particles ================= */
 function spawnPuff(x, y){
   puffs.push({ x, y, r: mode === "train" ? 5 : 4, age: 0, life: 0.9 + Math.random() * 0.4, vx: (Math.random() - 0.5) * 8, vy: -22 - Math.random() * 10 });
@@ -749,7 +719,24 @@ function drawParticles(dt){
 /* ================= vehicle ================= */
 function jumpOffsetNow(){
   if (!jumping) return 0;
-  return Math.sin(Math.PI * Math.min(1, jumpT / JUMP_DUR)) * JUMP_H;
+  const u = Math.min(1, jumpT / JUMP_DUR);
+  if (u < 0.5) { const w = u * 2; return JUMP_H * (1 - (1 - w) * (1 - w)); }  // rise: ease-out
+  const w = (u - 0.5) * 2; return JUMP_H * (1 - w * w);                        // fall: ease-in
+}
+function vehicleCenter(){
+  const p = posAt(runDist);
+  const jh = jumpOffsetNow();
+  if (jh > 0) {
+    const n = roofNormal(p.ang);
+    p.x += n.x * jh; p.y += n.y * jh;
+  }
+  return p;
+}
+function tryVehicleTap(p){
+  if (phase !== "running" || jumping) return false;
+  const c = vehicleCenter();
+  if (Math.hypot(c.x - p.x, c.y - p.y) <= TAP_JUMP_R) { startJump(c); return true; }
+  return false;
 }
 function placeVehicle(d){
   if (samples.length < 2) { vehicleEl.style.display = "none"; return null; }
@@ -792,14 +779,6 @@ function frame(ts){
     if (jumping) {
       jumpT += dt;
       if (jumpT >= JUMP_DUR) jumping = false;
-    } else {
-      for (const r of ramps) {
-        if (!r.hit && runDist >= r.d - 26) {
-          r.hit = true;
-          startJump(posAt(runDist));
-          break;
-        }
-      }
     }
     const p = placeVehicle(runDist);
     puffTimer -= dt;
@@ -834,15 +813,12 @@ function syncButtons(){
   const hasPath = totalLen >= 50 && samples.length >= 2;
   launchBtn.disabled = !(hasPath && phase !== "running");
   clearBtn.disabled = phase === "running" || rawPts.length === 0;
-  jumpBtn.disabled = phase === "running" || !hasPath;
-  jumpBtn.classList.toggle("on", rampMode);
   document.querySelectorAll(".tab").forEach(t => {
     t.classList.toggle("on", t.dataset.mode === mode);
     t.disabled = phase === "running";
   });
-  if (phase === "running") hintEl.textContent = mode === "train" ? "🚃 ガタンゴトン…" : "🚗 ブーン…";
+  if (phase === "running") hintEl.textContent = mode === "train" ? "🚃 タップで ジャンプ！" : "🚗 タップで ジャンプ！";
   else if (phase === "done") hintEl.textContent = "🎉 とうちゃく！";
-  else if (rampMode) hintEl.textContent = ramps.length >= MAX_RAMPS ? "ジャンプだいは 3つまでだよ" : "せんの うえを タップしてね（" + ramps.length + "/3）";
   else hintEl.textContent = hasPath ? "「はっしゃ！」をおしてね" : "ゆびで せんを かいてね ✏️";
 }
 
@@ -851,35 +827,14 @@ function evPos(ev){
   const r = cv.getBoundingClientRect();
   return { x: ev.clientX - r.left, y: ev.clientY - r.top };
 }
-function handleRampTap(p){
-  // tap near an existing ramp -> remove it
-  for (let i = 0; i < ramps.length; i++) {
-    const rp = posAt(ramps[i].d);
-    if (Math.hypot(rp.x - p.x, rp.y - p.y) <= 38) {
-      ramps.splice(i, 1);
-      sndTap();
-      syncButtons();
-      return;
-    }
-  }
-  const near = nearestOnPath(p);
-  if (near && near.dist <= 54 && ramps.length < MAX_RAMPS) {
-    ramps.push({ d: near.d, hit: false });
-    ramps.sort((a, b) => a.d - b.d);
-    sndTap();
-  }
-  syncButtons();
-}
 cv.addEventListener("pointerdown", ev => {
   ensureAudio();
-  if (phase === "running") return;
   const p = evPos(ev);
-  if (rampMode) { handleRampTap(p); ev.preventDefault(); return; }
-  if (phase === "done") { rawPts = []; samples = []; totalLen = 0; puffs = []; confetti = []; ramps = []; phase = "draw"; }
+  if (phase === "running") { tryVehicleTap(p); ev.preventDefault(); return; }
+  if (phase === "done") { rawPts = []; samples = []; totalLen = 0; puffs = []; confetti = []; phase = "draw"; }
   drawing = true;
   try { cv.setPointerCapture(ev.pointerId); } catch(e) {}
   rawPts = [p];
-  ramps = [];
   rebuildPath();
   syncButtons();
   ev.preventDefault();
@@ -910,11 +865,9 @@ document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () =>
 function launch(){
   if (phase === "running" || totalLen < 50) return;
   ensureAudio();
-  rampMode = false;
   phase = "running";
   runDist = 0;
   jumping = false; jumpT = 0;
-  ramps.forEach(r => { r.hit = false; });
   runSpeed = Math.max(130, Math.min(380, totalLen / 3.0));
   popSound();
   startRunSound();
@@ -923,26 +876,25 @@ function launch(){
 launchBtn.addEventListener("click", launch);
 function clearAll(){
   if (phase === "running") return;
-  rawPts = []; samples = []; totalLen = 0; puffs = []; confetti = []; ramps = []; rampMode = false; phase = "draw";
+  rawPts = []; samples = []; totalLen = 0; puffs = []; confetti = []; phase = "draw";
   jumping = false;
   vehicleEl.style.display = "none";
   syncButtons();
 }
 clearBtn.addEventListener("click", clearAll);
-jumpBtn.addEventListener("click", () => {
+function syncSoundToggle(){
+  soundToggle.textContent = muted ? "🔇 オフ" : "🔊 オン";
+  soundToggle.classList.toggle("off", muted);
+}
+soundToggle.addEventListener("click", () => {
   ensureAudio();
-  if (phase === "running") return;
-  rampMode = !rampMode;
-  sndTap();
-  syncButtons();
-});
-muteBtn.addEventListener("click", () => {
   muted = !muted;
-  muteBtn.textContent = muted ? "🔇" : "🔊";
   if (masterGain) masterGain.gain.value = muted ? 0 : 0.9;
   if (muted) { stopRunSound(); stopBgm(); }
   else if (AC) startBgm();
+  syncSoundToggle();
 });
+syncSoundToggle();
 settingsBtn.addEventListener("click", () => { ensureAudio(); settingsOverlay.hidden = false; });
 document.getElementById("settings-close").addEventListener("click", () => { settingsOverlay.hidden = true; sndTap(); });
 settingsOverlay.addEventListener("click", ev => { if (ev.target === settingsOverlay) settingsOverlay.hidden = true; });
@@ -959,9 +911,8 @@ window.DR = {
   get phase(){ return phase; },
   get pointCount(){ return samples.length; },
   get rawCount(){ return rawPts.length; },
-  get ramps(){ return ramps.map(r => { const p = posAt(r.d); return { d: r.d, x: p.x, y: p.y, ang: p.ang }; }); },
-  get rampMode(){ return rampMode; },
   get jumpCount(){ return jumpCount; },
+  tapVehicle(){ return tryVehicleTap(vehicleCenter()); },
   get airborne(){ return jumping; },
   jumpOffset(){ return jumpOffsetNow(); },
   audioBufs(){ return Object.keys(BUFS); },
@@ -969,8 +920,7 @@ window.DR = {
   pathLength(){ return totalLen; },
   sampleAt(d){ return posAt(d); },
   vehiclePos(){ if (!samples.length) return null; const p = posAt(phase === "running" ? runDist : (phase === "done" ? totalLen : 0)); return { x: p.x, y: p.y }; },
-  setMode, launch, clear: clearAll,
-  setRampMode(v){ rampMode = !!v; syncButtons(); }
+  setMode, launch, clear: clearAll
 };
 
 /* ================= init ================= */
