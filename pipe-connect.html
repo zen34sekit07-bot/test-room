@@ -291,8 +291,26 @@
     0%, 100% { transform:translateY(0) rotate(-1.5deg); }
     50% { transform:translateY(-11px) rotate(1.5deg); }
   }
+  /* hint under the title: letters hop in a wave, one after another */
+  #title-hint {
+    margin-top:12px; white-space:nowrap; line-height:1.2;
+    font-size:clamp(19px, 5.8vw, 36px); font-weight:900; letter-spacing:.05em;
+  }
+  #title-hint span {
+    display:inline-block; color:#1663a6;
+    -webkit-text-stroke:.045em #1663a6;
+    text-shadow:
+      2px 0 0 #fff, -2px 0 0 #fff, 0 2px 0 #fff, 0 -2px 0 #fff,
+      2px 2px 0 #fff, -2px 2px 0 #fff, 2px -2px 0 #fff, -2px -2px 0 #fff,
+      0 6px 8px rgba(22,75,135,.45);
+    animation:hintWave 1.5s ease-in-out infinite;
+  }
+  @keyframes hintWave {
+    0%, 55%, 100% { transform:translateY(0); }
+    27% { transform:translateY(-9px); }
+  }
   /* theme bubbles: tap one to pop it and start the game in that theme */
-  #bubble-field { position:absolute; left:0; right:0; top:21%; bottom:4%; z-index:2; }
+  #bubble-field { position:absolute; left:0; right:0; top:25%; bottom:4%; z-index:2; }
   #deco-field { position:absolute; inset:0; z-index:1; pointer-events:none; overflow:hidden; }
   .bubble {
     position:absolute; width:var(--bs, 200px); height:var(--bs, 200px); border-radius:50%; border:none; cursor:pointer;
@@ -333,7 +351,7 @@
     text-shadow:0 1px 4px rgba(15,65,125,.95), 0 0 7px rgba(15,65,125,.5); letter-spacing:.06em;
   }
   @media (prefers-reduced-motion: reduce) {
-    #game-title span, .bubble, .deco, .cloud { animation:none; }
+    #game-title span, #title-hint span, .bubble, .deco, .cloud { animation:none; }
   }
 </style>
 </head>
@@ -348,6 +366,7 @@
   <div class="cloud" style="top:78%; width:128px; height:40px; animation-duration:75s; animation-delay:-64s; opacity:.9;"></div>
   <div class="title-inner">
     <h1 id="game-title" aria-label="つなげてパズル"><span data-ch="つ" style="color:#ff5d5d; animation-delay:0s;">つ</span><span data-ch="な" style="color:#ff9f2e; animation-delay:.1s;">な</span><span data-ch="げ" style="color:#f5b800; animation-delay:.2s;">げ</span><span data-ch="て" style="color:#39c26d; animation-delay:.3s;">て</span><span data-ch="パ" style="color:#2ea6ff; animation-delay:.4s;">パ</span><span data-ch="ズ" style="color:#7a5cff; animation-delay:.5s;">ズ</span><span data-ch="ル" style="color:#ff6ec7; animation-delay:.6s;">ル</span></h1>
+    <div id="title-hint" aria-hidden="true"><span style="animation-delay:-0.00s;">タ</span><span style="animation-delay:-0.13s;">ッ</span><span style="animation-delay:-0.26s;">プ</span><span style="animation-delay:-0.39s;">で</span><span style="animation-delay:-0.52s;">え</span><span style="animation-delay:-0.65s;">ら</span><span style="animation-delay:-0.78s;">ん</span><span style="animation-delay:-0.91s;">で</span><span style="animation-delay:-1.04s;">ね</span></div>
   </div>
   <div id="deco-field" aria-hidden="true"></div>
   <div id="bubble-field" role="group" aria-label="テーマをえらんでスタート">
@@ -947,6 +966,22 @@ function sndJump(){
   toneAt(340, t, 0.22, "sine", 0.12, seBus, { f2: 920 });
   toneAt(680, t + 0.03, 0.16, "triangle", 0.05, seBus, { f2: 1500 });
 }
+/* mash gimmick: rising "hyuun" sweep as the vehicle rockets off screen */
+function sndFlyAway(){
+  if (!audioInit()) return;
+  const t = now();
+  toneAt(260, t, 0.8, "sine", 0.12, seBus, { f2: 2600 });
+  toneAt(520, t, 0.8, "triangle", 0.045, seBus, { f2: 3900 });
+  noiseAt(t, 0.7, 0.035, 700, 4200, "bandpass", 1.1);
+}
+/* soft thud when the vehicle floats back down and touches its route again */
+function sndLand(){
+  if (!audioInit()) return;
+  const t = now();
+  toneAt(170, t, 0.16, "sine", 0.13, seBus, { f2: 62 });
+  noiseAt(t, 0.08, 0.05, 900, 280, "lowpass", 0.8);
+  toneAt(420, t + 0.05, 0.1, "triangle", 0.04, seBus, { f2: 760 });
+}
 /* ---- BGM: gentle procedural loop (C - Am - F - G) ---- */
 const BGM_CHORDS = [
   { bass: 48, pad: [60, 64, 67] },
@@ -1205,13 +1240,51 @@ function smoothedPoints(pts, cut){
   out.push(pts[pts.length-1]);
   return out;
 }
-/* ---- tap-to-jump while the vehicle runs (road / rail themes) ---- */
-const vehJump = { running: false, t0: -1, count: 0, off: 0, x: 0, y: 0 };
-function jumpOffset(nowMs){
-  if (vehJump.t0 < 0) return 0;
-  const el = nowMs - vehJump.t0;
-  if (el >= 600){ vehJump.t0 = -1; return 0; }
-  return -50 * Math.sin(Math.PI * el / 600);
+/* ---- tap while the vehicle runs (road / rail themes) ----
+   A tap stops the vehicle and makes it hop straight up in place; route
+   progress freezes during the hop and resumes after landing. Mashing
+   (7+ taps within 2s) triggers the fly-away gimmick: the vehicle rockets
+   off the top of the screen, vanishes briefly, then floats back down to
+   exactly where it left the route and drives on. */
+const vehJump = {
+  running: false,
+  mode: "run",      // run | jump | flyout | gone | back | land
+  modeT0: -1,       // performance.now() when the current mode began
+  count: 0,         // in-place hops so far this run
+  taps: [],         // recent tap timestamps, for the mash gimmick
+  flies: 0,         // fly-away activations this run
+  flyFrom: 0,       // y offset when the fly-away triggered
+  flyExtra: 0,      // extra px to travel up so the vehicle fully leaves the screen
+  off: 0, x: 0, y: 0, size: 40,
+  progress: 0       // route progress in ms (0..2000); advances only in "run" mode
+};
+const JUMP_MS = 600, FLYOUT_MS = 750, GONE_MS = 650, BACK_MS = 850, LAND_MS = 300;
+const MASH_TAPS = 7, MASH_WINDOW = 2000;
+function startJump(nowMs){
+  vehJump.mode = "jump"; vehJump.modeT0 = nowMs; vehJump.count++;
+  sndJump();
+  jumpSparkles(vehJump.x, vehJump.y, vehJump.size || 40);
+}
+function startFlyAway(nowMs){
+  const r = vehicleEl.getBoundingClientRect();
+  vehJump.flyFrom = vehJump.off;
+  vehJump.flyExtra = r.top + r.height + 48;  // from here to fully above the viewport
+  vehJump.mode = "flyout"; vehJump.modeT0 = nowMs;
+  vehJump.taps = [];
+  vehJump.flies++;
+  sndFlyAway();
+}
+function registerTap(nowMs){
+  vehJump.taps.push(nowMs);
+  vehJump.taps = vehJump.taps.filter(t => nowMs - t <= MASH_WINDOW);
+  if (vehJump.taps.length >= MASH_TAPS) startFlyAway(nowMs);
+}
+function onRunTap(){
+  if (!vehJump.running) return false;
+  const nowMs = performance.now();
+  if (vehJump.mode === "run"){ startJump(nowMs); registerTap(nowMs); return true; }
+  if (vehJump.mode === "jump"){ registerTap(nowMs); return true; }
+  return false;  // flying away / returning: taps are ignored
 }
 function jumpSparkles(cx, cy, size){
   for (let i = 0; i < 5; i++){
@@ -1227,18 +1300,14 @@ function jumpSparkles(cx, cy, size){
     setTimeout(() => s.remove(), 550);
   }
 }
-function tryJump(){
-  if (!vehJump.running || vehJump.t0 >= 0) return false;
-  vehJump.t0 = performance.now();
-  vehJump.count++;
-  sndJump();
-  jumpSparkles(vehJump.x, vehJump.y, vehJump.size || 40);
-  return true;
-}
+/* kept as an alias: a tap during a run (hop, or mash toward the gimmick) */
+function tryJump(){ return onRunTap(); }
 function runVehicle(path, done){
   if (!path || path.length < 2){ done(); return; }
   G.animating = true;
-  vehJump.running = true; vehJump.t0 = -1; vehJump.off = 0;
+  vehJump.running = true; vehJump.mode = "run"; vehJump.modeT0 = -1;
+  vehJump.count = 0; vehJump.taps = []; vehJump.flies = 0;
+  vehJump.off = 0; vehJump.progress = 0;
   const cells = boardEl.children;
   const wrapRect = wrapEl.getBoundingClientRect();
   const centers = path.map(i => {
@@ -1254,11 +1323,12 @@ function runVehicle(path, done){
   const cum = [0];
   for (let i=1;i<pts.length;i++) cum.push(cum[i-1] + Math.hypot(pts[i].x-pts[i-1].x, pts[i].y-pts[i-1].y));
   const totalLen = cum[cum.length-1] || 1;
-  const total = 2000;  // always 2 seconds to the goal, whatever the board size
-  const t0 = performance.now();
+  const total = 2000;  // 2 seconds of *driving* to the goal; hops and fly-aways pause the clock
+  let last = performance.now(), sparkAt = 0;
   function frame(now){
-    const el = Math.max(0, Math.min(now - t0, total));
-    const target = el / total * totalLen;
+    const dt = Math.min(Math.max(now - last, 0), 100); last = now;
+    if (vehJump.mode === "run") vehJump.progress = Math.min(vehJump.progress + dt, total);
+    const target = vehJump.progress / total * totalLen;
     let seg = 0;
     while (seg < cum.length - 2 && cum[seg+1] < target) seg++;
     const segLen = (cum[seg+1] - cum[seg]) || 1;
@@ -1266,18 +1336,39 @@ function runVehicle(path, done){
     const a = pts[seg] || pts[0], b = pts[seg + 1] || a;
     const x = a.x + (b.x - a.x) * fr, y = a.y + (b.y - a.y) * fr;
     const ang = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI + 90;
-    const jOff = jumpOffset(performance.now());
-    vehJump.off = jOff; vehJump.x = x; vehJump.y = y; vehJump.size = cellSize;
-    vehicleEl.style.transform = "translate(" + (x - cellSize/2) + "px," + (y - cellSize/2 + jOff) + "px) rotate(" + ang + "deg)";
-    if (el < total) requestAnimationFrame(frame);
-    else { vehicleEl.style.display = "none"; G.animating = false; vehJump.running = false; vehJump.off = 0; vehJump.t0 = -1; done(); }
+    /* vertical offset + mode transitions (hop / fly-away / return) */
+    let off = 0;
+    const m = vehJump.mode, mt = vehJump.modeT0 >= 0 ? now - vehJump.modeT0 : 0;
+    if (m === "jump"){
+      if (mt >= JUMP_MS){ vehJump.mode = "run"; vehJump.modeT0 = -1; }
+      else off = -50 * Math.sin(Math.PI * mt / JUMP_MS);
+    } else if (m === "flyout"){
+      const u = Math.min(mt / FLYOUT_MS, 1);
+      off = vehJump.flyFrom - vehJump.flyExtra * u * u;
+      if (now - sparkAt > 70){ sparkAt = now; jumpSparkles(x, y + off, cellSize); }
+      if (mt >= FLYOUT_MS){ vehJump.mode = "gone"; vehJump.modeT0 = now; vehicleEl.style.display = "none"; }
+    } else if (m === "gone"){
+      off = vehJump.flyFrom - vehJump.flyExtra;
+      if (mt >= GONE_MS){ vehJump.mode = "back"; vehJump.modeT0 = now; vehicleEl.style.display = "block"; }
+    } else if (m === "back"){
+      const u = Math.min(mt / BACK_MS, 1);
+      off = (vehJump.flyFrom - vehJump.flyExtra) * Math.pow(1 - u, 3);
+      if (mt >= BACK_MS){ vehJump.mode = "land"; vehJump.modeT0 = now; off = 0; sndLand(); jumpSparkles(x, y, cellSize); }
+    } else if (m === "land"){
+      if (mt >= LAND_MS){ vehJump.mode = "run"; vehJump.modeT0 = -1; }
+      else off = -11 * Math.sin(Math.PI * mt / LAND_MS);
+    }
+    vehJump.off = off; vehJump.x = x; vehJump.y = y; vehJump.size = cellSize;
+    vehicleEl.style.transform = "translate(" + (x - cellSize/2) + "px," + (y - cellSize/2 + off) + "px) rotate(" + ang + "deg)";
+    if (vehJump.progress < total || vehJump.mode !== "run") requestAnimationFrame(frame);
+    else { vehicleEl.style.display = "none"; G.animating = false; vehJump.running = false; vehJump.mode = "run"; vehJump.modeT0 = -1; vehJump.off = 0; done(); }
   }
   vehicleEl.style.transform = "translate(" + (centers[0].x - cellSize/2) + "px," + (centers[0].y - cellSize/2) + "px)";
   requestAnimationFrame(frame);
 }
-/* board-area tap during a vehicle run = jump (tile clicks are already
-   guarded by G.won/G.animating, so tiles never rotate mid-run) */
-wrapEl.addEventListener("pointerdown", () => { if (G.theme !== "pipe") tryJump(); });
+/* board-area tap during a vehicle run = hop in place (tile clicks are
+   already guarded by G.won/G.animating, so tiles never rotate mid-run) */
+wrapEl.addEventListener("pointerdown", () => { if (G.theme !== "pipe") onRunTap(); });
 
 /* ============ controls ============ */
 function setTheme(name){
@@ -1466,13 +1557,23 @@ window.PC = {
   flowCount(){ return flowFrom(G.tiles, G.src).seen.size; },
   newStage,
   audio(){ return { hasAC: !!AC, bgmOn: BGM.on, step: BGM.step }; },
-  sndRun, sndConnect, sndJump,
+  sndRun, sndConnect, sndJump, sndFlyAway, sndLand,
   tryJump,
   jumpCount(){ return vehJump.count; },
-  vehState(){ return { running: vehJump.running, off: vehJump.off, jumps: vehJump.count, x: vehJump.x, y: vehJump.y }; },
+  vehState(){ return {
+    running: vehJump.running,
+    mode: vehJump.mode,
+    jumping: vehJump.mode === "jump",
+    flying: vehJump.mode === "flyout" || vehJump.mode === "gone" || vehJump.mode === "back" || vehJump.mode === "land",
+    progress: Math.round(vehJump.progress),
+    off: vehJump.off, jumps: vehJump.count, flies: vehJump.flies,
+    x: vehJump.x, y: vehJump.y
+  }; },
   jumpBuf(){ return BUFS.jump ? { dur: BUFS.jump.duration } : null; },
   titleInfo(){
+    const hintEl = document.getElementById("title-hint");
     return {
+      hint: hintEl ? hintEl.textContent : null,
       bubbles: bubbleEls.map(b => {
         const ic = b.querySelector(".bic");
         return { theme: b.dataset.btheme, d: b.offsetWidth, tilt: ic ? getComputedStyle(ic).transform : "" };
