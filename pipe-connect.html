@@ -62,20 +62,12 @@
   .szbtn:active { transform:translateY(2px); box-shadow:none; }
   .szbtn:disabled { background:#b6c2cc; box-shadow:none; cursor:default; }
   /* top bar */
-  #topbar { display:flex; align-items:center; gap:6px; width:100%; box-sizing:border-box; }
+  #topbar { display:flex; align-items:center; justify-content:space-between; gap:6px; width:100%; box-sizing:border-box; }
   #topbar .sbtn { font-size:14.5px; padding:0 8px; min-height:44px; min-width:0; flex-shrink:0; white-space:nowrap; }
   .nw { white-space:nowrap; display:inline-block; }
-  #clear-label {
-    flex:1; min-width:0; text-align:center; font-size:20px; font-weight:900; letter-spacing:.04em;
-    white-space:nowrap;
-    text-shadow:
-      1.6px 0 0 #fff, -1.6px 0 0 #fff, 0 1.6px 0 #fff, 0 -1.6px 0 #fff,
-      1.6px 1.6px 0 #fff, -1.6px 1.6px 0 #fff, 1.6px -1.6px 0 #fff, -1.6px -1.6px 0 #fff,
-      0 3px 5px rgba(30,60,90,.28);
-  }
-  body[data-theme="pipe"] #clear-label { color:#1c7ed6; }
-  body[data-theme="road"] #clear-label { color:#e8590c; }
-  body[data-theme="rail"] #clear-label { color:#2f9e44; }
+  .top-themes { display:flex; gap:6px; flex-shrink:0; }
+  #topbar .ticon { font-size:21px; min-width:46px; padding:0 6px; line-height:1; }
+  #topbar .ticon.on { background:#ffffff; box-shadow:0 2px 0 rgba(30,50,70,.3), inset 0 0 0 3px #ffb703; }
   .top-right { display:flex; gap:6px; flex-shrink:0; }
   #settings-btn { font-size:17px; min-width:44px; }
   /* modals (settings / exit) */
@@ -202,20 +194,8 @@
   #win .stars { font-size:36px; letter-spacing:5px; margin-bottom:14px; color:#ffd43b; text-shadow:0 2px 0 #e8a317, 0 4px 8px rgba(0,0,0,.2); }
   #win .stars span { display:inline-block; animation:starPop .4s cubic-bezier(.2,2.4,.4,1) both; }
   @keyframes starPop { from { transform:scale(0) rotate(-40deg); } to { transform:scale(1) rotate(0deg); } }
-  /* start / goal labels */
+  /* start / goal direction arrows (labels overlay container) */
   #labels { position:absolute; inset:0; pointer-events:none; z-index:6; }
-  .tile-label {
-    position:absolute; transform:translate(-50%, 0); white-space:nowrap;
-    font-weight:900; letter-spacing:.1em; padding:2px 10px 3px; border-radius:999px;
-    color:#fff; border:2.5px solid #fff; box-shadow:0 3px 7px rgba(0,0,0,.4);
-    animation:lblBounce 1.1s ease-in-out infinite;
-  }
-  .tile-label.src { background:#1c7ed6; }
-  .tile-label.goal { background:#f76707; }
-  @keyframes lblBounce {
-    0%,100% { transform:translate(-50%, 0) scale(1); }
-    50% { transform:translate(-50%, -3.5px) scale(1.08); }
-  }
   .tile-arrow {
     position:absolute; pointer-events:none; z-index:7;
     transform:translate(-50%, -50%) rotate(var(--rot, 0deg));
@@ -250,7 +230,7 @@
   .bloom { transform-origin:50% 85%; animation:bloompop .5s ease both; }
   @keyframes bloompop { from { transform:scale(0); } to { transform:scale(1); } }
   @media (prefers-reduced-motion: reduce) {
-    .flowdash, .bloom, #win .card, .tile-label, .tile-arrow, #win .big, .sparkle, #win .stars span { animation:none; }
+    .flowdash, .bloom, #win .card, .tile-arrow, #win .big, .sparkle, #win .stars span { animation:none; }
     .cell .rot { transition:none; }
   }
   /* ---- title screen ---- */
@@ -302,6 +282,19 @@
     0%, 100% { transform:translateY(0) rotate(-1.5deg); }
     50% { transform:translateY(-11px) rotate(1.5deg); }
   }
+  #title-themes { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+  .tsel {
+    font:inherit; font-size:17px; font-weight:900; color:#33506b;
+    background:rgba(255,255,255,.72); border:3px solid transparent; border-radius:16px;
+    padding:10px 15px; cursor:pointer; display:flex; align-items:center; gap:6px;
+    box-shadow:0 3px 0 rgba(30,50,70,.25);
+  }
+  .tsel .ic { font-size:24px; line-height:1; }
+  .tsel.on {
+    background:#ffffff; color:#123c5e; border-color:var(--tc, #ffb703);
+    box-shadow:0 3px 0 rgba(30,50,70,.3), 0 0 0 3px rgba(255,255,255,.65);
+  }
+  .tsel:active { transform:translateY(2px); }
   #start-btn {
     font:inherit; font-size:clamp(17px, 5vw, 23px); font-weight:900; color:#fff;
     background:linear-gradient(180deg, #ffb03a, #ff8a1e);
@@ -334,16 +327,24 @@
   <div class="cloud" style="top:78%; width:128px; height:40px; animation-duration:75s; animation-delay:-64s; opacity:.9;"></div>
   <div class="title-inner">
     <h1 id="game-title" aria-label="つなげてパズル"><span data-ch="つ" style="color:#ff5d5d; animation-delay:0s;">つ</span><span data-ch="な" style="color:#ff9f2e; animation-delay:.1s;">な</span><span data-ch="げ" style="color:#f5b800; animation-delay:.2s;">げ</span><span data-ch="て" style="color:#39c26d; animation-delay:.3s;">て</span><span data-ch="パ" style="color:#2ea6ff; animation-delay:.4s;">パ</span><span data-ch="ズ" style="color:#7a5cff; animation-delay:.5s;">ズ</span><span data-ch="ル" style="color:#ff6ec7; animation-delay:.6s;">ル</span></h1>
+    <div id="title-themes" role="group" aria-label="テーマをえらぶ">
+      <button class="tsel on" data-set-theme="pipe" style="--tc:#1c7ed6;"><span class="ic">💧</span>水道管</button>
+      <button class="tsel" data-set-theme="road" style="--tc:#e8590c;"><span class="ic">🚗</span>車</button>
+      <button class="tsel" data-set-theme="rail" style="--tc:#2f9e44;"><span class="ic">🚃</span>電車</button>
+    </div>
     <button id="start-btn">▶ スタート</button>
   </div>
   <div class="title-credit">製作:Studio KSMRS</div>
 </div>
 <div id="app">
   <div id="topbar">
-    <button class="sbtn" id="new-btn"><span class="nw">新しい問題</span></button>
-    <div id="clear-label">水道管パズル</div>
+    <span class="top-themes" role="group" aria-label="テーマ">
+      <button class="sbtn ticon on" data-set-theme="pipe" aria-label="水道管">💧</button>
+      <button class="sbtn ticon" data-set-theme="road" aria-label="車">🚗</button>
+      <button class="sbtn ticon" data-set-theme="rail" aria-label="電車">🚃</button>
+    </span>
     <span class="top-right">
-      <button class="sbtn" id="retry-btn"><span class="nw">↺ リセット</span></button>
+      <button class="sbtn" id="retry-btn"><span class="nw">やりなおし</span></button>
       <button class="sbtn" id="settings-btn" aria-label="設定">⚙</button>
     </span>
   </div>
@@ -356,12 +357,8 @@
 <div id="settings" class="modal" role="dialog" aria-modal="true" aria-label="設定">
   <div class="card">
     <div class="m-title">設定</div>
-    <div class="m-sec">ジャンル</div>
-    <div id="theme-tabs" role="tablist" aria-label="テーマ">
-      <button class="ttab on" data-set-theme="pipe" role="tab"><span class="ic">💧</span>水道管</button>
-      <button class="ttab" data-set-theme="road" role="tab"><span class="ic">🚗</span>道路</button>
-      <button class="ttab" data-set-theme="rail" role="tab"><span class="ic">🚃</span>線路</button>
-    </div>
+    <div class="m-sec" style="margin-top:0;">問題</div>
+    <button class="sbtn wide" id="new-btn">新しい問題</button>
     <div class="m-sec">難易度（盤面の大きさ）</div>
     <div id="sizebar" aria-label="盤面の大きさ">
       <span class="sz-group"><span class="sz-name">よこ</span><button class="szbtn" id="w-minus" aria-label="よこを減らす">−</button><span class="sz-val" id="w-val">4</span><button class="szbtn" id="w-plus" aria-label="よこを増やす">＋</button></span>
@@ -984,11 +981,9 @@ document.addEventListener("visibilitychange", () => {
 const boardEl = document.getElementById("board");
 const wrapEl = document.getElementById("board-wrap");
 const vehicleEl = document.getElementById("vehicle");
-const THEME_TITLES = { pipe: "水道管パズル", road: "車パズル", rail: "電車パズル" };
 function render(){
   document.body.dataset.theme = G.theme;
-  document.querySelectorAll(".ttab").forEach(b => b.classList.toggle("on", b.dataset.setTheme === G.theme));
-  document.getElementById("clear-label").textContent = THEME_TITLES[G.theme];
+  document.querySelectorAll("[data-set-theme]").forEach(b => b.classList.toggle("on", b.dataset.setTheme === G.theme));
   document.getElementById("easy-btn").textContent = G.easy ? "かんたんモード：オン" : "かんたんモード：オフ";
   document.getElementById("w-val").textContent = G.W;
   document.getElementById("h-val").textContent = G.H;
@@ -1049,12 +1044,6 @@ function placeLabels(){
   const cells = boardEl.children;
   if (!cells.length || !cells[G.src] || !cells[G.goal]){ labelsEl.innerHTML = ""; return; }
   const wrapRect = wrapEl.getBoundingClientRect();
-  const mk = (idx, cls, text) => {
-    const r = cells[idx].getBoundingClientRect();
-    const fs = Math.max(11, Math.min(21, r.width * 0.19));
-    return '<div class="tile-label ' + cls + '" style="left:' + (r.left - wrapRect.left + r.width/2) + 'px;top:' +
-      (r.top - wrapRect.top + r.height - fs * 2.1) + 'px;font-size:' + fs + 'px;">' + text + "</div>";
-  };
   const arrow = (idx, outDx, outDy, flowDx, flowDy) => {
     const r = cells[idx].getBoundingClientRect();
     const cx = r.left - wrapRect.left + r.width/2, cy = r.top - wrapRect.top + r.height/2;
@@ -1066,7 +1055,7 @@ function placeLabels(){
   };
   const sd = DIRS.find(d => G.tiles[G.src].base & d.bit);
   const gd = DIRS.find(d => G.tiles[G.goal].base & d.bit);
-  let html = mk(G.src, "src", "スタート") + mk(G.goal, "goal", "ゴール");
+  let html = "";
   if (sd) html += arrow(G.src, sd.dx, sd.dy, sd.dx, sd.dy);          // out of the start, along the flow
   if (gd) html += arrow(G.goal, gd.dx, gd.dy, -gd.dx, -gd.dy);       // into the goal, along the flow
   labelsEl.innerHTML = html;
@@ -1257,10 +1246,15 @@ function runVehicle(path, done){
 wrapEl.addEventListener("pointerdown", () => { if (G.theme !== "pipe") tryJump(); });
 
 /* ============ controls ============ */
-document.querySelectorAll(".ttab").forEach(b => b.addEventListener("click", () => {
-  if (G.theme === b.dataset.setTheme) return;
-  G.theme = b.dataset.setTheme; persist(); sndTap(); render(); bgmThemeSync();
-}));
+function setTheme(name){
+  if (G.theme === name) return;
+  G.theme = name; persist(); sndTap(); render(); bgmThemeSync();
+}
+document.querySelectorAll("[data-set-theme]").forEach(b =>
+  b.addEventListener("click", () => setTheme(b.dataset.setTheme)));
+/* title-screen theme buttons: select only — never start the game */
+document.querySelectorAll(".tsel").forEach(b =>
+  b.addEventListener("pointerdown", (e) => { e.stopPropagation(); }));
 const seVolEl = document.getElementById("se-vol"), bgmVolEl = document.getElementById("bgm-vol");
 seVolEl.value = G.seVolP; bgmVolEl.value = G.bgmVolP;
 seVolEl.addEventListener("input", () => { G.seVolP = +seVolEl.value; applyVolumes(); persist(); });
@@ -1277,7 +1271,7 @@ document.getElementById("retry-btn").addEventListener("click", () => {
   } while (reachesGoal(G.tiles, G.src, G.goal) && guard < 60);
   G.moves = 0; G.won = false; render();
 });
-document.getElementById("new-btn").addEventListener("click", () => { newStage(); });
+document.getElementById("new-btn").addEventListener("click", () => { closeSettings(); newStage(); });
 function bindSize(id, fn){
   document.getElementById(id).addEventListener("click", () => { fn(); persist(); sndTap(); newStage(); });
 }
