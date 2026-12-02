@@ -58,11 +58,42 @@
     position:relative; flex:1; overflow:hidden;
     background:linear-gradient(180deg,#3f9be0 0%,#6fc0f2 26%,#a5dcf9 46%,#d8f3ff 55%,#a8d98a 60%,#74bc57 78%,#57a047 100%);
   }
+  /* ---------- day / night (tap the sun -> moon & soft night) ---------- */
+  #stage.night {
+    background:linear-gradient(180deg,#18224d 0%,#232f63 26%,#37497f 46%,#5d6fa6 55%,#49684f 60%,#33573b 78%,#274a30 100%);
+  }
+  #stage.night .mount.m1 { background:rgba(74,94,148,.55); }
+  #stage.night .mount.m2 { background:rgba(58,88,110,.5); }
+  #stage.night .hill.h0 { background:#406f49; }
+  #stage.night .hill.h1 { background:#37683f; }
+  #stage.night .hill.h2 { background:#2c5a35; }
+  #stage.night .cloud { filter:brightness(.55) drop-shadow(0 6px 8px rgba(10,16,44,.4)); }
+  #stars { position:absolute; inset:0; z-index:0; pointer-events:none; opacity:0; transition:opacity .8s ease; }
+  #stage.night #stars { opacity:1; }
+  .star {
+    position:absolute; border-radius:50%; background:#fffbe8;
+    box-shadow:0 0 6px 2px rgba(255,250,210,.5);
+    animation:starTw 2.8s ease-in-out infinite alternate;
+  }
+  @keyframes starTw { from { transform:scale(.65); opacity:.55; } to { transform:scale(1.15); opacity:1; } }
+  .mount, .hill { transition:background .8s ease; }
   .sun {
-    position:absolute; top:4.5%; right:7%; width:74px; height:74px; border-radius:50%; pointer-events:none;
+    position:absolute; top:4.5%; right:7%; width:74px; height:74px; border-radius:50%;
+    pointer-events:auto; cursor:pointer; z-index:6;
     background:radial-gradient(circle at 50% 50%, #fffde7 0%, #fff59d 42%, #ffd93b 68%, rgba(255,217,59,0) 72%);
     filter:drop-shadow(0 0 22px rgba(255,214,64,.75));
+    transition:background .6s ease, box-shadow .6s ease;
   }
+  .sun.moon {
+    background:transparent;
+    box-shadow:17px 5px 0 0 #fdf6c9;
+    filter:drop-shadow(0 0 14px rgba(255,244,190,.85));
+    transform:rotate(-14deg);
+  }
+  /* vehicle headlight beam + lamp glow: only lit at night */
+  #vehicle .beam, #vehicle .lampglow { opacity:0; transition:opacity .45s ease; }
+  #vehicle.night .beam { opacity:.55; }
+  #vehicle.night .lampglow { opacity:.95; }
   .mount { position:absolute; border-radius:50%; pointer-events:none; }
   .mount.m1 { left:-30%; bottom:33%; width:85%; height:27%; background:rgba(140,190,215,.5); }
   .mount.m2 { right:-34%; bottom:36%; width:90%; height:23%; background:rgba(120,180,140,.45); }
@@ -230,7 +261,8 @@
   </div>
 </div>
 <div id="stage">
-  <div class="sun"></div>
+  <div id="stars" aria-hidden="true"></div>
+  <div class="sun" id="orb" role="button" aria-label="よるにする"></div>
   <div class="mount m1"></div>
   <div class="mount m2"></div>
   <div class="hill h0"></div>
@@ -299,7 +331,13 @@ const VEHICLE_SVG = {
       '<radialGradient id="tLamp" cx=".5" cy=".5" r=".5">' +
         '<stop offset="0" stop-color="#fffde7"/><stop offset=".6" stop-color="#fff59d"/><stop offset="1" stop-color="#fdd835"/>' +
       '</radialGradient>' +
+      '<linearGradient id="tBeam" x1="0" y1="0" x2="1" y2="0">' +
+        '<stop offset="0" stop-color="#fff3a0" stop-opacity=".85"/><stop offset="1" stop-color="#fff3a0" stop-opacity="0"/>' +
+      '</linearGradient>' +
     '</defs>' +
+    // headlight beam + lamp glow (lit only at night, via #vehicle.night CSS)
+    '<polygon class="beam" points="113,41 198,24 198,70 113,53" fill="url(#tBeam)"/>' +
+    '<circle class="lampglow" cx="112" cy="47" r="11" fill="#ffec9e"/>' +
     // chimney
     '<path d="M84 15 h12 l-2 5 h-8 z" fill="#37474f"/>' +
     '<rect x="82" y="11.5" width="16" height="4" rx="2" fill="#263238"/>' +
@@ -362,7 +400,13 @@ const VEHICLE_SVG = {
       '<radialGradient id="cLamp" cx=".5" cy=".5" r=".5">' +
         '<stop offset="0" stop-color="#fffde7"/><stop offset=".6" stop-color="#fff59d"/><stop offset="1" stop-color="#fdd835"/>' +
       '</radialGradient>' +
+      '<linearGradient id="cBeam" x1="0" y1="0" x2="1" y2="0">' +
+        '<stop offset="0" stop-color="#fff3a0" stop-opacity=".85"/><stop offset="1" stop-color="#fff3a0" stop-opacity="0"/>' +
+      '</linearGradient>' +
     '</defs>' +
+    // headlight beam + lamp glow (lit only at night, via #vehicle.night CSS)
+    '<polygon class="beam" points="105,33 180,19 180,59 105,45" fill="url(#cBeam)"/>' +
+    '<ellipse class="lampglow" cx="103" cy="39" rx="10.5" ry="8.5" fill="#ffec9e"/>' +
     // cabin
     '<path d="M20 36 C24 20 36 13 52 13 C70 13 82 21 88 36 Z" fill="url(#cBody)"/>' +
     '<path d="M27 21 C33 16 42 14.5 52 14.5" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" opacity=".45"/>' +
@@ -1022,7 +1066,22 @@ cv.addEventListener("pointerdown", ev => {
   if (phase === "done") { rawPts = []; samples = []; totalLen = 0; puffs = []; confetti = []; phase = "draw"; }
   drawing = true;
   try { cv.setPointerCapture(ev.pointerId); } catch(e) {}
-  rawPts = [p];
+  if (rawPts.length === 0) {
+    rawPts = [p];
+  } else {
+    /* a tap after lifting the finger keeps the drawn line and connects its
+       end to the tap point with a straight segment (densely subdivided so
+       the Catmull-Rom smoothing stays on the straight line); dragging on
+       from there simply continues the same path */
+    const last = rawPts[rawPts.length - 1];
+    const dist = Math.hypot(p.x - last.x, p.y - last.y);
+    if (dist >= 4) {
+      const steps = Math.max(1, Math.round(dist / 16));
+      for (let i = 1; i <= steps; i++) {
+        rawPts.push({ x: last.x + (p.x - last.x) * (i / steps), y: last.y + (p.y - last.y) * (i / steps) });
+      }
+    }
+  }
   rebuildPath();
   syncButtons();
   ev.preventDefault();
@@ -1202,10 +1261,35 @@ function spawnDeco(rise){
 }
 if (decoField) for (let i = 0; i < DECO_TARGET; i++) spawnDeco(false);
 
+/* ================= day / night (tap the sun) ================= */
+let night = false;
+const orbEl = document.getElementById("orb");
+const starsEl = document.getElementById("stars");
+(function makeStars(){
+  if (!starsEl) return;
+  let html = "";
+  for (let i = 0; i < 70; i++) {
+    const s = (1.6 + Math.random() * 2.6).toFixed(1);
+    html += '<span class="star" style="left:' + (Math.random() * 100).toFixed(1) + '%;top:' + (Math.random() * 52).toFixed(1) +
+      '%;width:' + s + 'px;height:' + s + 'px;animation-delay:' + (Math.random() * 3).toFixed(1) + 's"></span>';
+  }
+  starsEl.innerHTML = html;
+})();
+function setNight(on){
+  night = !!on;
+  stage.classList.toggle("night", night);
+  orbEl.classList.toggle("moon", night);
+  orbEl.setAttribute("aria-label", night ? "ひるにする" : "よるにする");
+  vehicleEl.classList.toggle("night", night);
+}
+orbEl.addEventListener("click", () => { ensureAudio(); setNight(!night); sndTap(); });
+
 /* ================= test hook ================= */
 window.DR = {
   get mode(){ return mode; },
   get phase(){ return phase; },
+  get night(){ return night; },
+  toggleNight(){ setNight(!night); },
   get pointCount(){ return samples.length; },
   get rawCount(){ return rawPts.length; },
   get jumpCount(){ return jumpCount; },

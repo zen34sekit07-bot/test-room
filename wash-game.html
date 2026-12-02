@@ -184,8 +184,10 @@
     text-align:center; font-size:12px; color:#fff; font-weight:600;
     text-shadow:0 1px 4px rgba(15,65,125,.95), 0 0 7px rgba(15,65,125,.5); letter-spacing:.06em;
   }
+  .tw { animation:twinkle 2.8s ease-in-out infinite; }
+  @keyframes twinkle { 0%,100% { opacity:.2; } 50% { opacity:1; } }
   @media (prefers-reduced-motion: reduce) {
-    #game-title span, #title-hint span, .bubble, .deco, .cloud { animation:none; }
+    #game-title span, #title-hint span, .bubble, .deco, .cloud, .tw { animation:none; }
   }
 </style>
 </head>
@@ -228,6 +230,25 @@
         <radialGradient id="sunG" cx=".5" cy=".5" r=".5">
           <stop offset="0" stop-color="#fff9c4"/><stop offset=".55" stop-color="#ffd54f"/><stop offset="1" stop-color="#ffd54f" stop-opacity="0"/>
         </radialGradient>
+        <linearGradient id="glassNightG" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#fff8e1"/><stop offset=".55" stop-color="#ffca28"/><stop offset="1" stop-color="#ff8f00"/>
+        </linearGradient>
+        <radialGradient id="glowG" cx=".5" cy=".5" r=".5">
+          <stop offset="0" stop-color="#fff6b4" stop-opacity=".95"/><stop offset=".4" stop-color="#ffec96" stop-opacity=".5"/><stop offset="1" stop-color="#ffec96" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="eyeGlowG" cx=".5" cy=".5" r=".5">
+          <stop offset="0" stop-color="#ffffff" stop-opacity=".95"/><stop offset=".35" stop-color="#fff4a0" stop-opacity=".7"/><stop offset="1" stop-color="#fff4a0" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="moonGlowG" cx=".5" cy=".5" r=".5">
+          <stop offset="0" stop-color="#fff9c4" stop-opacity=".5"/><stop offset="1" stop-color="#fff9c4" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="beamG" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#fff0aa" stop-opacity=".5"/><stop offset="1" stop-color="#fff0aa" stop-opacity="0"/>
+        </linearGradient>
+        <mask id="moonMask">
+          <rect x="0" y="0" width="400" height="200" fill="#ffffff"/>
+          <circle cx="59" cy="33" r="14" fill="#000000"/>
+        </mask>
         <linearGradient id="grassG" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stop-color="#b9e6a2"/><stop offset="1" stop-color="#7cc47f"/>
         </linearGradient>
@@ -386,9 +407,14 @@
         </linearGradient>
       </defs>
       <rect id="skyRect" x="0" y="0" width="400" height="560" fill="url(#skyG)"/>
-      <circle cx="46" cy="42" r="34" fill="url(#sunG)"/>
-      <circle cx="46" cy="42" r="17" fill="#ffd54f"/>
-      <g fill="#ffffff" opacity=".94">
+      <circle id="sunHalo" cx="46" cy="42" r="34" fill="url(#sunG)"/>
+      <circle id="sunCore" cx="46" cy="42" r="17" fill="#ffd54f"/>
+      <g id="starsG" style="display:none"></g>
+      <g id="moonG" style="display:none">
+        <circle cx="46" cy="42" r="31" fill="url(#moonGlowG)"/>
+        <circle cx="46" cy="42" r="17" fill="#fff9c4" mask="url(#moonMask)"/>
+      </g>
+      <g id="cloudsG" fill="#ffffff" opacity=".94">
         <ellipse cx="318" cy="40" rx="36" ry="13"/><ellipse cx="344" cy="32" rx="23" ry="11"/><ellipse cx="296" cy="33" rx="18" ry="9"/>
         <ellipse cx="120" cy="70" rx="25" ry="9" opacity=".85"/><ellipse cx="136" cy="64" rx="16" ry="8" opacity=".85"/>
       </g>
@@ -1623,6 +1649,8 @@ function buildTarget(idx, showIntro){
   syncCatButtons();
   bodyG.setAttribute("transform", `translate(0 ${TARGET_DY})`);
   TARGETS[idx].draw.forEach(s => bodyG.appendChild(makeEl(s)));
+  buildNightFx();
+  applyNightGlass();
   const solids = TARGETS[idx].draw.filter(s=>s.solid);
   const rand = rng(1234 + idx*777);
   cells = [];
@@ -1684,6 +1712,94 @@ function buildTarget(idx, showIntro){
   syncState();
 }
 function setPhase(p){ phase = p; if(window.WG) WG.phase = p; }
+
+/* ---------- 昼／夜（太陽タップで切替） ---------- */
+let night = false;
+function mkCircle(cx, cy, r, fill, op){
+  const c = document.createElementNS(SVGNS, "circle");
+  c.setAttribute("cx", cx); c.setAttribute("cy", cy); c.setAttribute("r", r);
+  c.setAttribute("fill", fill);
+  if(op !== undefined) c.setAttribute("opacity", op);
+  return c;
+}
+/* ヘッドライト（lightG）を持たない乗り物のランプ位置（描画座標・車体前方） */
+const FALLBACK_LAMPS = {
+  fire:{x:334,y:190,r:7}, shovel:{x:244,y:146,r:6}, plane:{x:330,y:140,r:5},
+  bulldozer:{x:256,y:156,r:6}, forklift:{x:226,y:162,r:6}, heli:{x:274,y:170,r:6}
+};
+/* 夜の演出を bodyG 内に対象ごとに作る（乗り物=ライトアップ / 動物=目が光る） */
+function buildNightFx(){
+  const fx = document.createElementNS(SVGNS, "g");
+  fx.setAttribute("id", "nightFx");
+  fx.style.display = night ? "" : "none";
+  const kids = Array.from(bodyG.children);
+  if(catOf(targetIdx).id === "vehicle"){
+    const lamps = kids.filter(el => { const f = el.getAttribute("fill"); return f === "url(#lightG)" || f === "#fff9c4"; });
+    let main = null;
+    for(const el of lamps){
+      const cx = +el.getAttribute("cx"), cy = +el.getAttribute("cy"), r = +el.getAttribute("r") || 7;
+      fx.appendChild(mkCircle(cx, cy, r * 3.4, "url(#glowG)", .9));
+      if(el.getAttribute("fill") === "url(#lightG)" && !main) main = { x:cx, y:cy, r };
+    }
+    if(!main && FALLBACK_LAMPS[TARGETS[targetIdx].id]){
+      main = FALLBACK_LAMPS[TARGETS[targetIdx].id];
+      const lampEl = mkCircle(main.x, main.y, main.r, "url(#lightG)");
+      lampEl.setAttribute("stroke", "#f9a825"); lampEl.setAttribute("stroke-width", "2.5");
+      fx.appendChild(lampEl);
+      fx.appendChild(mkCircle(main.x, main.y, main.r * 3.4, "url(#glowG)", .9));
+    }
+    if(main){
+      const beam = document.createElementNS(SVGNS, "polygon");
+      const x0 = main.x + main.r * .3, y = main.y;
+      beam.setAttribute("points",
+        `${x0},${y - main.r * .5} 398,${y - 16 - main.r * 1.7} 398,${y + 20 + main.r * 1.9} ${x0},${y + main.r * .55}`);
+      beam.setAttribute("fill", "url(#beamG)");
+      fx.insertBefore(beam, fx.firstChild);
+    }
+  } else {
+    const circs = kids.filter(el => el.tagName === "circle");
+    for(const el of circs){
+      if(el.getAttribute("fill") !== "#263238") continue;
+      const cx = +el.getAttribute("cx"), cy = +el.getAttribute("cy"), r = +el.getAttribute("r");
+      if(!(r >= 2 && r <= 9)) continue;
+      /* 目 = 近くに白いハイライトのある濃色の丸だけを対象にする（鼻などは除外） */
+      const hasHi = circs.some(o => o !== el && o.getAttribute("fill") === "#ffffff" &&
+        (+o.getAttribute("r")) <= 3.2 &&
+        Math.hypot(+o.getAttribute("cx") - cx, +o.getAttribute("cy") - cy) < r + 3);
+      if(!hasHi) continue;
+      fx.appendChild(mkCircle(cx, cy, r * 3.1, "url(#eyeGlowG)", .85));
+      fx.appendChild(mkCircle(cx, cy, Math.max(1.7, r * .6), "#fffde7", .95));
+    }
+  }
+  bodyG.appendChild(fx);
+}
+/* 夜は窓ガラスを明かりの灯った色に差し替える */
+function applyNightGlass(){
+  for(const el of bodyG.children){
+    const f = el.getAttribute("fill");
+    if(f === "url(#glassG)" && night) el.setAttribute("fill", "url(#glassNightG)");
+    else if(f === "url(#glassNightG)" && !night) el.setAttribute("fill", "url(#glassG)");
+  }
+}
+function setNight(on){
+  night = !!on;
+  const skyDay = ["#4db2f0","#8fd0fa","#dff4ff"], skyNight = ["#31438c","#5671b8","#a8c2e8"];
+  document.querySelectorAll("#skyG stop").forEach((s,i)=> s.setAttribute("stop-color", night ? skyNight[i] : skyDay[i]));
+  const grDay = ["#b9e6a2","#7cc47f"], grNight = ["#4f8159","#33573f"];
+  document.querySelectorAll("#grassG stop").forEach((s,i)=> s.setAttribute("stop-color", night ? grNight[i] : grDay[i]));
+  $("sunHalo").style.display = night ? "none" : "";
+  $("sunCore").style.display = night ? "none" : "";
+  $("moonG").style.display = night ? "" : "none";
+  $("starsG").style.display = night ? "" : "none";
+  $("cloudsG").setAttribute("opacity", night ? ".38" : ".94");
+  const fx = $("nightFx"); if(fx) fx.style.display = night ? "" : "none";
+  applyNightGlass();
+  if(window.WG) WG.night = night;
+}
+function flipNight(){
+  Snd.init(); Snd.pop(0.07, night ? 560 : 400);
+  setNight(!night);
+}
 /* 「全部」を数えるための被覆/清潔の定義:
    泡が付いた = foam >= COVER_MIN（見た目にもほぼ満タンになる量）
    きれい = 泡も汚れもほぼゼロ (foam <= CLEAN_MAX かつ mud <= CLEAN_MAX) */
@@ -2121,7 +2237,9 @@ function toVB(e){
 }
 sceneTop.addEventListener("pointerdown", e=>{
   Snd.init();
-  const p = toVB(e); pointer.down = true; pointer.x = p.x; pointer.y = p.y;
+  const p = toVB(e);
+  if(Math.hypot(p.x - 46, p.y - 42) < 48){ flipNight(); e.preventDefault(); return; }
+  pointer.down = true; pointer.x = p.x; pointer.y = p.y;
   try{ sceneTop.setPointerCapture(e.pointerId); }catch(err){}
   if((phase==="foam" || phase==="wash") && gun.state==="stand"){
     if(Math.hypot(p.x-gun.x, p.y-gun.y) < 118){
@@ -2334,7 +2452,9 @@ if(decoField) for(let i=0;i<DECO_TARGET;i++) spawnDeco(false);
 
 /* ---------- テスト用フック ---------- */
 const WG = {
-  phase:"foam", foamPct:0, cleanPct:0, target:0,
+  phase:"foam", foamPct:0, cleanPct:0, target:0, night:false,
+  isNight(){ return night; },
+  toggleNight(){ flipNight(); return night; },
   gun(){ const n = nozzlePos();
     return { state:gun.state, mode:gun.mode, x:Math.round(gun.x), y:Math.round(gun.y),
              nozzle:[Math.round(n.x), Math.round(n.y)] }; },
@@ -2416,6 +2536,20 @@ function fitScene(){
   }
 }
 window.addEventListener("resize", fitScene);
+/* 夜空の星（決定的乱数で配置、一部は瞬く） */
+(function makeStars(){
+  const g = $("starsG"); if(!g) return;
+  const rand = rng(20261202);
+  for(let i=0;i<44;i++){
+    const c = mkCircle(8 + rand()*384, 8 + rand()*235, .9 + rand()*1.5, "#ffffff", .5 + rand()*.5);
+    if(rand() < .45){
+      c.setAttribute("class", "tw");
+      c.style.animationDelay = (-rand()*3).toFixed(2) + "s";
+      c.style.animationDuration = (2.2 + rand()*1.8).toFixed(2) + "s";
+    }
+    g.appendChild(c);
+  }
+})();
 fitScene();
 buildTarget(randomTargetIndex(-1), false); /* 起動時の対象は毎回ランダム */
 syncCatButtons();
