@@ -292,37 +292,48 @@
     50% { transform:translateY(-11px) rotate(1.5deg); }
   }
   /* theme bubbles: tap one to pop it and start the game in that theme */
-  #bubble-field { position:absolute; left:0; right:0; top:27%; bottom:7%; z-index:2; }
+  #bubble-field { position:absolute; left:0; right:0; top:21%; bottom:4%; z-index:2; }
+  #deco-field { position:absolute; inset:0; z-index:1; pointer-events:none; overflow:hidden; }
   .bubble {
-    position:absolute; width:118px; height:118px; border-radius:50%; border:none; cursor:pointer;
+    position:absolute; width:var(--bs, 200px); height:var(--bs, 200px); border-radius:50%; border:none; cursor:pointer;
     display:flex; align-items:center; justify-content:center; padding:0;
     background:
       radial-gradient(circle at 33% 27%, rgba(255,255,255,.95) 0%, rgba(255,255,255,.38) 17%, rgba(255,255,255,0) 42%),
       radial-gradient(circle at 50% 50%, rgba(190,230,255,.16) 52%, rgba(150,205,255,.28) 80%, rgba(255,255,255,.55) 95%, rgba(170,215,255,.6) 100%);
-    box-shadow: inset 0 0 18px rgba(255,255,255,.35), inset -6px -9px 16px rgba(120,180,240,.28), 0 9px 18px rgba(30,90,150,.20);
+    box-shadow: inset 0 0 26px rgba(255,255,255,.35), inset -9px -13px 22px rgba(120,180,240,.28), 0 12px 24px rgba(30,90,150,.20);
     animation:bubbleDrift 5s ease-in-out infinite alternate;
   }
   .bubble::after {
     content:""; position:absolute; right:16%; bottom:13%; width:26%; height:15%;
     border-radius:50%; background:rgba(255,255,255,.35); transform:rotate(-24deg);
   }
-  .bubble .bic { font-size:52px; line-height:1; pointer-events:none; filter:drop-shadow(0 2px 3px rgba(20,60,110,.35)); }
-  .bubble:nth-child(1) { left:8%; top:4%; }
-  .bubble:nth-child(2) { left:54%; top:36%; }
-  .bubble:nth-child(3) { left:12%; top:64%; }
-  @keyframes bubbleDrift { from { transform:translateY(-9px); } to { transform:translateY(11px); } }
+  .bubble .bic { font-size:calc(var(--bs, 200px) * .44); line-height:1; pointer-events:none; filter:drop-shadow(0 2px 3px rgba(20,60,110,.35)); transform:rotate(var(--tilt, 0deg)); }
+  .bubble:nth-child(1) { left:2%; top:0%; }
+  .bubble:nth-child(2) { left:44%; top:34%; }
+  .bubble:nth-child(3) { left:4%; top:62%; }
+  @keyframes bubbleDrift { from { transform:translateY(-10px); } to { transform:translateY(12px); } }
   .bubble.pop { animation:bubblePop .18s ease-in forwards; }
   @keyframes bubblePop {
     35% { transform:scale(1.22); opacity:.95; }
     100% { transform:scale(1.75); opacity:0; }
   }
+  /* decorative bubbles: pop for fun only, respawn from the bottom */
+  .deco {
+    position:absolute; border-radius:50%; pointer-events:auto; cursor:pointer;
+    background:
+      radial-gradient(circle at 33% 27%, rgba(255,255,255,.9) 0%, rgba(255,255,255,.34) 18%, rgba(255,255,255,0) 44%),
+      radial-gradient(circle at 50% 50%, rgba(190,230,255,.13) 52%, rgba(150,205,255,.24) 80%, rgba(255,255,255,.5) 95%, rgba(170,215,255,.55) 100%);
+    box-shadow: inset 0 0 10px rgba(255,255,255,.32), inset -3px -5px 9px rgba(120,180,240,.25), 0 5px 10px rgba(30,90,150,.16);
+    animation:bubbleDrift 5s ease-in-out infinite alternate;
+  }
+  .deco.pop { animation:bubblePop .16s ease-in forwards; }
   .title-credit {
     position:absolute; bottom:calc(14px + env(safe-area-inset-bottom)); left:0; right:0; z-index:2;
     text-align:center; font-size:12px; color:#fff; font-weight:600;
     text-shadow:0 1px 4px rgba(15,65,125,.95), 0 0 7px rgba(15,65,125,.5); letter-spacing:.06em;
   }
   @media (prefers-reduced-motion: reduce) {
-    #game-title span, .bubble, .cloud { animation:none; }
+    #game-title span, .bubble, .deco, .cloud { animation:none; }
   }
 </style>
 </head>
@@ -338,6 +349,7 @@
   <div class="title-inner">
     <h1 id="game-title" aria-label="つなげてパズル"><span data-ch="つ" style="color:#ff5d5d; animation-delay:0s;">つ</span><span data-ch="な" style="color:#ff9f2e; animation-delay:.1s;">な</span><span data-ch="げ" style="color:#f5b800; animation-delay:.2s;">げ</span><span data-ch="て" style="color:#39c26d; animation-delay:.3s;">て</span><span data-ch="パ" style="color:#2ea6ff; animation-delay:.4s;">パ</span><span data-ch="ズ" style="color:#7a5cff; animation-delay:.5s;">ズ</span><span data-ch="ル" style="color:#ff6ec7; animation-delay:.6s;">ル</span></h1>
   </div>
+  <div id="deco-field" aria-hidden="true"></div>
   <div id="bubble-field" role="group" aria-label="テーマをえらんでスタート">
     <button class="bubble" data-btheme="pipe" aria-label="水道管でスタート" style="animation-duration:5.2s; animation-delay:-.7s;"><span class="bic">💧</span></button>
     <button class="bubble" data-btheme="road" aria-label="車でスタート" style="animation-duration:6.4s; animation-delay:-2.1s;"><span class="bic">🚗</span></button>
@@ -877,6 +889,12 @@ function sndTap(){
   noiseAt(t, 0.045, 0.1, 2600, 1400, "bandpass", 1.1);
   toneAt(660, t, 0.07, "triangle", 0.09, seBus, { f2: 470 });
 }
+function sndPop(){
+  if (!audioInit()) return;
+  const t = now();
+  noiseAt(t, 0.05, 0.05, 3200, 1500, "bandpass", 1.2);
+  toneAt(1180, t, 0.06, "sine", 0.045, seBus, { f2: 620 });
+}
 function sndConnect(){
   if (!audioInit()) return;
   if (G.theme === "pipe" && playBuf(BUFS.drop, 0.95)) return;
@@ -1325,24 +1343,37 @@ function placeBubbles(){
   if (!bubbleField || !bubbleEls.length) return;
   const W = bubbleField.clientWidth, H = bubbleField.clientHeight;
   if (W < 140 || H < 140) return;
-  const S = bubbleEls[0].offsetWidth || 118, M = 6, MINC = S * 1.14;
-  const FR = [[0.03, 0.02], [0.58, 0.33], [0.08, 0.64]];
-  const placed = [];
-  for (const b of bubbleEls){
-    let bx = M, by = M, ok = false;
-    for (let i = 0; i < 80 && !ok; i++){
-      const x = M + Math.random() * Math.max(1, W - S - M * 2);
-      const y = M + Math.random() * Math.max(1, H - S - M * 2);
-      if (placed.every(p => Math.hypot(p[0] - x, p[1] - y) >= MINC)){ bx = x; by = y; ok = true; }
+  const M = 4;
+  const FR = [[0.02, 0.0], [0.5, 0.36], [0.04, 0.66]];
+  const placed = []; /* {cx, cy, d} */
+  bubbleEls.forEach((b, i) => {
+    /* big bubbles: 55–65% of the screen width each, so the three fill the screen */
+    const d = Math.round(W * (0.55 + Math.random() * 0.10));
+    b.style.setProperty("--bs", d + "px");
+    b.style.setProperty("--tilt", (Math.random() * 44 - 22).toFixed(1) + "deg");
+    /* sample many spots (plus a 3x3 grid of anchor spots) and keep the
+       best-spread one: centres at least 55% of the diameter apart, and the
+       max-min choice usually lands far above that so icons stay visible */
+    let bx = M, by = M, bestMin = -1;
+    const spanX = Math.max(1, W - d - M * 2), spanY = Math.max(1, H - d - M * 2);
+    const cands = [];
+    for (let k = 0; k < 160; k++) cands.push([M + Math.random() * spanX, M + Math.random() * spanY]);
+    for (const fx of [0, 0.5, 1]) for (const fy of [0, 0.5, 1]) cands.push([M + fx * spanX, M + fy * spanY]);
+    for (const [x, y] of cands){
+      const cx = x + d / 2, cy = y + d / 2;
+      let minD = Infinity;
+      for (const p of placed) minD = Math.min(minD, Math.hypot(p.cx - cx, p.cy - cy) / ((p.d + d) / 2));
+      if (minD > bestMin){ bestMin = minD; bx = x; by = y; }
+      if (bestMin >= 0.9) break;
     }
-    if (!ok){
-      const f = FR[placed.length % FR.length];
-      bx = M + f[0] * Math.max(1, W - S - M * 2);
-      by = M + f[1] * Math.max(1, H - S - M * 2);
+    if (bestMin < 0.4){
+      const f = FR[i % FR.length];
+      bx = M + f[0] * spanX;
+      by = M + f[1] * spanY;
     }
-    placed.push([bx, by]);
+    placed.push({ cx: bx + d / 2, cy: by + d / 2, d });
     b.style.left = bx + "px"; b.style.top = by + "px";
-  }
+  });
 }
 placeBubbles();
 window.addEventListener("resize", () => { if (titleEl && !titleEl.classList.contains("hide")) placeBubbles(); });
@@ -1353,6 +1384,42 @@ bubbleEls.forEach(b => b.addEventListener("click", () => {
   kickAudio();
   setTimeout(startGame, 200);
 }));
+/* ---- decorative bubbles: tap to pop (just for fun), respawn from below ---- */
+const decoField = document.getElementById("deco-field");
+const DECO_TARGET = 12;
+function spawnDeco(rise){
+  if (!decoField || !titleEl || titleEl.classList.contains("hide")) return;
+  const W = decoField.clientWidth, H = decoField.clientHeight;
+  if (W < 60 || H < 60) return;
+  const d = Math.round(24 + Math.random() * 66); /* 24–90px */
+  const el = document.createElement("div");
+  el.className = "deco";
+  el.style.width = d + "px"; el.style.height = d + "px";
+  el.style.left = Math.round(Math.random() * Math.max(1, W - d)) + "px";
+  const targetY = Math.round(H * 0.06 + Math.random() * Math.max(1, H * 0.9 - d));
+  el.style.animationDuration = (4 + Math.random() * 3.5).toFixed(2) + "s";
+  el.style.animationDelay = (-Math.random() * 4).toFixed(2) + "s";
+  if (rise){
+    el.style.top = (H + 8) + "px";
+    decoField.appendChild(el);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      el.style.transition = "top 3s cubic-bezier(.22,.61,.36,1)";
+      el.style.top = targetY + "px";
+      setTimeout(() => { el.style.transition = ""; }, 3100);
+    }));
+  } else {
+    el.style.top = targetY + "px";
+    decoField.appendChild(el);
+  }
+  el.addEventListener("click", () => {
+    if (el.classList.contains("pop")) return;
+    el.classList.add("pop");
+    sndPop();
+    setTimeout(() => el.remove(), 180);
+    setTimeout(() => spawnDeco(true), 2400 + Math.random() * 2200);
+  });
+}
+if (decoField) for (let i = 0; i < DECO_TARGET; i++) spawnDeco(false);
 function pushGuard(){ try { history.pushState({ pc: 1 }, ""); } catch(e){} }
 pushGuard(); pushGuard();
 window.addEventListener("popstate", () => {
@@ -1380,6 +1447,16 @@ window.PC = {
   jumpCount(){ return vehJump.count; },
   vehState(){ return { running: vehJump.running, off: vehJump.off, jumps: vehJump.count, x: vehJump.x, y: vehJump.y }; },
   jumpBuf(){ return BUFS.jump ? { dur: BUFS.jump.duration } : null; },
+  titleInfo(){
+    return {
+      bubbles: bubbleEls.map(b => {
+        const ic = b.querySelector(".bic");
+        return { theme: b.dataset.btheme, d: b.offsetWidth, tilt: ic ? getComputedStyle(ic).transform : "" };
+      }),
+      decoCount: decoField ? decoField.querySelectorAll(".deco").length : 0,
+      titleShown: !!titleEl && !titleEl.classList.contains("hide"),
+    };
+  },
 };
 
 newStage();
