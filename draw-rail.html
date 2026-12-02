@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>おえかきレール</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; overscroll-behavior:none; }
+  body {
+    font-family:"Hiragino Maru Gothic ProN","Hiragino Maru Gothic Pro","Hiragino Sans","Noto Sans JP",sans-serif;
+    display:flex; flex-direction:column; height:100dvh; overflow:hidden;
+    background:#7ecbf2; user-select:none; -webkit-user-select:none;
+  }
+  /* ---------- top bar ---------- */
+  #bar {
+    display:flex; align-items:center; gap:8px; padding:8px 10px;
+    background:linear-gradient(180deg,#fff8e6,#ffedb8);
+    border-bottom:3px solid #f0c94e; z-index:20; flex-wrap:wrap;
+  }
+  .tab {
+    display:flex; align-items:center; gap:5px;
+    font:inherit; font-size:19px; font-weight:900; color:#7a6a53;
+    background:#fff; border:3px solid #d8c9a3; border-radius:999px;
+    padding:8px 16px; min-height:52px; cursor:pointer;
+  }
+  .tab .ic { font-size:24px; line-height:1; }
+  .tab.on[data-mode="train"] { background:#ffe1e1; border-color:#e5534b; color:#c2332b; box-shadow:0 3px 0 #e5534b; }
+  .tab.on[data-mode="car"]   { background:#d9ecff; border-color:#2f7fd0; color:#1c5fa8; box-shadow:0 3px 0 #2f7fd0; }
+  #launch-btn {
+    flex:1; min-width:130px;
+    font:inherit; font-size:24px; font-weight:900; color:#fff; letter-spacing:.04em;
+    background:linear-gradient(180deg,#5ad06a,#2fb84d);
+    border:3px solid #fff; border-radius:999px; padding:10px 12px; min-height:56px; cursor:pointer;
+    box-shadow:0 5px 0 #1e8c38, 0 8px 14px rgba(20,80,40,.35);
+    text-shadow:0 2px 0 rgba(0,0,0,.18);
+  }
+  #launch-btn:active { transform:translateY(3px); box-shadow:0 2px 0 #1e8c38; }
+  #launch-btn:disabled { background:linear-gradient(180deg,#c9d4c9,#aebbae); box-shadow:0 4px 0 #8fa38f; cursor:default; }
+  #launch-btn:not(:disabled) { animation:btnPulse 1.3s ease-in-out infinite; }
+  @keyframes btnPulse { 0%,100%{transform:scale(1);} 50%{transform:scale(1.045);} }
+  .sbtn {
+    font:inherit; font-size:17px; font-weight:900; color:#5b4a2f;
+    background:#fff; border:3px solid #d8c9a3; border-radius:999px;
+    padding:8px 14px; min-height:52px; cursor:pointer; box-shadow:0 3px 0 #d8c9a3;
+  }
+  .sbtn:active { transform:translateY(2px); box-shadow:none; }
+  .sbtn:disabled { opacity:.45; box-shadow:none; cursor:default; }
+  #mute-btn { min-width:56px; font-size:21px; padding:8px 6px; }
+  button:disabled { pointer-events:none; }
+  /* ---------- stage ---------- */
+  #stage {
+    position:relative; flex:1; overflow:hidden;
+    background:linear-gradient(180deg,#6fc3f0 0%,#a5dcf9 42%,#cdeffd 55%,#8fd07a 56%,#69b84e 100%);
+  }
+  .hill {
+    position:absolute; bottom:-9%; border-radius:50%; pointer-events:none;
+  }
+  .hill.h1 { left:-18%; width:75%; height:34%; background:#7cc75f; }
+  .hill.h2 { right:-22%; width:80%; height:28%; background:#5da844; }
+  .cloud {
+    position:absolute; background:#fff; border-radius:999px; opacity:.95; pointer-events:none;
+    filter:drop-shadow(0 4px 5px rgba(70,130,185,.22));
+    animation:cloudDrift linear infinite;
+  }
+  .cloud::before, .cloud::after { content:""; position:absolute; background:#fff; border-radius:50%; }
+  .cloud::before { width:52%; height:190%; left:13%; top:-95%; }
+  .cloud::after  { width:34%; height:125%; right:13%; top:-55%; }
+  @keyframes cloudDrift { from { transform:translateX(-40vw); } to { transform:translateX(115vw); } }
+  #cv { position:absolute; left:0; top:0; width:100%; height:100%; touch-action:none; display:block; }
+  #vehicle {
+    position:absolute; left:0; top:0; pointer-events:none; z-index:10;
+    transform-origin:0 0; display:none; will-change:transform;
+  }
+  #vehicle svg { display:block; overflow:visible; }
+  #hint {
+    position:absolute; left:0; right:0; bottom:10px; z-index:5; pointer-events:none;
+    text-align:center; font-size:19px; font-weight:900; color:#fff;
+    text-shadow:0 2px 0 rgba(30,90,40,.45), 0 0 8px rgba(30,90,40,.35);
+  }
+</style>
+</head>
+<body>
+<div id="bar">
+  <button class="tab on" data-mode="train" id="tab-train"><span class="ic">🚃</span>でんしゃ</button>
+  <button class="tab" data-mode="car" id="tab-car"><span class="ic">🚗</span>くるま</button>
+  <button id="launch-btn" disabled>はっしゃ！</button>
+  <button class="sbtn" id="clear-btn" disabled>🗑 けす</button>
+  <button class="sbtn" id="mute-btn" aria-label="おと">🔊</button>
+</div>
+<div id="stage">
+  <div class="hill h1"></div>
+  <div class="hill h2"></div>
+  <div class="cloud" style="top:7%;  width:96px;  height:30px; animation-duration:70s; animation-delay:-18s;"></div>
+  <div class="cloud" style="top:16%; width:64px;  height:20px; animation-duration:52s; animation-delay:-40s; opacity:.85;"></div>
+  <div class="cloud" style="top:3%;  width:130px; height:40px; animation-duration:88s; animation-delay:-63s;"></div>
+  <canvas id="cv"></canvas>
+  <div id="vehicle"></div>
+  <div id="hint">ゆびで せんを かいてね ✏️</div>
+</div>
+
+<script>
+"use strict";
+/* ================= state ================= */
+const stage = document.getElementById("stage");
+const cv = document.getElementById("cv");
+const ctx = cv.getContext("2d");
+const vehicleEl = document.getElementById("vehicle");
+const launchBtn = document.getElementById("launch-btn");
+const clearBtn = document.getElementById("clear-btn");
+const muteBtn = document.getElementById("mute-btn");
+const hintEl = document.getElementById("hint");
+
+const VEHICLE_SVG = {
+  train:
+  '<svg width="104" height="64" viewBox="0 0 104 64">' +
+    '<rect x="30" y="2" width="4" height="9" rx="2" fill="#5b4a2f"/>' +               // chimney
+    '<path d="M52 12 L62 3 L72 12" fill="none" stroke="#37474f" stroke-width="3" stroke-linejoin="round"/>' + // pantograph
+    '<rect x="60" y="10" width="4" height="4" fill="#37474f"/>' +
+    '<rect x="6" y="14" width="92" height="32" rx="9" fill="#e5534b"/>' +          // body
+    '<rect x="6" y="14" width="92" height="9" rx="4" fill="#c2332b"/>' +           // roof band
+    '<rect x="13" y="27" width="14" height="12" rx="3" fill="#cdeffd" stroke="#fff" stroke-width="2"/>' +
+    '<rect x="33" y="27" width="14" height="12" rx="3" fill="#cdeffd" stroke="#fff" stroke-width="2"/>' +
+    '<rect x="53" y="27" width="14" height="12" rx="3" fill="#cdeffd" stroke="#fff" stroke-width="2"/>' +
+    '<rect x="76" y="27" width="15" height="12" rx="3" fill="#ffe9a8" stroke="#fff" stroke-width="2"/>' + // front window
+    '<circle cx="90" cy="42" r="3" fill="#fff6bf"/>' +                              // headlight
+    '<circle cx="24" cy="52" r="8" fill="#37474f"/><circle cx="24" cy="52" r="3.4" fill="#b0bec5"/>' +
+    '<circle cx="52" cy="52" r="8" fill="#37474f"/><circle cx="52" cy="52" r="3.4" fill="#b0bec5"/>' +
+    '<circle cx="80" cy="52" r="8" fill="#37474f"/><circle cx="80" cy="52" r="3.4" fill="#b0bec5"/>' +
+  '</svg>',
+  car:
+  '<svg width="92" height="58" viewBox="0 0 92 58">' +
+    '<path d="M18 34 Q22 16 44 15 Q68 14 76 34 Z" fill="#2f7fd0"/>' +               // cabin
+    '<path d="M27 32 Q30 20 45 19 L45 32 Z" fill="#cdeffd"/>' +                     // window L
+    '<path d="M50 19 Q64 20 69 32 L50 32 Z" fill="#cdeffd"/>' +                     // window R
+    '<rect x="6" y="32" width="80" height="15" rx="7" fill="#3b8bdb"/>' +           // body
+    '<rect x="6" y="38" width="80" height="4" fill="#ffd93b"/>' +                   // stripe
+    '<circle cx="80" cy="36" r="3" fill="#fff6bf"/>' +                              // headlight
+    '<circle cx="25" cy="49" r="8.5" fill="#37474f"/><circle cx="25" cy="49" r="3.6" fill="#cfd8dc"/>' +
+    '<circle cx="66" cy="49" r="8.5" fill="#37474f"/><circle cx="66" cy="49" r="3.6" fill="#cfd8dc"/>' +
+  '</svg>'
+};
+const VEHICLE_W = { train: 104, car: 92 };
+
+let mode = "train";               // 'train' | 'car'
+let phase = "draw";               // 'draw' | 'running' | 'done'
+let rawPts = [];                  // input points {x,y}
+let samples = [];                 // smoothed, evenly spaced {x,y,cum}
+let totalLen = 0;
+let drawing = false;
+let runDist = 0;                  // distance travelled while running
+let runSpeed = 200;
+let lastTs = 0;
+let puffs = [];                   // smoke/exhaust particles
+let confetti = [];                // celebration particles
+let puffTimer = 0;
+let muted = false;
+
+/* ================= audio (WebAudio synth only) ================= */
+let AC = null, carOsc = null, carGain = null, clackTimer = null;
+function ensureAudio(){
+  if (muted) { /* still create ctx so unmute works smoothly */ }
+  try {
+    if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === "suspended") AC.resume();
+  } catch(e) {}
+}
+function tone(freq, t0, dur, type, vol, slideTo){
+  if (!AC || muted) return;
+  try {
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = type || "triangle"; o.frequency.setValueAtTime(freq, t0);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(AC.destination);
+    o.start(t0); o.stop(t0 + dur + 0.05);
+  } catch(e) {}
+}
+function noiseBurst(t0, dur, freq, vol){
+  if (!AC || muted) return;
+  try {
+    const len = Math.max(1, (AC.sampleRate * dur) | 0);
+    const buf = AC.createBuffer(1, len, AC.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const src = AC.createBufferSource(); src.buffer = buf;
+    const f = AC.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = freq; f.Q.value = 1.1;
+    const g = AC.createGain(); g.gain.value = vol;
+    src.connect(f); f.connect(g); g.connect(AC.destination);
+    src.start(t0);
+  } catch(e) {}
+}
+function clack(alt){
+  if (!AC || muted) return;
+  const t = AC.currentTime;
+  noiseBurst(t, 0.05, alt ? 900 : 700, 0.20);
+  noiseBurst(t + 0.09, 0.05, alt ? 800 : 620, 0.16);
+  tone(alt ? 130 : 110, t, 0.06, "sine", 0.10);
+}
+function startRunSound(){
+  stopRunSound();
+  if (!AC || muted) return;
+  if (mode === "train") {
+    let alt = false;
+    clack(false);
+    clackTimer = setInterval(() => { alt = !alt; clack(alt); }, 340);
+  } else {
+    try {
+      carOsc = AC.createOscillator(); carGain = AC.createGain();
+      const f = AC.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 260;
+      carOsc.type = "sawtooth"; carOsc.frequency.value = 72;
+      carGain.gain.value = 0.045;
+      carOsc.connect(f); f.connect(carGain); carGain.connect(AC.destination);
+      carOsc.start();
+    } catch(e) {}
+  }
+}
+function stopRunSound(){
+  if (clackTimer) { clearInterval(clackTimer); clackTimer = null; }
+  if (carOsc) { try { carOsc.stop(); } catch(e) {} carOsc = null; carGain = null; }
+}
+function successSound(){
+  if (!AC || muted) return;
+  const t = AC.currentTime;
+  [523.25, 659.25, 783.99, 1046.5].forEach((fr, i) => tone(fr, t + i * 0.1, 0.28, "triangle", 0.16));
+  tone(1318.5, t + 0.42, 0.4, "triangle", 0.12);
+}
+function popSound(){
+  if (!AC || muted) return;
+  tone(500, AC.currentTime, 0.12, "sine", 0.14, 900);
+}
+
+/* ================= canvas sizing ================= */
+function resize(){
+  const r = stage.getBoundingClientRect();
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.round(r.width * dpr);
+  cv.height = Math.round(r.height * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener("resize", resize);
+
+/* ================= path math ================= */
+function catmull(p0, p1, p2, p3, t){
+  const t2 = t * t, t3 = t2 * t;
+  return {
+    x: 0.5 * ((2 * p1.x) + (-p0.x + p2.x) * t + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3),
+    y: 0.5 * ((2 * p1.y) + (-p0.y + p2.y) * t + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3)
+  };
+}
+function rebuildPath(){
+  samples = []; totalLen = 0;
+  if (rawPts.length === 0) return;
+  let sm;
+  if (rawPts.length < 3) {
+    sm = rawPts.slice();
+  } else {
+    sm = [rawPts[0]];
+    for (let i = 0; i < rawPts.length - 1; i++) {
+      const p0 = rawPts[Math.max(0, i - 1)], p1 = rawPts[i], p2 = rawPts[i + 1], p3 = rawPts[Math.min(rawPts.length - 1, i + 2)];
+      for (let t = 0.25; t < 1; t += 0.25) sm.push(catmull(p0, p1, p2, p3, t));
+      sm.push(p2);
+    }
+  }
+  // resample evenly (~5px)
+  const STEP = 5;
+  let acc = 0;
+  samples.push({ x: sm[0].x, y: sm[0].y, cum: 0 });
+  for (let i = 1; i < sm.length; i++) {
+    let a = sm[i - 1], b = sm[i];
+    let seg = Math.hypot(b.x - a.x, b.y - a.y);
+    while (seg > 0 && acc + seg >= STEP) {
+      const f = (STEP - acc) / seg;
+      const nx = a.x + (b.x - a.x) * f, ny = a.y + (b.y - a.y) * f;
+      totalLen += STEP;
+      samples.push({ x: nx, y: ny, cum: totalLen });
+      a = { x: nx, y: ny }; seg = Math.hypot(b.x - a.x, b.y - a.y); acc = 0;
+    }
+    acc += seg;
+  }
+  const last = sm[sm.length - 1];
+  const tail = samples[samples.length - 1];
+  if (Math.hypot(last.x - tail.x, last.y - tail.y) > 1) {
+    totalLen += Math.hypot(last.x - tail.x, last.y - tail.y);
+    samples.push({ x: last.x, y: last.y, cum: totalLen });
+  }
+}
+function posAt(d){
+  if (!samples.length) return { x: 0, y: 0, ang: 0 };
+  d = Math.max(0, Math.min(totalLen, d));
+  let lo = 0, hi = samples.length - 1;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (samples[mid].cum < d) lo = mid + 1; else hi = mid; }
+  const i = Math.max(1, lo);
+  const a = samples[i - 1], b = samples[i];
+  const segLen = Math.max(0.0001, b.cum - a.cum);
+  const f = Math.max(0, Math.min(1, (d - a.cum) / segLen));
+  const x = a.x + (b.x - a.x) * f, y = a.y + (b.y - a.y) * f;
+  const ang = Math.atan2(b.y - a.y, b.x - a.x);
+  return { x, y, ang };
+}
+
+/* ================= drawing the track ================= */
+function strokePath(pts){
+  ctx.beginPath();
+  pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
+  ctx.stroke();
+}
+function drawTrack(){
+  if (samples.length < 2) return;
+  ctx.lineJoin = "round"; ctx.lineCap = "round";
+  if (mode === "car") {
+    ctx.strokeStyle = "#6f757d"; ctx.lineWidth = 40; ctx.setLineDash([]); strokePath(samples);
+    ctx.strokeStyle = "#9aa0a8"; ctx.lineWidth = 35; strokePath(samples);
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 3.5; ctx.setLineDash([16, 14]); strokePath(samples);
+    ctx.setLineDash([]);
+  } else {
+    // sleepers (枕木)
+    ctx.strokeStyle = "#8a5a33"; ctx.lineWidth = 6; ctx.setLineDash([]);
+    for (let d = 8; d < totalLen; d += 17) {
+      const p = posAt(d), nx = Math.cos(p.ang + Math.PI / 2), ny = Math.sin(p.ang + Math.PI / 2);
+      ctx.beginPath();
+      ctx.moveTo(p.x - nx * 15, p.y - ny * 15);
+      ctx.lineTo(p.x + nx * 15, p.y + ny * 15);
+      ctx.stroke();
+    }
+    // two rails
+    [-8, 8].forEach(off => {
+      const pts = samples.map(s => {
+        // tangent from neighbours
+        const i = samples.indexOf(s);
+        const a = samples[Math.max(0, i - 1)], b = samples[Math.min(samples.length - 1, i + 1)];
+        const ang = Math.atan2(b.y - a.y, b.x - a.x);
+        return { x: s.x + Math.cos(ang + Math.PI / 2) * off, y: s.y + Math.sin(ang + Math.PI / 2) * off };
+      });
+      ctx.strokeStyle = "#78909c"; ctx.lineWidth = 4.5; strokePath(pts);
+      ctx.strokeStyle = "#cfd8dc"; ctx.lineWidth = 1.6; strokePath(pts);
+    });
+  }
+  // start marker (station / house) + goal flag
+  const s = samples[0], e = samples[samples.length - 1];
+  ctx.font = "34px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(mode === "train" ? "🚉" : "🏠", s.x, s.y - 34);
+  ctx.font = "32px serif";
+  ctx.fillText("🚩", e.x, e.y - 30);
+  ctx.font = "20px serif";
+  ctx.fillText("⭐", e.x, e.y + 2);
+}
+
+/* ================= particles ================= */
+function spawnPuff(x, y){
+  puffs.push({ x, y, r: mode === "train" ? 5 : 4, age: 0, life: 0.9 + Math.random() * 0.4, vx: (Math.random() - 0.5) * 8, vy: -22 - Math.random() * 10 });
+}
+function spawnConfetti(x, y){
+  const colors = ["#ff5d5d", "#ffb03a", "#ffd93b", "#39c26d", "#2ea6ff", "#ff6ec7", "#7a5cff"];
+  for (let i = 0; i < 90; i++) {
+    const a = Math.random() * Math.PI * 2, v = 90 + Math.random() * 260;
+    confetti.push({
+      x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 190,
+      w: 5 + Math.random() * 6, h: 3 + Math.random() * 5,
+      rot: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 12,
+      color: colors[i % colors.length], age: 0, life: 1.6 + Math.random() * 0.9, star: i % 9 === 0
+    });
+  }
+}
+function drawParticles(dt){
+  // puffs
+  puffs = puffs.filter(p => p.age < p.life);
+  for (const p of puffs) {
+    p.age += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += 13 * dt;
+    const f = 1 - p.age / p.life;
+    ctx.beginPath();
+    ctx.fillStyle = mode === "train" ? "rgba(255,255,255," + (0.75 * f) + ")" : "rgba(210,215,220," + (0.6 * f) + ")";
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+  }
+  // confetti
+  confetti = confetti.filter(c => c.age < c.life);
+  for (const c of confetti) {
+    c.age += dt; c.vy += 520 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.rot += c.vr * dt;
+    const f = Math.min(1, (c.life - c.age) / 0.5);
+    ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.rot); ctx.globalAlpha = Math.max(0, f);
+    if (c.star) { ctx.font = "17px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("⭐", 0, 0); }
+    else { ctx.fillStyle = c.color; ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h); }
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/* ================= vehicle ================= */
+function placeVehicle(d){
+  if (samples.length < 2) { vehicleEl.style.display = "none"; return; }
+  const p = posAt(d);
+  const flip = Math.cos(p.ang) < 0;
+  const anchorY = mode === "train" ? 88 : 86;   // wheel-contact point (% of vehicle height)
+  vehicleEl.style.display = "block";
+  vehicleEl.style.transform =
+    "translate(" + p.x + "px," + p.y + "px) rotate(" + p.ang + "rad) scale(1," + (flip ? -1 : 1) + ") translate(-50%,-" + anchorY + "%)";
+  return p;
+}
+function puffOrigin(p){
+  // local offset of chimney (train) / exhaust (car), mirrored when flipped
+  const flip = Math.cos(p.ang) < 0 ? -1 : 1;
+  const lx = mode === "train" ? 32 - VEHICLE_W.train / 2 : -VEHICLE_W.car / 2 + 4;
+  const ly = (mode === "train" ? -50 : -3) * flip;
+  return {
+    x: p.x + Math.cos(p.ang) * lx - Math.sin(p.ang) * ly,
+    y: p.y + Math.sin(p.ang) * lx + Math.cos(p.ang) * ly
+  };
+}
+
+/* ================= render loop ================= */
+function frame(ts){
+  const dt = Math.min(0.05, lastTs ? (ts - lastTs) / 1000 : 0.016);
+  lastTs = ts;
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  drawTrack();
+  if (phase === "running") {
+    runDist += runSpeed * dt;
+    const p = placeVehicle(runDist);
+    puffTimer -= dt;
+    if (p && puffTimer <= 0) { const o = puffOrigin(p); spawnPuff(o.x, o.y); puffTimer = mode === "train" ? 0.13 : 0.2; }
+    if (runDist >= totalLen) {
+      runDist = totalLen;
+      placeVehicle(runDist);
+      arrive();
+    }
+  } else if (samples.length >= 2) {
+    placeVehicle(phase === "done" ? totalLen : 0);
+  } else {
+    vehicleEl.style.display = "none";
+  }
+  drawParticles(dt);
+  requestAnimationFrame(frame);
+}
+
+function arrive(){
+  phase = "done";
+  stopRunSound();
+  successSound();
+  const e = samples[samples.length - 1];
+  spawnConfetti(e.x, e.y - 10);
+  hintEl.textContent = "🎉 とうちゃく！";
+  syncButtons();
+}
+
+/* ================= UI sync ================= */
+function syncButtons(){
+  const hasPath = totalLen >= 50 && samples.length >= 2;
+  launchBtn.disabled = !(hasPath && phase !== "running");
+  clearBtn.disabled = phase === "running" || rawPts.length === 0;
+  document.querySelectorAll(".tab").forEach(t => {
+    t.classList.toggle("on", t.dataset.mode === mode);
+    t.disabled = phase === "running";
+  });
+  if (phase === "running") hintEl.textContent = mode === "train" ? "🚃 ガタンゴトン…" : "🚗 ブーン…";
+  else if (phase === "done") hintEl.textContent = "🎉 とうちゃく！";
+  else hintEl.textContent = hasPath ? "「はっしゃ！」をおしてね" : "ゆびで せんを かいてね ✏️";
+}
+
+/* ================= input: drawing ================= */
+function evPos(ev){
+  const r = cv.getBoundingClientRect();
+  return { x: ev.clientX - r.left, y: ev.clientY - r.top };
+}
+cv.addEventListener("pointerdown", ev => {
+  ensureAudio();
+  if (phase === "running") return;
+  if (phase === "done") { rawPts = []; samples = []; totalLen = 0; puffs = []; confetti = []; phase = "draw"; }
+  drawing = true;
+  try { cv.setPointerCapture(ev.pointerId); } catch(e) {}
+  rawPts = [evPos(ev)];
+  rebuildPath();
+  syncButtons();
+  ev.preventDefault();
+});
+cv.addEventListener("pointermove", ev => {
+  if (!drawing || phase === "running") return;
+  const p = evPos(ev);
+  const last = rawPts[rawPts.length - 1];
+  if (!last || Math.hypot(p.x - last.x, p.y - last.y) >= 4) {
+    rawPts.push(p);
+    rebuildPath();
+    syncButtons();
+  }
+});
+function endDraw(){ if (drawing) { drawing = false; rebuildPath(); syncButtons(); } }
+cv.addEventListener("pointerup", endDraw);
+cv.addEventListener("pointercancel", endDraw);
+document.addEventListener("touchmove", ev => { if (ev.target === cv) ev.preventDefault(); }, { passive: false });
+
+/* ================= controls ================= */
+function setMode(m){
+  if (phase === "running" || m === mode) return;
+  mode = m;
+  vehicleEl.innerHTML = VEHICLE_SVG[mode];
+  syncButtons();
+}
+document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => { ensureAudio(); setMode(t.dataset.mode); }));
+function launch(){
+  if (phase === "running" || totalLen < 50) return;
+  ensureAudio();
+  phase = "running";
+  runDist = 0;
+  runSpeed = Math.max(130, Math.min(380, totalLen / 3.0));
+  popSound();
+  startRunSound();
+  syncButtons();
+}
+launchBtn.addEventListener("click", launch);
+function clearAll(){
+  if (phase === "running") return;
+  rawPts = []; samples = []; totalLen = 0; puffs = []; confetti = []; phase = "draw";
+  vehicleEl.style.display = "none";
+  syncButtons();
+}
+clearBtn.addEventListener("click", clearAll);
+muteBtn.addEventListener("click", () => {
+  muted = !muted;
+  muteBtn.textContent = muted ? "🔇" : "🔊";
+  if (muted) stopRunSound();
+});
+document.addEventListener("pointerdown", ensureAudio, { passive: true });
+
+/* ================= test hook ================= */
+window.DR = {
+  get mode(){ return mode; },
+  get phase(){ return phase; },
+  get pointCount(){ return samples.length; },
+  get rawCount(){ return rawPts.length; },
+  pathLength(){ return totalLen; },
+  vehiclePos(){ if (!samples.length) return null; const p = posAt(phase === "running" ? runDist : (phase === "done" ? totalLen : 0)); return { x: p.x, y: p.y }; },
+  setMode, launch, clear: clearAll
+};
+
+/* ================= init ================= */
+vehicleEl.innerHTML = VEHICLE_SVG[mode];
+resize();
+syncButtons();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
