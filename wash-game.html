@@ -1751,10 +1751,13 @@ function sparkleBurst(n){
 }
 
 /* ---------- 洗浄ガン ---------- */
-const GUN_SCALE = 1.35, STAND = { x:308, y:230 };
+const GUN_SCALE = 1.35;
+/* 定位置はシーン右下（sceneH連動）。本体は対象の足元ラインより下に収まり、
+   タンクだけが少し覗く位置にして、対象との重なりを最小にする */
+function standPos(){ return { x:310, y: sceneH - 158 }; }
 const MUZZLE_LOCAL = { x:-40.2, y:50.5 }, GRIP_LOCAL = { x:50, y:45 }, GUN_OFF = { x:92, y:-108 };
 const JET_DIR0 = { x:-0.691, y:0.723 };
-const gun = { x:STAND.x, y:STAND.y, angle:-6, opacity:1, state:"stand", mode:"foam" };
+const gun = { x:310, y:402, angle:-6, opacity:1, state:"stand", mode:"foam" };
 let gunTween = null;
 function nozzlePos(){
   const rad = gun.angle * Math.PI/180, c = Math.cos(rad), s = Math.sin(rad);
@@ -1769,7 +1772,10 @@ function gripPos(){
 function renderGun(){
   gunG.setAttribute("transform", `translate(${gun.x.toFixed(1)},${gun.y.toFixed(1)}) rotate(${gun.angle.toFixed(1)}) scale(${GUN_SCALE})`);
   gunG.setAttribute("opacity", gun.opacity.toFixed(2));
-  $("gunShadow").style.display = gun.state==="stand" ? "" : "none";
+  const sh = $("gunShadow");
+  sh.style.display = gun.state==="stand" ? "" : "none";
+  if(gun.state==="stand") /* 影は定位置の高さに合わせて床の上に落とす */
+    sh.setAttribute("cy", ((HOSE_FLOOR + 2 - gun.y)/GUN_SCALE).toFixed(1));
 }
 function setGunMode(mode){
   gun.mode = mode;
@@ -1787,7 +1793,8 @@ function tweenGun(to, dur, onDone){
 }
 function resetGun(mode){
   gunTween = null;
-  gun.x = STAND.x; gun.y = STAND.y; gun.angle = -6; gun.opacity = 1; gun.state = "stand";
+  const s = standPos();
+  gun.x = s.x; gun.y = s.y; gun.angle = -6; gun.opacity = 1; gun.state = "stand";
   gunG.style.display = "";
   setGunMode(mode);
   initHose();
@@ -1796,18 +1803,20 @@ function resetGun(mode){
 function gunLeave(){
   if(gun.state==="gone") return;
   gun.state = "busy"; Snd.whoosh(true);
-  tweenGun({ x:500, y:50, angle:26, opacity:0 }, 0.55, ()=>{ gun.state="gone"; gunG.style.display="none"; });
+  tweenGun({ x:500, y:sceneH-150, angle:26, opacity:0 }, 0.55, ()=>{ gun.state="gone"; gunG.style.display="none"; });
 }
 function gunEnter(){
   gunG.style.display = "";
-  gun.x = 500; gun.y = 50; gun.angle = 26; gun.opacity = 0; gun.state = "busy";
+  gun.x = 500; gun.y = sceneH - 150; gun.angle = 26; gun.opacity = 0; gun.state = "busy";
   Snd.whoosh(false);
-  tweenGun({ x:STAND.x, y:STAND.y, angle:-6, opacity:1 }, 0.55, ()=>{ gun.state="stand"; });
+  const s = standPos();
+  tweenGun({ x:s.x, y:s.y, angle:-6, opacity:1 }, 0.55, ()=>{ gun.state="stand"; });
 }
 function gunReturn(){
   if(gun.state==="gone"){ gunEnter(); return; }
   gun.state = "busy";
-  tweenGun({ x:STAND.x, y:STAND.y, angle:-6, opacity:1 }, 0.45, ()=>{ gun.state="stand"; });
+  const s = standPos();
+  tweenGun({ x:s.x, y:s.y, angle:-6, opacity:1 }, 0.45, ()=>{ gun.state="stand"; });
 }
 
 /* ---------- ホース（Verletロープ） ---------- */
@@ -2402,6 +2411,9 @@ function fitScene(){
   $("faucetG").setAttribute("transform", `translate(0 ${sceneH - 320})`);
   HOSE_ANCHOR.y = sceneH - 26;
   HOSE_FLOOR = sceneH - 18;
+  if(typeof gun !== "undefined" && gun.state === "stand"){ /* 定位置はsceneH連動なので追随させる */
+    const s = standPos(); gun.x = s.x; gun.y = s.y; initHose(); renderGun();
+  }
 }
 window.addEventListener("resize", fitScene);
 fitScene();
