@@ -1339,40 +1339,64 @@ function startGame(){
 /* ---- title bubbles: the ONLY way to start — tap a bubble to pop it ---- */
 const bubbleField = document.getElementById("bubble-field");
 const bubbleEls = Array.from(document.querySelectorAll(".bubble"));
+/* icon tilts: three angles inside ±22deg, every pair at least 12deg apart,
+   so the icons never line up in the same direction */
+function pickTilts(){
+  for (let t = 0; t < 300; t++){
+    const a = [Math.random() * 44 - 22, Math.random() * 44 - 22, Math.random() * 44 - 22];
+    if (Math.abs(a[0] - a[1]) >= 13 && Math.abs(a[0] - a[2]) >= 13 && Math.abs(a[1] - a[2]) >= 13) return a;
+  }
+  const base = [-18, 0, 18];
+  for (let i = base.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [base[i], base[j]] = [base[j], base[i]]; }
+  return base;
+}
+/* one zigzag layout try for the given diameters: the field is split into
+   three horizontal bands, one bubble per band, sides alternating
+   (left/right/left or right/left/right) with a little random jitter.
+   Returns centres, or null if any pair of bubbles would overlap:
+   every pair must keep centre distance >= 99% of the two radii summed
+   (the 0.97 requirement, with margin). */
+function layoutBubbles(W, H, ds){
+  const M = 4, bandH = H / 3;
+  const flip = Math.random() < 0.5;
+  const cs = ds.map((d, i) => {
+    const r = d / 2;
+    const leftSide = (i % 2 === 0) !== flip;
+    let cx = leftSide ? r + M + Math.random() * W * 0.05
+                      : W - r - M - Math.random() * W * 0.05;
+    let cy = bandH * (i + 0.5) + (Math.random() * 2 - 1) * bandH * 0.12;
+    cx = Math.min(Math.max(cx, r + 2), W - r - 2);
+    cy = Math.min(Math.max(cy, r + 2), H - r - 2);
+    return { cx, cy, r };
+  });
+  for (let i = 0; i < cs.length; i++) for (let j = i + 1; j < cs.length; j++){
+    if (Math.hypot(cs[i].cx - cs[j].cx, cs[i].cy - cs[j].cy) < (cs[i].r + cs[j].r) * 0.99) return null;
+  }
+  return cs;
+}
 function placeBubbles(){
   if (!bubbleField || !bubbleEls.length) return;
   const W = bubbleField.clientWidth, H = bubbleField.clientHeight;
   if (W < 140 || H < 140) return;
-  const M = 4;
-  const FR = [[0.02, 0.0], [0.5, 0.36], [0.04, 0.66]];
-  const placed = []; /* {cx, cy, d} */
+  const tilts = pickTilts();
+  /* big bubbles: 52–60% of the screen width each. If a draw cannot fit
+     without overlap, shrink all three a little and retry — smaller
+     bubbles always fit the zigzag, so this converges. */
+  let ds = bubbleEls.map(() => W * (0.52 + Math.random() * 0.08));
+  let cs = null;
+  for (let attempt = 0; attempt < 60 && !cs; attempt++){
+    cs = layoutBubbles(W, H, ds);
+    if (!cs) ds = ds.map(d => d * 0.97);
+  }
+  if (!cs){ /* unreachable in practice: tiny bubbles always fit the zigzag */
+    ds = ds.map(d => Math.min(d, H / 3 - 8));
+    cs = layoutBubbles(W, H, ds) || ds.map((d, i) => ({ cx: W / 2, cy: (H / 3) * (i + 0.5), r: d / 2 }));
+  }
   bubbleEls.forEach((b, i) => {
-    /* big bubbles: 55–65% of the screen width each, so the three fill the screen */
-    const d = Math.round(W * (0.55 + Math.random() * 0.10));
-    b.style.setProperty("--bs", d + "px");
-    b.style.setProperty("--tilt", (Math.random() * 44 - 22).toFixed(1) + "deg");
-    /* sample many spots (plus a 3x3 grid of anchor spots) and keep the
-       best-spread one: centres at least 55% of the diameter apart, and the
-       max-min choice usually lands far above that so icons stay visible */
-    let bx = M, by = M, bestMin = -1;
-    const spanX = Math.max(1, W - d - M * 2), spanY = Math.max(1, H - d - M * 2);
-    const cands = [];
-    for (let k = 0; k < 160; k++) cands.push([M + Math.random() * spanX, M + Math.random() * spanY]);
-    for (const fx of [0, 0.5, 1]) for (const fy of [0, 0.5, 1]) cands.push([M + fx * spanX, M + fy * spanY]);
-    for (const [x, y] of cands){
-      const cx = x + d / 2, cy = y + d / 2;
-      let minD = Infinity;
-      for (const p of placed) minD = Math.min(minD, Math.hypot(p.cx - cx, p.cy - cy) / ((p.d + d) / 2));
-      if (minD > bestMin){ bestMin = minD; bx = x; by = y; }
-      if (bestMin >= 0.9) break;
-    }
-    if (bestMin < 0.4){
-      const f = FR[i % FR.length];
-      bx = M + f[0] * spanX;
-      by = M + f[1] * spanY;
-    }
-    placed.push({ cx: bx + d / 2, cy: by + d / 2, d });
-    b.style.left = bx + "px"; b.style.top = by + "px";
+    b.style.setProperty("--bs", Math.round(ds[i]) + "px");
+    b.style.setProperty("--tilt", tilts[i].toFixed(1) + "deg");
+    b.style.left = Math.round(cs[i].cx - ds[i] / 2) + "px";
+    b.style.top = Math.round(cs[i].cy - ds[i] / 2) + "px";
   });
 }
 placeBubbles();
