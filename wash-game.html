@@ -72,8 +72,10 @@
   #clearName {
     position:absolute; left:50%; bottom:16px; z-index:6; pointer-events:none;
     transform:translateX(-50%) scale(.5); opacity:0;
+    /* 長い名前でもカードが画面幅からはみ出さないようにする（文字サイズはJSで自動調整） */
+    max-width:94%; box-sizing:border-box;
     background:#ffffff; border:4px solid #ffd54f; border-radius:999px;
-    padding:9px 26px 11px; white-space:nowrap;
+    padding:9px 22px 11px; white-space:nowrap;
     font-size:31px; font-weight:900; color:#37474f; letter-spacing:.03em;
     box-shadow:0 6px 0 rgba(249,168,37,.55), 0 12px 24px rgba(0,60,110,.28);
     transition:opacity .25s ease, transform .25s ease;
@@ -1878,22 +1880,37 @@ const GUN_SCALE = 1.35;
 /* 定位置はシーン右下（sceneH連動）。本体は対象の足元ラインより下に収まり、
    タンクだけが少し覗く位置にして、対象との重なりを最小にする */
 function standPos(){ return { x:310, y: sceneH - 158 }; }
-const MUZZLE_LOCAL = { x:-40.2, y:50.5 }, GRIP_LOCAL = { x:50, y:45 }, GUN_OFF = { x:92, y:-108 };
+const MUZZLE_LOCAL = { x:-40.2, y:50.5 }, GRIP_LOCAL = { x:50, y:45 };
 const JET_DIR0 = { x:-0.691, y:0.723 };
-const gun = { x:310, y:402, angle:-6, opacity:1, state:"stand", mode:"foam" };
+/* 掴んだ時はグリップ（持ち手）が指の位置に来る構えにする。
+   着弾点はノズル先端からバレルの向きへ JET_REACH だけ先の点 */
+const JET_REACH = 62;
+const gun = { x:310, y:402, angle:-6, opacity:1, state:"stand", mode:"foam", flip:1 };
 let gunTween = null;
-function nozzlePos(){
+/* ガンのローカル座標 → シーン座標（flip=-1 の時は左右反転） */
+function localXY(lx, ly){
   const rad = gun.angle * Math.PI/180, c = Math.cos(rad), s = Math.sin(rad);
-  return { x: gun.x + (MUZZLE_LOCAL.x*c - MUZZLE_LOCAL.y*s)*GUN_SCALE,
-           y: gun.y + (MUZZLE_LOCAL.x*s + MUZZLE_LOCAL.y*c)*GUN_SCALE };
+  const sx = lx * GUN_SCALE * gun.flip, sy = ly * GUN_SCALE;
+  return { x: gun.x + sx*c - sy*s, y: gun.y + sx*s + sy*c };
 }
-function gripPos(){
-  const rad = gun.angle * Math.PI/180, gx = GRIP_LOCAL.x*GUN_SCALE, gy = GRIP_LOCAL.y*GUN_SCALE;
-  return { x: gun.x + gx*Math.cos(rad) - gy*Math.sin(rad),
-           y: gun.y + gx*Math.sin(rad) + gy*Math.cos(rad) };
+function nozzlePos(){ return localXY(MUZZLE_LOCAL.x, MUZZLE_LOCAL.y); }
+function gripPos(){ return localXY(GRIP_LOCAL.x, GRIP_LOCAL.y); }
+/* バレルの向き（シーン座標の単位ベクトル） */
+function jetDir(){
+  const rad = gun.angle * Math.PI/180, c = Math.cos(rad), s = Math.sin(rad);
+  const dx = JET_DIR0.x * gun.flip, dy = JET_DIR0.y;
+  const x = dx*c - dy*s, y = dx*s + dy*c, l = Math.hypot(x, y) || 1;
+  return [x/l, y/l];
+}
+/* グリップが (px,py) に来るようガンの原点を置く */
+function anchorGrip(px, py){
+  const rad = gun.angle * Math.PI/180, c = Math.cos(rad), s = Math.sin(rad);
+  const gx = GRIP_LOCAL.x * GUN_SCALE * gun.flip, gy = GRIP_LOCAL.y * GUN_SCALE;
+  gun.x = px - (gx*c - gy*s);
+  gun.y = py - (gx*s + gy*c);
 }
 function renderGun(){
-  gunG.setAttribute("transform", `translate(${gun.x.toFixed(1)},${gun.y.toFixed(1)}) rotate(${gun.angle.toFixed(1)}) scale(${GUN_SCALE})`);
+  gunG.setAttribute("transform", `translate(${gun.x.toFixed(1)},${gun.y.toFixed(1)}) rotate(${gun.angle.toFixed(1)}) scale(${(GUN_SCALE*gun.flip).toFixed(3)} ${GUN_SCALE})`);
   gunG.setAttribute("opacity", gun.opacity.toFixed(2));
   const sh = $("gunShadow");
   sh.style.display = gun.state==="stand" ? "" : "none";
@@ -1917,7 +1934,7 @@ function tweenGun(to, dur, onDone){
 function resetGun(mode){
   gunTween = null;
   const s = standPos();
-  gun.x = s.x; gun.y = s.y; gun.angle = -6; gun.opacity = 1; gun.state = "stand";
+  gun.x = s.x; gun.y = s.y; gun.angle = -6; gun.opacity = 1; gun.state = "stand"; gun.flip = 1;
   gunG.style.display = "";
   setGunMode(mode);
   initHose();
@@ -1930,14 +1947,14 @@ function gunLeave(){
 }
 function gunEnter(){
   gunG.style.display = "";
-  gun.x = 500; gun.y = sceneH - 150; gun.angle = 26; gun.opacity = 0; gun.state = "busy";
+  gun.x = 500; gun.y = sceneH - 150; gun.angle = 26; gun.opacity = 0; gun.state = "busy"; gun.flip = 1;
   Snd.whoosh(false);
   const s = standPos();
   tweenGun({ x:s.x, y:s.y, angle:-6, opacity:1 }, 0.55, ()=>{ gun.state="stand"; });
 }
 function gunReturn(){
   if(gun.state==="gone"){ gunEnter(); return; }
-  gun.state = "busy";
+  gun.state = "busy"; gun.flip = 1;
   const s = standPos();
   tweenGun({ x:s.x, y:s.y, angle:-6, opacity:1 }, 0.45, ()=>{ gun.state="stand"; });
 }
@@ -2109,6 +2126,18 @@ function onFoamDone(){
     syncState();
   }, 2450);
 }
+/* 名前カードの文字サイズ自動調整: 1行（絵文字＋名前＋だったね！）が
+   カード幅に必ず収まるよう、長い名前ほどフォントを小さくする */
+function fitClearName(){
+  const el = $("clearName");
+  let fs = 31;
+  el.style.fontSize = fs + "px";
+  /* scrollWidth/clientWidth はレイアウト値なので表示アニメーションの影響を受けない */
+  while(el.scrollWidth > el.clientWidth && fs > 13){
+    fs -= 1;
+    el.style.fontSize = fs + "px";
+  }
+}
 function onWashDone(){
   setPhase("done");
   Snd.stopNoise("spray"); Snd.stopNoise("shower");
@@ -2121,6 +2150,7 @@ function onWashDone(){
   /* 何を洗ったか、名前（ひらがな/カタカナ）を大きく見せる */
   const T = TARGETS[targetIdx];
   $("clearName").innerHTML = `<span class="cn-emoji">${T.emoji}</span><span class="cn-name">${T.name}</span> だったね！`;
+  fitClearName();
   $("clearName").classList.add("show");
   starBurst(); sparkleBurst(10);
   markDone(TARGETS[targetIdx].id);
@@ -2287,18 +2317,23 @@ function frame(now){
     gun.opacity = lerp(gunTween.from.opacity, gunTween.to.opacity, k);
     if(k0>=1){ const cb = gunTween.onDone; gunTween = null; cb && cb(); }
   }
-  /* ガンの追随（指の少し上） */
+  /* ガンの追随（グリップ＝持ち手が指の位置に来る構え。本体は指から上に伸びる） */
   if(gun.state==="held"){
-    const tx = clamp(pointer.x + GUN_OFF.x, 64, 390), ty = clamp(pointer.y + GUN_OFF.y, 74, sceneH-130);
-    const kk = Math.min(1, dt*16);
-    gun.x += (tx-gun.x)*kk; gun.y += (ty-gun.y)*kk;
+    /* 画面の右半分にいる時はノズル左向き、左半分では右向きに自動反転（ヒステリシス付き） */
+    if(pointer.x >= 216) gun.flip = 1;
+    else if(pointer.x <= 184) gun.flip = -1;
+    anchorGrip(pointer.x, pointer.y);
+    /* ノズルが指のはるか先下（シーン内側）へ向くよう角度を寄せる */
     const tip = nozzlePos();
-    const idx = pointer.x - tip.x, idy = pointer.y - tip.y, il = Math.hypot(idx, idy) || 1;
-    const rad = gun.angle*Math.PI/180, ca = Math.cos(rad), sa = Math.sin(rad);
-    const cdx = JET_DIR0.x*ca - JET_DIR0.y*sa, cdy = JET_DIR0.x*sa + JET_DIR0.y*ca;
-    const da = Math.atan2(cdx*(idy/il) - cdy*(idx/il), cdx*(idx/il) + cdy*(idy/il)) * 180/Math.PI;
-    const atarget = clamp(gun.angle + da, -30, 34);
-    gun.angle += (atarget - gun.angle) * Math.min(1, dt*7);
+    const facing = gun.flip === 1 ? -1 : 1;
+    const vx = pointer.x + facing*175 - tip.x, vy = pointer.y + 125 - tip.y;
+    const vl = Math.hypot(vx, vy) || 1;
+    const cd = jetDir();
+    const da = Math.atan2(cd[0]*(vy/vl) - cd[1]*(vx/vl), cd[0]*(vx/vl) + cd[1]*(vy/vl)) * 180/Math.PI;
+    const lo = gun.flip === 1 ? -36 : -10, hi = gun.flip === 1 ? 10 : 36;
+    const atarget = clamp(gun.angle + da, lo, hi);
+    gun.angle += (atarget - gun.angle) * Math.min(1, dt*8);
+    anchorGrip(pointer.x, pointer.y); /* 角度の変化分だけ原点を直し、グリップを指に合わせ直す */
   } else if(gun.state==="stand"){
     gun.angle += (-6 - gun.angle) * Math.min(1, dt*8);
   }
@@ -2308,10 +2343,10 @@ function frame(now){
   const wantSpray = gun.state==="held" && pointer.down && (phase==="foam" || phase==="wash");
   if(wantSpray){
     const tip = nozzlePos();
-    const imp = { x: clamp(pointer.x, 8, 392), y: clamp(pointer.y, 8, sceneH-8) };
-    let jdx = imp.x - tip.x, jdy = imp.y - tip.y;
-    const jl = Math.hypot(jdx, jdy) || 1; jdx /= jl; jdy /= jl;
-    lastJet = { tip:[tip.x, tip.y], dir:[jdx, jdy], imp:[imp.x, imp.y] };
+    const dir = jetDir();
+    /* 着弾点はノズル先端からバレルの向きへ JET_REACH だけ先の点（指の場所に直接付けない） */
+    const imp = { x: clamp(tip.x + dir[0]*JET_REACH, 6, 394), y: clamp(tip.y + dir[1]*JET_REACH, 6, sceneH-6) };
+    lastJet = { tip:[tip.x, tip.y], dir:[dir[0], dir[1]], imp:[imp.x, imp.y] };
     const sRate = 0.11 * Math.min(3, dt*60); /* 噴射の強さはフレームレート非依存に */
     if(phase==="foam"){
       Snd.startNoise("spray"); applyFoam(imp.x, imp.y, sRate);
@@ -2466,9 +2501,11 @@ const WG = {
   phase:"foam", foamPct:0, cleanPct:0, target:0, night:false,
   isNight(){ return night; },
   toggleNight(){ flipNight(); return night; },
-  gun(){ const n = nozzlePos();
-    return { state:gun.state, mode:gun.mode, x:Math.round(gun.x), y:Math.round(gun.y),
-             nozzle:[Math.round(n.x), Math.round(n.y)] }; },
+  gun(){ const n = nozzlePos(), g = gripPos();
+    return { state:gun.state, mode:gun.mode, x:Math.round(gun.x), y:Math.round(gun.y), flip:gun.flip,
+             nozzle:[Math.round(n.x), Math.round(n.y)], grip:[Math.round(g.x), Math.round(g.y)] }; },
+  grip(){ const g = gripPos(); return [Math.round(g.x), Math.round(g.y)]; },
+  touch(){ return { down:pointer.down, x:Math.round(pointer.x), y:Math.round(pointer.y) }; },
   hose(){ return hose.pts.map(p=>[+p.x.toFixed(1), +p.y.toFixed(1)]); },
   jet(){ if(!lastJet) return null;
     return { tip: lastJet.tip.map(v=>Math.round(v)), dir: lastJet.dir.map(v=>+v.toFixed(2)),
@@ -2546,6 +2583,7 @@ function fitScene(){
   if(typeof gun !== "undefined" && gun.state === "stand"){ /* 定位置はsceneH連動なので追随させる */
     const s = standPos(); gun.x = s.x; gun.y = s.y; initHose(); renderGun();
   }
+  if($("clearName").classList.contains("show")) fitClearName(); /* 画面幅が変わったら名前カードも合わせ直す */
 }
 window.addEventListener("resize", fitScene);
 /* 夜空の星（決定的乱数で配置、一部は瞬く） */
