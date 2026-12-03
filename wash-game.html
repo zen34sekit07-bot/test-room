@@ -1882,20 +1882,26 @@ const GUN_SCALE = 1.35;
 function standPos(){ return { x:310, y: sceneH - 158 }; }
 const MUZZLE_LOCAL = { x:-40.2, y:50.5 }, GRIP_LOCAL = { x:50, y:45 };
 const JET_DIR0 = { x:-0.691, y:0.723 };
-/* 照準方式（自動反転は廃止）: 掴んでいる間、ガン本体は指の下にぶら下がり、
-   ノズルはタップ位置（指の位置）をなめらかに向き、着弾点はタップ位置そのもの。
-   UP_ANGLE はジェットが真上（対象から見て正面・奥）を向くガンの回転角 */
-const JET0_DEG = Math.atan2(JET_DIR0.y, JET_DIR0.x) * 180/Math.PI;
-const UP_ANGLE = ((-90 - JET0_DEG) % 360 + 360) % 360;
-const AIM_BAND = 80;   /* ノズルの傾きは真上から ±80° まで（下向きにはしない） */
-const HELD_DROP = 150; /* 掴んでいる間、ガンの原点は指のこの分だけ下にぶら下がる */
-/* 真上を向いた姿勢でのノズル先端の原点からのずれ（指の真下に先端が来るよう補正に使う） */
-const TIP_AT_UP = (()=>{ const r = UP_ANGLE*Math.PI/180, c = Math.cos(r), s = Math.sin(r);
-  return { x:(MUZZLE_LOCAL.x*c - MUZZLE_LOCAL.y*s)*GUN_SCALE,
-           y:(MUZZLE_LOCAL.x*s + MUZZLE_LOCAL.y*c)*GUN_SCALE }; })();
-const gun = { x:310, y:402, angle:UP_ANGLE, opacity:1, state:"stand", mode:"foam" };
+/* 構え（関の指示）: 掴んだ時はタンク（ボトル）の中心が指の位置に来る。
+   本体はボトルから上に伸び、ノズルは上端で上を向いたまま。
+   泡・水はノズル先端の位置につく（指の場所そのものではない）。
+   プレイヤーはボトルを動かして、先端を洗いたい場所へ持っていく感覚になる。
+   HOLD_ANGLE は「タンク中心→ノズル先端」の軸が真上を向くガンの回転角で、
+   この姿勢では先端はボトルの真上 TIP_UP_DIST の位置に来る。反転はしない */
+const TANK_LOCAL = { x:10, y:-39 };   /* タンク（ボトル）の中心 */
+const AXIS_DEG = Math.atan2(MUZZLE_LOCAL.y - TANK_LOCAL.y, MUZZLE_LOCAL.x - TANK_LOCAL.x) * 180/Math.PI;
+const HOLD_ANGLE = ((-90 - AXIS_DEG) % 360 + 360) % 360;
+const TIP_UP_DIST = Math.hypot(MUZZLE_LOCAL.x - TANK_LOCAL.x, MUZZLE_LOCAL.y - TANK_LOCAL.y) * GUN_SCALE;
+const TILT_MAX = 10;   /* 移動方向への傾きの上限（度）。なめらかに少しだけ傾く */
+/* ローカル座標の点が、角度 angDeg の姿勢で原点からどれだけずれるか */
+function rotOff(lx, ly, angDeg){
+  const r = angDeg * Math.PI/180, c = Math.cos(r), s = Math.sin(r);
+  return { x:(lx*c - ly*s)*GUN_SCALE, y:(lx*s + ly*c)*GUN_SCALE };
+}
+const gun = { x:310, y:402, angle:HOLD_ANGLE, opacity:1, state:"stand", mode:"foam" };
 let gunTween = null;
-let gunAimTarget = UP_ANGLE;
+let gunAimTarget = HOLD_ANGLE;
+let gunTilt = 0, gunPrevX = 310;
 function normDeg(a){ a = a % 360; if(a > 180) a -= 360; if(a < -180) a += 360; return a; }
 function angleLerp(a, b, k){ return a + normDeg(b - a) * k; }
 /* ガンのローカル座標 → シーン座標 */
@@ -1906,6 +1912,7 @@ function localXY(lx, ly){
 }
 function nozzlePos(){ return localXY(MUZZLE_LOCAL.x, MUZZLE_LOCAL.y); }
 function gripPos(){ return localXY(GRIP_LOCAL.x, GRIP_LOCAL.y); }
+function tankPos(){ return localXY(TANK_LOCAL.x, TANK_LOCAL.y); }
 /* バレルの向き（シーン座標の単位ベクトル） */
 function jetDir(){
   const rad = gun.angle * Math.PI/180, c = Math.cos(rad), s = Math.sin(rad);
@@ -1942,8 +1949,8 @@ function tweenGun(to, dur, onDone){
 function resetGun(mode){
   gunTween = null;
   const s = standPos();
-  gun.x = s.x; gun.y = s.y; gun.angle = UP_ANGLE; gun.opacity = 1; gun.state = "stand";
-  gunAimTarget = UP_ANGLE;
+  gun.x = s.x; gun.y = s.y; gun.angle = HOLD_ANGLE; gun.opacity = 1; gun.state = "stand";
+  gunAimTarget = HOLD_ANGLE;
   gunG.style.display = "";
   setGunMode(mode);
   initHose();
@@ -1952,20 +1959,20 @@ function resetGun(mode){
 function gunLeave(){
   if(gun.state==="gone") return;
   gun.state = "busy"; Snd.whoosh(true);
-  tweenGun({ x:500, y:sceneH-150, angle:UP_ANGLE+24, opacity:0 }, 0.55, ()=>{ gun.state="gone"; gunG.style.display="none"; });
+  tweenGun({ x:500, y:sceneH-150, angle:HOLD_ANGLE+24, opacity:0 }, 0.55, ()=>{ gun.state="gone"; gunG.style.display="none"; });
 }
 function gunEnter(){
   gunG.style.display = "";
-  gun.x = 500; gun.y = sceneH - 150; gun.angle = UP_ANGLE+24; gun.opacity = 0; gun.state = "busy";
+  gun.x = 500; gun.y = sceneH - 150; gun.angle = HOLD_ANGLE+24; gun.opacity = 0; gun.state = "busy";
   Snd.whoosh(false);
   const s = standPos();
-  tweenGun({ x:s.x, y:s.y, angle:UP_ANGLE, opacity:1 }, 0.55, ()=>{ gun.state="stand"; });
+  tweenGun({ x:s.x, y:s.y, angle:HOLD_ANGLE, opacity:1 }, 0.55, ()=>{ gun.state="stand"; });
 }
 function gunReturn(){
   if(gun.state==="gone"){ gunEnter(); return; }
   gun.state = "busy";
   const s = standPos();
-  tweenGun({ x:s.x, y:s.y, angle:UP_ANGLE, opacity:1 }, 0.45, ()=>{ gun.state="stand"; });
+  tweenGun({ x:s.x, y:s.y, angle:HOLD_ANGLE, opacity:1 }, 0.45, ()=>{ gun.state="stand"; });
 }
 
 /* ---------- ホース（Verletロープ） ---------- */
@@ -2224,7 +2231,7 @@ function spawnRing(x, y){
 let lastVibe = 0;
 function applyFoam(x, y, s){
   if(phase!=="foam") return;
-  const R = 58; let touched = [];
+  const R = 68; let touched = [];   /* 着弾エリアはケチらず広めに（ノズル先端中心） */
   for(const cell of cells){
     const d = Math.hypot(cell.rx-x, cell.ry-y);
     if(d > R) continue;
@@ -2253,7 +2260,7 @@ function applyFoam(x, y, s){
 }
 function applyShower(x, y, s){
   if(phase!=="wash") return;
-  const R = 78; let touched = [], mudSum = 0, mudN = 0, washed = 0;
+  const R = 88; let touched = [], mudSum = 0, mudN = 0, washed = 0;
   for(const cell of cells){
     const d = Math.hypot(cell.rx-x, cell.ry-y);
     if(d > R) continue;
@@ -2326,35 +2333,38 @@ function frame(now){
     gun.opacity = lerp(gunTween.from.opacity, gunTween.to.opacity, k);
     if(k0>=1){ const cb = gunTween.onDone; gunTween = null; cb && cb(); }
   }
-  /* ガンの追随: 本体は指の下にぶら下がり、ノズルはタップ位置をなめらかに向く */
+  /* ガンの追随: タンク（ボトル）の中心が指に来る構え。
+     原点は「現在の角度でのタンクのずれ」を指の位置から引いて決めるので、
+     傾いてもボトルは指から離れない。ノズルは上を向いたまま、
+     移動方向へ少しだけなめらかに傾く（反転はしない） */
   if(gun.state==="held"){
-    /* 原点は指の真下へ少し遅れてついてくる（その遅れがノズルの傾きになる）。
-       ノズル先端の横ずれ分だけ原点をずらし、静止時は先端が指の真下に来るようにする */
-    const tx = clamp(pointer.x - TIP_AT_UP.x, 26, 374), ty = clamp(pointer.y + HELD_DROP, 70, sceneH - 24);
-    const kp = 1 - Math.exp(-dt*9);
+    const bx = clamp(pointer.x, 12, 388), by = clamp(pointer.y, 10, sceneH - 4);
+    const off = rotOff(TANK_LOCAL.x, TANK_LOCAL.y, gun.angle);
+    const tx = bx - off.x, ty = by - off.y;
+    const kp = 1 - Math.exp(-dt*11);
     gun.x += (tx - gun.x) * kp;
     gun.y += (ty - gun.y) * kp;
-    /* ノズル先端からタップ位置への向きを目標角にして、最短弧で滑らかに寄せる */
-    const tip = nozzlePos();
-    const want = Math.atan2(pointer.y - tip.y, pointer.x - tip.x) * 180/Math.PI - JET0_DEG;
-    const rel = clamp(normDeg(want - UP_ANGLE), -AIM_BAND, AIM_BAND);
-    gunAimTarget = UP_ANGLE + rel;
+    /* 横移動の速さに応じて少しだけ傾ける。止まれば真っ直ぐに戻る */
+    const vx = dt > 0 ? (gun.x - gunPrevX)/dt : 0;
+    const tiltTo = clamp(vx * 0.018, -TILT_MAX, TILT_MAX);
+    gunTilt += (tiltTo - gunTilt) * (1 - Math.exp(-dt*7));
+    gunAimTarget = HOLD_ANGLE + gunTilt;
     gun.angle = angleLerp(gun.angle, gunAimTarget, 1 - Math.exp(-dt*10));
   } else if(gun.state==="stand"){
-    gunAimTarget = UP_ANGLE;
-    gun.angle = angleLerp(gun.angle, UP_ANGLE, Math.min(1, dt*8));
+    gunAimTarget = HOLD_ANGLE;
+    gun.angle = angleLerp(gun.angle, HOLD_ANGLE, Math.min(1, dt*8));
   }
+  gunPrevX = gun.x;
   renderGun();
   stepHose(dt); drawHose();
   /* 噴射 */
   const wantSpray = gun.state==="held" && pointer.down && (phase==="foam" || phase==="wash");
   if(wantSpray){
     const tip = nozzlePos();
-    /* 着弾点はタップ位置そのもの。ジェットはノズル先端からタップ位置へ目に見えて飛ぶ */
-    const imp = { x: clamp(pointer.x, 6, 394), y: clamp(pointer.y, 6, sceneH-6) };
-    let dx = imp.x - tip.x, dy = imp.y - tip.y;
-    const dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl;
-    const dir = [dx, dy];
+    /* 着弾点はノズル先端の位置。ジェットは先端から少し上へ出て、
+       泡・水は先端の周りにつく（指＝ボトルの場所には直接つかない） */
+    const imp = { x: tip.x, y: tip.y };
+    const dir = jetDir();
     lastJet = { tip:[tip.x, tip.y], dir, imp:[imp.x, imp.y] };
     const sRate = 0.11 * Math.min(3, dt*60); /* 噴射の強さはフレームレート非依存に */
     if(phase==="foam"){
@@ -2510,13 +2520,15 @@ const WG = {
   phase:"foam", foamPct:0, cleanPct:0, target:0, night:false,
   isNight(){ return night; },
   toggleNight(){ flipNight(); return night; },
-  gun(){ const n = nozzlePos(), g = gripPos();
+  gun(){ const n = nozzlePos(), g = gripPos(), b = tankPos();
     return { state:gun.state, mode:gun.mode, x:Math.round(gun.x), y:Math.round(gun.y),
              angle:+gun.angle.toFixed(1), targetAngle:+gunAimTarget.toFixed(1),
-             nozzle:[Math.round(n.x), Math.round(n.y)], grip:[Math.round(g.x), Math.round(g.y)] }; },
+             nozzle:[Math.round(n.x), Math.round(n.y)], grip:[Math.round(g.x), Math.round(g.y)],
+             bottle:[Math.round(b.x), Math.round(b.y)] }; },
+  bottle(){ const b = tankPos(); return [Math.round(b.x), Math.round(b.y)]; },
   aim(){ const d = jetDir();
     return { angle:+gun.angle.toFixed(1), targetAngle:+gunAimTarget.toFixed(1),
-             jetDeg:+(Math.atan2(d[1], d[0])*180/Math.PI).toFixed(1), upAngle:+UP_ANGLE.toFixed(1) }; },
+             jetDeg:+(Math.atan2(d[1], d[0])*180/Math.PI).toFixed(1), upAngle:+HOLD_ANGLE.toFixed(1) }; },
   grip(){ const g = gripPos(); return [Math.round(g.x), Math.round(g.y)]; },
   touch(){ return { down:pointer.down, x:Math.round(pointer.x), y:Math.round(pointer.y) }; },
   hose(){ return hose.pts.map(p=>[+p.x.toFixed(1), +p.y.toFixed(1)]); },
