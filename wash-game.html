@@ -1882,15 +1882,26 @@ const GUN_SCALE = 1.35;
 function standPos(){ return { x:310, y: sceneH - 158 }; }
 const MUZZLE_LOCAL = { x:-40.2, y:50.5 }, GRIP_LOCAL = { x:50, y:45 };
 const JET_DIR0 = { x:-0.691, y:0.723 };
-/* 掴んだ時はグリップ（持ち手）が指の位置に来る構えにする。
-   着弾点はノズル先端からバレルの向きへ JET_REACH だけ先の点 */
-const JET_REACH = 62;
-const gun = { x:310, y:402, angle:-6, opacity:1, state:"stand", mode:"foam", flip:1 };
+/* 照準方式（自動反転は廃止）: 掴んでいる間、ガン本体は指の下にぶら下がり、
+   ノズルはタップ位置（指の位置）をなめらかに向き、着弾点はタップ位置そのもの。
+   UP_ANGLE はジェットが真上（対象から見て正面・奥）を向くガンの回転角 */
+const JET0_DEG = Math.atan2(JET_DIR0.y, JET_DIR0.x) * 180/Math.PI;
+const UP_ANGLE = ((-90 - JET0_DEG) % 360 + 360) % 360;
+const AIM_BAND = 80;   /* ノズルの傾きは真上から ±80° まで（下向きにはしない） */
+const HELD_DROP = 150; /* 掴んでいる間、ガンの原点は指のこの分だけ下にぶら下がる */
+/* 真上を向いた姿勢でのノズル先端の原点からのずれ（指の真下に先端が来るよう補正に使う） */
+const TIP_AT_UP = (()=>{ const r = UP_ANGLE*Math.PI/180, c = Math.cos(r), s = Math.sin(r);
+  return { x:(MUZZLE_LOCAL.x*c - MUZZLE_LOCAL.y*s)*GUN_SCALE,
+           y:(MUZZLE_LOCAL.x*s + MUZZLE_LOCAL.y*c)*GUN_SCALE }; })();
+const gun = { x:310, y:402, angle:UP_ANGLE, opacity:1, state:"stand", mode:"foam" };
 let gunTween = null;
-/* ガンのローカル座標 → シーン座標（flip=-1 の時は左右反転） */
+let gunAimTarget = UP_ANGLE;
+function normDeg(a){ a = a % 360; if(a > 180) a -= 360; if(a < -180) a += 360; return a; }
+function angleLerp(a, b, k){ return a + normDeg(b - a) * k; }
+/* ガンのローカル座標 → シーン座標 */
 function localXY(lx, ly){
   const rad = gun.angle * Math.PI/180, c = Math.cos(rad), s = Math.sin(rad);
-  const sx = lx * GUN_SCALE * gun.flip, sy = ly * GUN_SCALE;
+  const sx = lx * GUN_SCALE, sy = ly * GUN_SCALE;
   return { x: gun.x + sx*c - sy*s, y: gun.y + sx*s + sy*c };
 }
 function nozzlePos(){ return localXY(MUZZLE_LOCAL.x, MUZZLE_LOCAL.y); }
@@ -1898,24 +1909,21 @@ function gripPos(){ return localXY(GRIP_LOCAL.x, GRIP_LOCAL.y); }
 /* バレルの向き（シーン座標の単位ベクトル） */
 function jetDir(){
   const rad = gun.angle * Math.PI/180, c = Math.cos(rad), s = Math.sin(rad);
-  const dx = JET_DIR0.x * gun.flip, dy = JET_DIR0.y;
-  const x = dx*c - dy*s, y = dx*s + dy*c, l = Math.hypot(x, y) || 1;
+  const x = JET_DIR0.x*c - JET_DIR0.y*s, y = JET_DIR0.x*s + JET_DIR0.y*c, l = Math.hypot(x, y) || 1;
   return [x/l, y/l];
 }
-/* グリップが (px,py) に来るようガンの原点を置く */
-function anchorGrip(px, py){
-  const rad = gun.angle * Math.PI/180, c = Math.cos(rad), s = Math.sin(rad);
-  const gx = GRIP_LOCAL.x * GUN_SCALE * gun.flip, gy = GRIP_LOCAL.y * GUN_SCALE;
-  gun.x = px - (gx*c - gy*s);
-  gun.y = py - (gx*s + gy*c);
-}
 function renderGun(){
-  gunG.setAttribute("transform", `translate(${gun.x.toFixed(1)},${gun.y.toFixed(1)}) rotate(${gun.angle.toFixed(1)}) scale(${(GUN_SCALE*gun.flip).toFixed(3)} ${GUN_SCALE})`);
+  gunG.setAttribute("transform", `translate(${gun.x.toFixed(1)},${gun.y.toFixed(1)}) rotate(${gun.angle.toFixed(1)}) scale(${GUN_SCALE} ${GUN_SCALE})`);
   gunG.setAttribute("opacity", gun.opacity.toFixed(2));
   const sh = $("gunShadow");
   sh.style.display = gun.state==="stand" ? "" : "none";
-  if(gun.state==="stand") /* 影は定位置の高さに合わせて床の上に落とす */
-    sh.setAttribute("cy", ((HOSE_FLOOR + 2 - gun.y)/GUN_SCALE).toFixed(1));
+  if(gun.state==="stand"){
+    /* 影はガンの回転に引きずられず、定位置の真下の床の上に落とす
+       （ローカル座標を回転の逆変換で求めて cx/cy に入れる） */
+    const fy = (HOSE_FLOOR + 2 - gun.y)/GUN_SCALE, th = gun.angle * Math.PI/180;
+    sh.setAttribute("cx", (fy*Math.sin(th)).toFixed(1));
+    sh.setAttribute("cy", (fy*Math.cos(th)).toFixed(1));
+  }
 }
 function setGunMode(mode){
   gun.mode = mode;
@@ -1934,7 +1942,8 @@ function tweenGun(to, dur, onDone){
 function resetGun(mode){
   gunTween = null;
   const s = standPos();
-  gun.x = s.x; gun.y = s.y; gun.angle = -6; gun.opacity = 1; gun.state = "stand"; gun.flip = 1;
+  gun.x = s.x; gun.y = s.y; gun.angle = UP_ANGLE; gun.opacity = 1; gun.state = "stand";
+  gunAimTarget = UP_ANGLE;
   gunG.style.display = "";
   setGunMode(mode);
   initHose();
@@ -1943,20 +1952,20 @@ function resetGun(mode){
 function gunLeave(){
   if(gun.state==="gone") return;
   gun.state = "busy"; Snd.whoosh(true);
-  tweenGun({ x:500, y:sceneH-150, angle:26, opacity:0 }, 0.55, ()=>{ gun.state="gone"; gunG.style.display="none"; });
+  tweenGun({ x:500, y:sceneH-150, angle:UP_ANGLE+24, opacity:0 }, 0.55, ()=>{ gun.state="gone"; gunG.style.display="none"; });
 }
 function gunEnter(){
   gunG.style.display = "";
-  gun.x = 500; gun.y = sceneH - 150; gun.angle = 26; gun.opacity = 0; gun.state = "busy"; gun.flip = 1;
+  gun.x = 500; gun.y = sceneH - 150; gun.angle = UP_ANGLE+24; gun.opacity = 0; gun.state = "busy";
   Snd.whoosh(false);
   const s = standPos();
-  tweenGun({ x:s.x, y:s.y, angle:-6, opacity:1 }, 0.55, ()=>{ gun.state="stand"; });
+  tweenGun({ x:s.x, y:s.y, angle:UP_ANGLE, opacity:1 }, 0.55, ()=>{ gun.state="stand"; });
 }
 function gunReturn(){
   if(gun.state==="gone"){ gunEnter(); return; }
-  gun.state = "busy"; gun.flip = 1;
+  gun.state = "busy";
   const s = standPos();
-  tweenGun({ x:s.x, y:s.y, angle:-6, opacity:1 }, 0.45, ()=>{ gun.state="stand"; });
+  tweenGun({ x:s.x, y:s.y, angle:UP_ANGLE, opacity:1 }, 0.45, ()=>{ gun.state="stand"; });
 }
 
 /* ---------- ホース（Verletロープ） ---------- */
@@ -2317,25 +2326,23 @@ function frame(now){
     gun.opacity = lerp(gunTween.from.opacity, gunTween.to.opacity, k);
     if(k0>=1){ const cb = gunTween.onDone; gunTween = null; cb && cb(); }
   }
-  /* ガンの追随（グリップ＝持ち手が指の位置に来る構え。本体は指から上に伸びる） */
+  /* ガンの追随: 本体は指の下にぶら下がり、ノズルはタップ位置をなめらかに向く */
   if(gun.state==="held"){
-    /* 画面の右半分にいる時はノズル左向き、左半分では右向きに自動反転（ヒステリシス付き） */
-    if(pointer.x >= 216) gun.flip = 1;
-    else if(pointer.x <= 184) gun.flip = -1;
-    anchorGrip(pointer.x, pointer.y);
-    /* ノズルが指のはるか先下（シーン内側）へ向くよう角度を寄せる */
+    /* 原点は指の真下へ少し遅れてついてくる（その遅れがノズルの傾きになる）。
+       ノズル先端の横ずれ分だけ原点をずらし、静止時は先端が指の真下に来るようにする */
+    const tx = clamp(pointer.x - TIP_AT_UP.x, 26, 374), ty = clamp(pointer.y + HELD_DROP, 70, sceneH - 24);
+    const kp = 1 - Math.exp(-dt*9);
+    gun.x += (tx - gun.x) * kp;
+    gun.y += (ty - gun.y) * kp;
+    /* ノズル先端からタップ位置への向きを目標角にして、最短弧で滑らかに寄せる */
     const tip = nozzlePos();
-    const facing = gun.flip === 1 ? -1 : 1;
-    const vx = pointer.x + facing*175 - tip.x, vy = pointer.y + 125 - tip.y;
-    const vl = Math.hypot(vx, vy) || 1;
-    const cd = jetDir();
-    const da = Math.atan2(cd[0]*(vy/vl) - cd[1]*(vx/vl), cd[0]*(vx/vl) + cd[1]*(vy/vl)) * 180/Math.PI;
-    const lo = gun.flip === 1 ? -36 : -10, hi = gun.flip === 1 ? 10 : 36;
-    const atarget = clamp(gun.angle + da, lo, hi);
-    gun.angle += (atarget - gun.angle) * Math.min(1, dt*8);
-    anchorGrip(pointer.x, pointer.y); /* 角度の変化分だけ原点を直し、グリップを指に合わせ直す */
+    const want = Math.atan2(pointer.y - tip.y, pointer.x - tip.x) * 180/Math.PI - JET0_DEG;
+    const rel = clamp(normDeg(want - UP_ANGLE), -AIM_BAND, AIM_BAND);
+    gunAimTarget = UP_ANGLE + rel;
+    gun.angle = angleLerp(gun.angle, gunAimTarget, 1 - Math.exp(-dt*10));
   } else if(gun.state==="stand"){
-    gun.angle += (-6 - gun.angle) * Math.min(1, dt*8);
+    gunAimTarget = UP_ANGLE;
+    gun.angle = angleLerp(gun.angle, UP_ANGLE, Math.min(1, dt*8));
   }
   renderGun();
   stepHose(dt); drawHose();
@@ -2343,10 +2350,12 @@ function frame(now){
   const wantSpray = gun.state==="held" && pointer.down && (phase==="foam" || phase==="wash");
   if(wantSpray){
     const tip = nozzlePos();
-    const dir = jetDir();
-    /* 着弾点はノズル先端からバレルの向きへ JET_REACH だけ先の点（指の場所に直接付けない） */
-    const imp = { x: clamp(tip.x + dir[0]*JET_REACH, 6, 394), y: clamp(tip.y + dir[1]*JET_REACH, 6, sceneH-6) };
-    lastJet = { tip:[tip.x, tip.y], dir:[dir[0], dir[1]], imp:[imp.x, imp.y] };
+    /* 着弾点はタップ位置そのもの。ジェットはノズル先端からタップ位置へ目に見えて飛ぶ */
+    const imp = { x: clamp(pointer.x, 6, 394), y: clamp(pointer.y, 6, sceneH-6) };
+    let dx = imp.x - tip.x, dy = imp.y - tip.y;
+    const dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl;
+    const dir = [dx, dy];
+    lastJet = { tip:[tip.x, tip.y], dir, imp:[imp.x, imp.y] };
     const sRate = 0.11 * Math.min(3, dt*60); /* 噴射の強さはフレームレート非依存に */
     if(phase==="foam"){
       Snd.startNoise("spray"); applyFoam(imp.x, imp.y, sRate);
@@ -2502,8 +2511,12 @@ const WG = {
   isNight(){ return night; },
   toggleNight(){ flipNight(); return night; },
   gun(){ const n = nozzlePos(), g = gripPos();
-    return { state:gun.state, mode:gun.mode, x:Math.round(gun.x), y:Math.round(gun.y), flip:gun.flip,
+    return { state:gun.state, mode:gun.mode, x:Math.round(gun.x), y:Math.round(gun.y),
+             angle:+gun.angle.toFixed(1), targetAngle:+gunAimTarget.toFixed(1),
              nozzle:[Math.round(n.x), Math.round(n.y)], grip:[Math.round(g.x), Math.round(g.y)] }; },
+  aim(){ const d = jetDir();
+    return { angle:+gun.angle.toFixed(1), targetAngle:+gunAimTarget.toFixed(1),
+             jetDeg:+(Math.atan2(d[1], d[0])*180/Math.PI).toFixed(1), upAngle:+UP_ANGLE.toFixed(1) }; },
   grip(){ const g = gripPos(); return [Math.round(g.x), Math.round(g.y)]; },
   touch(){ return { down:pointer.down, x:Math.round(pointer.x), y:Math.round(pointer.y) }; },
   hose(){ return hose.pts.map(p=>[+p.x.toFixed(1), +p.y.toFixed(1)]); },
