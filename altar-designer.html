@@ -19,7 +19,13 @@
     margin: 0;
     padding: 0;
     width: 100%;
-    height: 100dvh;
+    /* v5補足: 高さ基準は 100dvh → 100svh に変更。Androidブラウザ（Brave等）は初回ペイント時に
+       アドレスバー表示分の高さで dvh を大きく取り、overflow:hidden のためフッター（タブバー）が
+       画面外へ回り込むことがある。svh はアドレスバー表示時の小さい高さを基準にするので必ず収まる。
+       さらに JS (syncViewportHeight) が visualViewport の実高さを --app-h に書き込み、
+       アドレスバーの出し入れ・キーボード表示にも追従する。 */
+    height: 100svh;
+    height: var(--app-h, 100svh);
     overflow: hidden;
     background-color: #0b0f17;
     color: #f1f5f9;
@@ -29,7 +35,8 @@
   /* v5 保険CSS: Tailwind CDNが読めない・遅い初回起動でも骨格レイアウトと下部タブバーを必ず表示する。
      CDN未適用状態では .hidden も効かず全パネルが縦に積み上がり、フッター（タブバー）が
      画面のはるか下へ押し出されて「起動時にツールバーが出ない」状態になるため、
-     骨格レイアウトだけはプレーンCSSでも成立させる（CDN適用時は同じ値なので競合しない）。 */
+     骨格レイアウトだけはプレーンCSSでも成立させる（CDN適用時は同じ値なので競合しない）。
+     高さは 100svh 基準（上記 html,body 参照）＋ JS の --app-h で実高さに追従する。 */
   body {
     display: flex;
     flex-direction: column;
@@ -367,6 +374,21 @@
             </div>
             <input type="range" id="inp-fill-curve" min="0" max="2" step="0.1" value="0" class="w-full">
             <div class="text-[11px] text-slate-400 mt-1">0 = 変化が均等（従来通り）。上げるほど「はじめの列は等間隔のまま → 途中から少しずつ間隔が広がり、花も小粒になる」スロープらしい効き方になります。</div>
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-slate-300">段差の大きさ（スロープの深さ）</span>
+              <span id="val-fill-step" class="font-bold text-sky-400">0 mm</span>
+            </div>
+            <input type="range" id="inp-fill-step" min="0" max="200" step="10" value="0" class="w-full">
+            <div class="text-[11px] text-slate-400 mt-1">0 = 段差なし。上げると列バンドごとに開始位置が少しずつ下がり、スロープの傾きが付きます（1・2列目は段差0、3列目から加速して深くなります）。</div>
+          </div>
+          <div>
+            <div class="text-xs mb-1 text-slate-300">段差の向き</div>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" data-fill-step-dir="sym" class="fill-step-dir-btn px-2 py-2 rounded-lg border text-sm font-bold bg-pink-900/70 border-pink-400 text-pink-100">左右対称<br><span class="text-[11px] font-normal">両端→中心</span></button>
+              <button type="button" data-fill-step-dir="one" class="fill-step-dir-btn px-2 py-2 rounded-lg border text-sm font-bold bg-[#232b38] border-slate-600 text-slate-200">片側一方向<br><span class="text-[11px] font-normal">左→右</span></button>
+            </div>
           </div>
 
           <!-- フィル専用：花面の向き（はじめ→おわり、絵プレビュー付き） -->
@@ -739,10 +761,10 @@ const FACTORY_PRESETS = {
     { id: "brush_wing",  name: "ウィング", builtin: true, params: { sizeStart: 120, sizeEnd: 45, spaceStart: 70, spaceEnd: 130, faceStart: 0, faceEnd: 85 } }
   ],
   fill: [
-    { id: "fill_full", name: "全面ぴったり",         builtin: true, params: { size: 95, sizeEnd: 95, gapStart: 0,  gapEnd: 0,  faceStart: 90, faceEnd: 90, gradDir: "vertical", curve: 0 } },
-    { id: "fill_grad", name: "上→正面・密→疎",       builtin: true, params: { size: 95, sizeEnd: 95, gapStart: -5, gapEnd: 35, faceStart: 0,  faceEnd: 90, gradDir: "vertical", curve: 0 } },
-    { id: "fill_edge", name: "縁→中心グラデーション", builtin: true, params: { size: 95, sizeEnd: 95, gapStart: 0,  gapEnd: 25, faceStart: 0,  faceEnd: 90, gradDir: "edge",     curve: 0 } },
-    { id: "fill_slope", name: "スロープ（だんだん広く・小粒に）", builtin: true, params: { size: 95, sizeEnd: 60, gapStart: 0, gapEnd: 60, faceStart: 0, faceEnd: 90, gradDir: "vertical", curve: 0.6 } }
+    { id: "fill_full", name: "全面ぴったり",         builtin: true, params: { size: 95, sizeEnd: 95, gapStart: 0,  gapEnd: 0,  faceStart: 90, faceEnd: 90, gradDir: "vertical", curve: 0,   stepMax: 0,   stepDir: "sym" } },
+    { id: "fill_grad", name: "上→正面・密→疎",       builtin: true, params: { size: 95, sizeEnd: 95, gapStart: -5, gapEnd: 35, faceStart: 0,  faceEnd: 90, gradDir: "vertical", curve: 0,   stepMax: 0,   stepDir: "sym" } },
+    { id: "fill_edge", name: "縁→中心グラデーション", builtin: true, params: { size: 95, sizeEnd: 95, gapStart: 0,  gapEnd: 25, faceStart: 0,  faceEnd: 90, gradDir: "edge",     curve: 0,   stepMax: 0,   stepDir: "sym" } },
+    { id: "fill_slope", name: "菊スロープ", builtin: true, params: { size: 95, sizeEnd: 60, gapStart: 0, gapEnd: 60, faceStart: 0, faceEnd: 90, gradDir: "vertical", curve: 0.6, stepMax: 120, stepDir: "sym" } }
   ]
 };
 function factoryPresets() {
@@ -786,6 +808,8 @@ const state = {
   fillShape: "rect",   // 'rect' | 'free'
   fillSizeEnd: 95,     // mm（おわりの花サイズ。グラデーションでだんだん小粒にする時に使う）
   fillCurve: 0,        // カーブの強さ（0=線形＝従来通り。上げるほど後半で変化が加速する。補間の指数 = 1 + この値）
+  fillStepMax: 0,      // mm（列バンドごとの段差の最大値。0=段差なし。列ごとに開始位置を下げてスロープを作る）
+  fillStepDir: "sym",  // 'sym'（左右対称: 両端→中心へ段差が深くなる） | 'one'（片側: 左→右へ段差が深くなる）
 
   // 線の平滑化（0=OFF・描いたまま〜100。v3既定は0）
   smoothLevel: 0,
@@ -871,7 +895,8 @@ function presetSummary(tool, pr) {
   if (tool === "brush") return `サイズ ${pr.sizeStart}→${pr.sizeEnd}mm ・ 間隔 ${pr.spaceStart}→${pr.spaceEnd}% ・ 向き ${pr.faceStart}°→${pr.faceEnd}°`;
   const sizePart = (typeof pr.sizeEnd === "number" && pr.sizeEnd !== pr.size) ? `サイズ ${pr.size}→${pr.sizeEnd}mm` : `${pr.size}mm`;
   const curvePart = (typeof pr.curve === "number" && pr.curve > 0) ? ` ・ カーブ${pr.curve}` : "";
-  return `${sizePart} ・ すき間 ${pr.gapStart}→${pr.gapEnd}mm ・ 向き ${pr.faceStart}°→${pr.faceEnd}°（${pr.gradDir === "edge" ? "縁→中心" : "上→下"}）${curvePart}`;
+  const stepPart = (typeof pr.stepMax === "number" && pr.stepMax > 0) ? ` ・ 段差${pr.stepMax}mm（${pr.stepDir === "one" ? "左→右" : "両端→中心"}）` : "";
+  return `${sizePart} ・ すき間 ${pr.gapStart}→${pr.gapEnd}mm ・ 向き ${pr.faceStart}°→${pr.faceEnd}°（${pr.gradDir === "edge" ? "縁→中心" : "上→下"}）${curvePart}${stepPart}`;
 }
 
 function gapWord(gapMm) {
@@ -918,6 +943,8 @@ function applyActivePreset(tool) {
     state.fillSize = pr.size;
     state.fillSizeEnd = (typeof pr.sizeEnd === "number") ? pr.sizeEnd : pr.size;
     state.fillCurve = (typeof pr.curve === "number") ? pr.curve : 0;
+    state.fillStepMax = (typeof pr.stepMax === "number") ? pr.stepMax : 0;
+    state.fillStepDir = pr.stepDir === "one" ? "one" : "sym";
     state.fillGapStart = pr.gapStart;
     state.fillGapEnd = pr.gapEnd;
     state.fillGap = pr.gapStart;
@@ -950,6 +977,8 @@ function capturePresetParams(tool) {
     p.params.size = state.fillSize;
     p.params.sizeEnd = state.fillSizeEnd;
     p.params.curve = state.fillCurve;
+    p.params.stepMax = state.fillStepMax;
+    p.params.stepDir = state.fillStepDir;
     p.params.gapStart = state.fillGapStart;
     p.params.gapEnd = state.fillGapEnd;
     p.params.faceStart = state.fillFaceStart;
@@ -1047,10 +1076,12 @@ function normalizePresets(raw) {
       if (!item || typeof item !== "object" || typeof item.name !== "string") return;
       const params = Object.assign({}, baseParams, (item.params && typeof item.params === "object") ? item.params : {});
       if (tool === "fill") {
-        // v5互換: sizeEnd/curve を持たない旧プリセットは「サイズ勾配なし・線形」として扱い、従来の挙動を変えない
+        // v5互換: sizeEnd/curve/stepMax/stepDir を持たない旧プリセットは「サイズ勾配なし・線形・段差なし」として扱い、従来の挙動を変えない
         const rawParams = (item.params && typeof item.params === "object") ? item.params : {};
         if (typeof rawParams.sizeEnd !== "number") params.sizeEnd = params.size;
         if (typeof rawParams.curve !== "number") params.curve = 0;
+        if (typeof rawParams.stepMax !== "number") params.stepMax = 0;
+        if (typeof rawParams.stepDir !== "string") params.stepDir = "sym";
       }
       cleaned.push({
         id: typeof item.id === "string" ? item.id : `${tool}_u${i}`,
@@ -1072,6 +1103,16 @@ function syncFillPresetUI() {
   if (cv) cv.value = state.fillCurve;
   const vcv = document.getElementById("val-fill-curve");
   if (vcv) vcv.textContent = curveWord(state.fillCurve);
+  setRangeUI("inp-fill-step", "val-fill-step", state.fillStepMax, " mm");
+  document.querySelectorAll(".fill-step-dir-btn").forEach(btn => {
+    const active = btn.dataset.fillStepDir === state.fillStepDir;
+    btn.classList.toggle("bg-pink-900/70", active);
+    btn.classList.toggle("border-pink-400", active);
+    btn.classList.toggle("text-pink-100", active);
+    btn.classList.toggle("bg-[#232b38]", !active);
+    btn.classList.toggle("border-slate-600", !active);
+    btn.classList.toggle("text-slate-200", !active);
+  });
   const gs = document.getElementById("inp-fill-gap-start");
   if (gs) gs.value = state.fillGapStart;
   const ge = document.getElementById("inp-fill-gap-end");
@@ -1111,7 +1152,10 @@ function syncFillPresetUI() {
     const curvePart = state.fillCurve > 0
       ? `カーブ ${state.fillCurve}（はじめは等間隔のまま、後半ほど変化が加速します）。`
       : "";
-    note.textContent = `${sizePart}はじめ すき間 ${state.fillGapStart}mm（${gapWord(state.fillGapStart)}）→ おわり すき間 ${state.fillGapEnd}mm（${gapWord(state.fillGapEnd)}）。すき間0=ぴったり、マイナスは重なり、プラスは間が空きます。${curvePart}`;
+    const stepPart = state.fillStepMax > 0
+      ? `段差 ${state.fillStepMax}mm（${state.fillStepDir === "one" ? "左→右" : "両端→中心"}へ少しずつ下がります）。`
+      : "";
+    note.textContent = `${sizePart}はじめ すき間 ${state.fillGapStart}mm（${gapWord(state.fillGapStart)}）→ おわり すき間 ${state.fillGapEnd}mm（${gapWord(state.fillGapEnd)}）。すき間0=ぴったり、マイナスは重なり、プラスは間が空きます。${curvePart}${stepPart}`;
   }
 }
 
@@ -1176,6 +1220,27 @@ function updateZoomBadge() {
   const el = document.getElementById("zoom-indicator");
   if (el) el.textContent = `表示: ${pct}%`;
 }
+
+/* v5補足: 実ビューポート高さの同期（タブバーが画面外へ回り込む対策）
+   Androidブラウザはアドレスバーの表示/非表示で見える高さが変わり、初回ペイント時は
+   dvh が大きめに取られてフッターが画面外に出ることがある。visualViewport.height が
+   その瞬間の「本当に見えている高さ」なので、--app-h に書き込んで html,body の高さに反映する。
+   visualViewport の resize/scroll、window の resize/orientationchange に追従する。 */
+function syncViewportHeight() {
+  const vv = window.visualViewport;
+  const h = Math.round((vv && vv.height) || window.innerHeight || 0);
+  if (h > 0) document.documentElement.style.setProperty("--app-h", h + "px");
+  return h;
+}
+syncViewportHeight();
+if (window.visualViewport) {
+  window.visualViewport.addEventListener("resize", () => {
+    syncViewportHeight();
+    resizeCanvas(true);
+  });
+  window.visualViewport.addEventListener("scroll", syncViewportHeight);
+}
+window.addEventListener("orientationchange", () => setTimeout(syncViewportHeight, 120));
 
 function resizeCanvas(keepView) {
   const rect = stageEl.getBoundingClientRect();
@@ -1961,6 +2026,31 @@ function generateFillStamps(region) {
   const sizeEndCm = state.fillSizeEnd / 10;
   const pCurve = 1 + Math.max(0, state.fillCurve || 0);
   const easeT = (t) => Math.pow(Math.max(0, Math.min(1, t)), pCurve);
+  // v5補足: 列バンドごとの段差（スロープの傾き）
+  // 塗り範囲を花1輪分の幅の縦バンドに分け、端から数えて1・2列目は段差0、
+  // 3列目から累積で加速して開始位置を下げる（例: 0, 0, 6, 14, 26mm…）。
+  // 'sym'（既定）: 両端→中心へ段差が深くなる（左右対称の谷型スロープ）。
+  // 'one': 左→右へ段差が深くなる（片側一方向）。
+  // 段差の効き方にも間隔・サイズと同じカーブ（指数 1+fillCurve）を適用する。
+  const stepMaxCm = (state.fillStepMax || 0) / 10;
+  const bandW = Math.max(1.2, sizeCm + state.fillGapStart / 10);
+  const fillWidth = Math.max(1, bb.xMax - bb.xMin);
+  const halfBands = Math.max(2, Math.ceil((fillWidth / 2) / bandW));
+  const allBands = Math.max(2, Math.ceil(fillWidth / bandW));
+  function stepForX(x) {
+    if (stepMaxCm <= 0) return 0;
+    let idx, n;
+    if (state.fillStepDir === "one") {
+      idx = Math.floor((x - bb.xMin) / bandW);
+      n = allBands;
+    } else {
+      const dEdge = Math.min(x - bb.xMin, bb.xMax - x);
+      idx = Math.floor(dEdge / bandW);
+      n = halfBands;
+    }
+    if (idx < 2 || n <= 2) return 0;
+    return stepMaxCm * Math.pow((idx - 1) / (n - 2), pCurve);
+  }
   const height = Math.max(1, bb.yBottom - bb.yTop);
   const cands = [];
   let row = 0;
@@ -1975,7 +2065,8 @@ function generateFillStamps(region) {
     if (row > 0 && y > bb.yBottom - spacing * 0.15) break;
     const xOff = (row % 2 === 1) ? spacing * 0.5 : 0;
     for (let x = bb.xMin + spacing * 0.45 + xOff; x <= bb.xMax - spacing * 0.15; x += spacing) {
-      if (regionContains(region, x, y)) cands.push({ x, y });
+      const yStep = y + stepForX(x);
+      if (regionContains(region, x, yStep)) cands.push({ x, y: yStep });
     }
     y += spacing * 0.87;
     row++;
@@ -2481,6 +2572,8 @@ function serializeWork() {
     fillGradDir: state.fillGradDir,
     fillSizeEnd: state.fillSizeEnd,
     fillCurve: state.fillCurve,
+    fillStepMax: state.fillStepMax,
+    fillStepDir: state.fillStepDir,
     fillShape: state.fillShape,
     presets: state.presets,
     activePresetId: state.activePresetId,
@@ -2558,6 +2651,7 @@ function applyWorkData(data) {
   const numKeys = ["penSize", "penSpacing", "brushSizeStart", "brushSizeEnd", "brushSpaceStart",
     "brushSpaceEnd", "faceSize", "faceSpacing", "eraserSize", "fillSize", "fillGap",
     "fillGapStart", "fillGapEnd", "fillFaceStart", "fillFaceEnd", "fillSizeEnd", "fillCurve",
+    "fillStepMax",
     "commonFaceStart", "commonFaceEnd", "altarWidthCm", "altarTiers", "spotlight"];
   numKeys.forEach(k => {
     if (typeof data[k] === "number" && isFinite(data[k])) state[k] = data[k];
@@ -2576,6 +2670,7 @@ function applyWorkData(data) {
   }
   state.fillGap = state.fillGapStart;
   if (data.fillGradDir === "edge" || data.fillGradDir === "vertical") state.fillGradDir = data.fillGradDir;
+  if (data.fillStepDir === "one" || data.fillStepDir === "sym") state.fillStepDir = data.fillStepDir;
   if (data.presets) state.presets = normalizePresets(data.presets);
   if (data.activePresetId && typeof data.activePresetId === "object") {
     ["pen", "brush", "fill"].forEach(t => {
@@ -3896,6 +3991,10 @@ bindRange("inp-fill-curve", "val-fill-curve", "fillCurve", "", () => {
   capturePresetParams("fill");
   syncFillPresetUI();
 });
+bindRange("inp-fill-step", "val-fill-step", "fillStepMax", " mm", () => {
+  capturePresetParams("fill");
+  syncFillPresetUI();
+});
 bindRange("inp-fill-gap-start", "val-fill-gap-start", "fillGapStart", "", () => {
   state.fillGap = state.fillGapStart;
   capturePresetParams("fill");
@@ -3935,6 +4034,16 @@ document.getElementById("btn-preset-reset").addEventListener("click", resetPrese
 document.querySelectorAll(".fill-grad-btn").forEach(btn => {
   btn.addEventListener("click", () => {
     state.fillGradDir = btn.dataset.fillGrad === "edge" ? "edge" : "vertical";
+    capturePresetParams("fill");
+    syncFillPresetUI();
+    scheduleAutoSave();
+  });
+});
+
+// フィル: 段差の向きトグル（左右対称＝両端→中心 / 片側＝左→右）
+document.querySelectorAll(".fill-step-dir-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    state.fillStepDir = btn.dataset.fillStepDir === "one" ? "one" : "sym";
     capturePresetParams("fill");
     syncFillPresetUI();
     scheduleAutoSave();
@@ -4045,13 +4154,14 @@ document.getElementById("btn-portrait-center").addEventListener("click", () => {
   showToast("遺影を祭壇上部中央へ戻しました");
 });
 
-window.addEventListener("resize", () => resizeCanvas(true));
+window.addEventListener("resize", () => { syncViewportHeight(); resizeCanvas(true); });
 
 /* ============================================================================
    10. 初期化シーケンス
    ============================================================================ */
 function initApp() {
   try {
+    syncViewportHeight();
     const { totalAltarHeightCm } = getAltarDimensionsCm();
     state.portrait.yCm = -(totalAltarHeightCm + state.portrait.hCm * 0.5 - 6);
 
