@@ -132,12 +132,8 @@
       </button>
     </div>
 
-    <!-- 画面左下：選択中（レイヤー／花材／ツール）の横並びチップ＋簡易選択（v6.1: アイコン中心の小型チップ） -->
+    <!-- 画面左下：選択中（花材／ツール）の横並びチップ＋簡易選択（v9: レイヤーチップは廃止し2つを左寄せ） -->
     <div class="absolute left-3 bottom-3 z-20 flex flex-row items-end gap-2">
-      <button id="quick-layer" class="ui-btn h-12 px-3 rounded-xl bg-[#1e2636]/95 hover:bg-slate-700 border-2 border-slate-500 text-white shadow-xl flex items-center gap-1.5" title="タップでレイヤーを切替">
-        <span class="text-lg leading-none">🗂</span>
-        <span id="quick-layer-name" class="text-sm font-bold leading-tight whitespace-nowrap">メイン花</span>
-      </button>
       <button id="quick-flower" class="ui-btn h-12 w-12 rounded-xl bg-[#1e2636]/95 hover:bg-slate-700 border-2 border-slate-500 text-white shadow-xl flex items-center justify-center" title="タップで花材を切替">
         <canvas id="quick-flower-icon" width="72" height="72" class="w-9 h-9"></canvas>
       </button>
@@ -160,6 +156,10 @@
     </div>
     <!-- 戻す/進む フローティングボタン（v3: 親指の届く下部に大きな実ボタンで固定） -->
     <div class="absolute right-3 bottom-3 z-20 flex gap-2">
+      <button id="btn-hand-mode" class="ui-btn w-[60px] h-[60px] rounded-2xl bg-[#1e2636] border-2 border-slate-500 text-white shadow-xl flex flex-col items-center justify-center" title="自由移動モード（画面移動＆遺影ドラッグ）">
+        <span class="text-xl leading-none">✋</span>
+        <span class="text-[11px] font-bold leading-tight">移動</span>
+      </button>
       <button id="btn-undo" class="ui-btn w-[60px] h-[60px] rounded-2xl bg-blue-700 hover:bg-blue-600 border-2 border-blue-300 text-white shadow-xl flex flex-col items-center justify-center disabled:opacity-40 disabled:bg-[#1e2636] disabled:border-slate-700" title="1手戻す">
         <span class="text-xl leading-none">↩</span>
         <span class="text-[11px] font-bold leading-tight">戻す</span>
@@ -510,11 +510,10 @@
             </div>
           </div>
           <div>
-            <div class="text-[11px] text-slate-400 mb-1.5">段の高さ（全段共通）</div>
-            <div id="tier-height-btns" class="grid grid-cols-3 gap-1.5">
-              <button data-tier-height="15" class="ui-btn py-1.5 px-2 rounded-lg border text-[11px] font-bold">15 cm</button>
-              <button data-tier-height="30" class="ui-btn py-1.5 px-2 rounded-lg border text-[11px] font-bold">30 cm</button>
-              <button data-tier-height="45" class="ui-btn py-1.5 px-2 rounded-lg border text-[11px] font-bold">45 cm</button>
+            <div class="text-[11px] text-slate-400 mb-1.5">祭壇幕（ドレープ）の高さ</div>
+            <div id="skirt-height-btns" class="grid grid-cols-2 gap-1.5">
+              <button data-skirt-height="60" class="ui-btn py-1.5 px-2 rounded-lg border text-[11px] font-bold">60 cm</button>
+              <button data-skirt-height="90" class="ui-btn py-1.5 px-2 rounded-lg border text-[11px] font-bold">90 cm</button>
             </div>
           </div>
           <div>
@@ -523,6 +522,10 @@
               <button id="btn-tier-width-reset" class="ui-btn px-2 py-1 rounded-md bg-[#232b38] border border-slate-600 text-[11px] font-bold text-slate-200">自動に戻す</button>
             </div>
             <div id="tier-width-rows" class="space-y-2"></div>
+          </div>
+          <div>
+            <div class="text-[11px] text-slate-400 mb-1.5">段ごとの高さ（オアシスベース）</div>
+            <div id="tier-height-rows" class="space-y-2"></div>
           </div>
           <div>
             <div class="text-[11px] text-slate-400 mb-1.5">腰布（ドレープ）カラー</div>
@@ -902,7 +905,8 @@ const state = {
   // v8: 工場デフォルトは関の実機設定（2026-12-09スクショ）に合わせる
   altarWidthCm: 360,
   altarTiers: 3,
-  altarTierHeightCm: 30, // v8: 段の高さ(cm)。15 | 30 | 45 の3パターン、全段一律。既定30
+  altarTierHeightsCm: [30, 30, 30, 30, 30], // v9: 段ごとの高さ(cm)。index 0 = 下から1段目。各段 15 | 30 | 45、既定は全段30
+  altarSkirtHeightCm: 90, // v9: 祭壇幕（ドレープ）の高さ(cm)。60 | 90 の2択、既定90
   altarTierWidthsCm: [360, 270, 180], // v7: 段ごとの幅(cm)。index 0 = 下から1段目。未設定(null/欠落)の段は自動幅
   showGrid: true,
   gridIntervalCm: 30,  // 10 | 15 | 30 | 45 | 60
@@ -1270,12 +1274,44 @@ const mainCanvas = document.getElementById("main-canvas");
 const ctx = mainCanvas.getContext("2d");
 let dpr = 1;
 
+// v9: 段ごとの高さ。t は下から数えた段番号（1=最下段）。個別設定があればそれを使い、無ければ既定30cm。
+function getTierHeightCm(t) {
+  const arr = Array.isArray(state.altarTierHeightsCm) ? state.altarTierHeightsCm : [];
+  const v = arr[t - 1];
+  return [15, 30, 45].includes(v) ? v : 30;
+}
+
 function getAltarDimensionsCm() {
-  // v8: 祭壇幕（ドレープ）の高さは90cm固定。段の高さは設定値（15/30/45、既定30）
-  const tierHeightCm = [15, 30, 45].includes(state.altarTierHeightCm) ? state.altarTierHeightCm : 30;
-  const skirtHeightCm = 90;
-  const totalAltarHeightCm = skirtHeightCm + state.altarTiers * tierHeightCm;
-  return { tierHeightCm, skirtHeightCm, totalAltarHeightCm };
+  // v9: 祭壇幕（ドレープ）の高さは 60 | 90 の選択式（既定90）。段の高さは段ごとに個別設定（15/30/45、既定30）
+  const skirtHeightCm = [60, 90].includes(state.altarSkirtHeightCm) ? state.altarSkirtHeightCm : 90;
+  const tierTopHeightsCm = []; // tierTopHeightsCm[t-1] = 地面から その段の上面までの高さ(cm)
+  let totalAltarHeightCm = skirtHeightCm;
+  for (let t = 1; t <= state.altarTiers; t++) {
+    totalAltarHeightCm += getTierHeightCm(t);
+    tierTopHeightsCm.push(totalAltarHeightCm);
+  }
+  return { skirtHeightCm, tierTopHeightsCm, totalAltarHeightCm };
+}
+
+// v9: 遺影の定位置 = 最上段の上に載る位置（遺影の下端が最上段の上面に接し、横は中央）
+function portraitDefaultYCm() {
+  const { totalAltarHeightCm } = getAltarDimensionsCm();
+  return -(totalAltarHeightCm + state.portrait.hCm * 0.5);
+}
+// 遺影が「定位置にある」かの判定（旧仕様の6cm食い込み位置も定位置扱いにして移行を滑らかにする）
+function portraitIsAtDefault(totalBeforeCm) {
+  const expectNew = -(totalBeforeCm + state.portrait.hCm * 0.5);
+  const expectOld = expectNew + 6;
+  return Math.abs(state.portrait.yCm - expectNew) < 0.6 || Math.abs(state.portrait.yCm - expectOld) < 0.6;
+}
+// 祭壇構成（段数・段の高さ・幕の高さ）を変える前に呼び、定位置にいた遺影だけを新しい定位置へ追従させる。
+// ユーザーがドラッグで動かした遺影はそのまま保持する。
+let lastAltarTotalCm = null;
+function followPortraitDefault(prevTotalCm) {
+  if (typeof prevTotalCm === "number" && portraitIsAtDefault(prevTotalCm)) {
+    state.portrait.yCm = portraitDefaultYCm();
+  }
+  lastAltarTotalCm = getAltarDimensionsCm().totalAltarHeightCm;
 }
 
 // v7: 段ごとの幅。t は下から数えた段番号（1=最下段）。
@@ -2292,6 +2328,70 @@ const BG_ROOM_THEMES = {
                    panelLine: "rgba(0,0,0,0.35)", floorLine: "rgba(0,0,0,0.45)", seam: "rgba(0,0,0,0.55)" }
 };
 
+// v9: 床タイルの透視投影。
+// タイルは実寸45cm角の正方形。壁際（祭壇の足元）では実寸スケールと一致し、
+// 手前に来るほど大きく・奥ほど小さく描く。消失点は中心軸上で境目の少し上（祭壇の奥側）に置く。
+function drawFloorTiles(w, h, horizonY, vpX, theme) {
+  const TILE = 45;   // タイル一辺(cm)
+  const Z0 = 600;    // 壁際までの見かけ距離(cm)
+  const floorH = h - horizonY;
+  if (floorH <= 2) return;
+  const G = Math.max(150, floorH * 0.8); // 消失点 = (vpX, horizonY - G)
+  const sOf = (z) => Z0 / z;             // 拡大率: 壁際で1、手前ほど大きい
+  const projX = (x, z) => vpX + x * state.scale * sOf(z);
+  const projY = (z) => horizonY + G * (sOf(z) - 1);
+  // 画面下端（+余裕80px）に届く最寄りの奥行き
+  const zNear = Z0 / (1 + (floorH + 80) / G);
+  // 奥行き方向のタイル境目（遠い順）
+  const edges = [];
+  for (let z = Z0; z > zNear; z -= TILE) edges.push(z);
+  edges.push(zNear);
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, horizonY, w, floorH);
+  ctx.clip();
+
+  // 市松の弱い明暗でタイル目を出す
+  const xHalfFar = (Math.max(vpX, w - vpX) + 60) / state.scale; // 壁際で画面を覆う半幅(cm)
+  for (let i = 0; i + 1 < edges.length; i++) {
+    const zFar = edges[i], zClose = edges[i + 1];
+    const yFar = projY(zFar), yClose = projY(zClose);
+    const xHalf = xHalfFar * (zFar / Z0) + TILE;
+    const kMin = Math.floor(-xHalf / TILE), kMax = Math.ceil(xHalf / TILE);
+    for (let k = kMin; k < kMax; k++) {
+      if ((k + i) % 2 === 0) continue;
+      ctx.fillStyle = "rgba(255,255,255,0.05)";
+      ctx.beginPath();
+      ctx.moveTo(projX(k * TILE, zFar), yFar);
+      ctx.lineTo(projX((k + 1) * TILE, zFar), yFar);
+      ctx.lineTo(projX((k + 1) * TILE, zClose), yClose);
+      ctx.lineTo(projX(k * TILE, zClose), yClose);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  // 目地ライン（横=奥行きの境目、縦=消失点へ収束）
+  ctx.strokeStyle = theme.floorLine;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let i = 1; i + 1 < edges.length; i++) {
+    const y = projY(edges[i]);
+    if (y > horizonY + 0.5 && y < h + 40) {
+      ctx.moveTo(0, y);
+      ctx.lineTo(w, y);
+    }
+  }
+  const kMinL = Math.floor(-xHalfFar / TILE), kMaxL = Math.ceil(xHalfFar / TILE);
+  for (let k = kMinL; k <= kMaxL; k++) {
+    ctx.moveTo(projX(k * TILE, zNear), projY(zNear));
+    ctx.lineTo(projX(k * TILE, Z0), horizonY);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
 function drawBackground(w, h) {
   const bg = state.bgId;
   const theme = BG_ROOM_THEMES[bg] || BG_ROOM_THEMES.dark_wood;
@@ -2341,26 +2441,9 @@ function drawBackground(w, h) {
     }
   }
 
-  // 床のパース: 横ラインはワールド座標（原点より手前 = +方向）の実線なので、
-  // ズーム・パンに追従し、手前ほど間隔が広がって見える
+  // v9: 床は実寸45cm角の正方形タイルを透視投影で描く（消失点は祭壇の奥側）
   if (horizonY < h) {
-    ctx.strokeStyle = theme.floorLine;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    for (const d of [15, 30, 45, 60, 90, 120, 160, 200]) {
-      const p = worldCmToScreen(0, d);
-      if (p.y > horizonY + 1 && p.y < h) {
-        ctx.moveTo(0, p.y);
-        ctx.lineTo(w, p.y);
-      }
-    }
-    // 放射ライン（消失点 = 祭壇中心の足元）
-    for (let k = -6; k <= 6; k++) {
-      if (k === 0) continue;
-      ctx.moveTo(vanishX, horizonY);
-      ctx.lineTo(vanishX + k * w * 0.22, h);
-    }
-    ctx.stroke();
+    drawFloorTiles(w, h, horizonY, vanishX, theme);
     // 壁際の影（境目のすぐ下を落として境目を際立たせる）
     const seamShade = ctx.createLinearGradient(0, horizonY, 0, horizonY + 26);
     seamShade.addColorStop(0, theme.seam);
@@ -2383,7 +2466,7 @@ function drawBackground(w, h) {
 }
 
 function drawAltarBase() {
-  const { tierHeightCm, skirtHeightCm, totalAltarHeightCm } = getAltarDimensionsCm();
+  const { skirtHeightCm, tierTopHeightsCm, totalAltarHeightCm } = getAltarDimensionsCm();
   const halfW = state.altarWidthCm * 0.5;
   const cloth = CLOTH_COLORS.find(c => c.id === state.clothId) || CLOTH_COLORS[0];
 
@@ -2396,11 +2479,11 @@ function drawAltarBase() {
   // ひな壇＝オアシスベース（上段から下段へ描画）
   // v7: 色は腰布カラーと切り離し、常に少し暗い緑で統一。幅は段ごとの設定を使う。
   for (let t = state.altarTiers; t >= 1; t--) {
-    const tierTopCm = -(skirtHeightCm + t * tierHeightCm);
+    const tierTopCm = -tierTopHeightsCm[t - 1];
     const tierW = getTierWidthCm(t);
     const tl = worldCmToScreen(-tierW * 0.5, tierTopCm);
     const tw = tierW * state.scale;
-    const th = tierHeightCm * state.scale;
+    const th = getTierHeightCm(t) * state.scale;
 
     const tg = ctx.createLinearGradient(0, tl.y, 0, tl.y + th);
     tg.addColorStop(0, OASIS_BASE_COLORS.hi);
@@ -2764,7 +2847,8 @@ function serializeWork() {
     commonFaceEnd: state.commonFaceEnd,
     altarWidthCm: state.altarWidthCm,
     altarTiers: state.altarTiers,
-    altarTierHeightCm: state.altarTierHeightCm,
+    altarTierHeightsCm: state.altarTierHeightsCm,
+    altarSkirtHeightCm: state.altarSkirtHeightCm,
     altarTierWidthsCm: state.altarTierWidthsCm,
     showGrid: state.showGrid,
     gridIntervalCm: state.gridIntervalCm,
@@ -2885,8 +2969,18 @@ function applyWorkData(data) {
     state.altarTierWidthsCm = data.altarTierWidthsCm.slice(0, 5).map(v =>
       (typeof v === "number" && isFinite(v) && v > 0) ? v : null);
   }
-  // v8: 段の高さ（15/30/45以外は既定30のまま読み込まない）
-  if ([15, 30, 45].includes(data.altarTierHeightCm)) state.altarTierHeightCm = data.altarTierHeightCm;
+  // v9: 段ごとの高さ（配列の各段が 15/30/45 の時だけ採用、それ以外は既定30）
+  if (Array.isArray(data.altarTierHeightsCm)) {
+    state.altarTierHeightsCm = data.altarTierHeightsCm.slice(0, 5).map(v =>
+      [15, 30, 45].includes(v) ? v : 30);
+    while (state.altarTierHeightsCm.length < 5) state.altarTierHeightsCm.push(30);
+  } else if ([15, 30, 45].includes(data.altarTierHeightCm)) {
+    // v8以前（全段一律）の保存データは、その高さを全段へ展開して移行する
+    state.altarTierHeightsCm = [data.altarTierHeightCm, data.altarTierHeightCm,
+      data.altarTierHeightCm, data.altarTierHeightCm, data.altarTierHeightCm];
+  }
+  // v9: 祭壇幕の高さ（60/90以外は既定90のまま読み込まない）
+  if ([60, 90].includes(data.altarSkirtHeightCm)) state.altarSkirtHeightCm = data.altarSkirtHeightCm;
   if (typeof data.gridSnap === "boolean") state.gridSnap = data.gridSnap;
   if (typeof data.gridColor === "string" && /^#[0-9a-fA-F]{6}$/.test(data.gridColor)) state.gridColor = data.gridColor;
   if ([1, 2, 3].includes(data.gridLineWidth)) state.gridLineWidth = data.gridLineWidth;
@@ -3256,12 +3350,9 @@ function showToast(msg) {
 }
 
 function updateStatusBadge() {
-  // v6.1: 選択中表示はキャンバス左下の横並びチップ（レイヤー=フォルダ＋名前3文字まで／花材=アイコンのみ／ツール=アイコンのみ）
+  // v9: 選択中表示はキャンバス左下の横並びチップ（花材=アイコンのみ／ツール=アイコンのみ。レイヤーは上部ボタンへ集約）
   const f = FLOWERS.find(item => item.id === state.flowerId);
   const toolIcons = { pen: "🖊️", brush: "🖌️", fill: "🌸", eraser: "🧽" };
-  const layer = getActiveLayerObj();
-  const lEl = document.getElementById("quick-layer-name");
-  if (lEl) lEl.textContent = layer ? [...layer.name].slice(0, 3).join("") : "—";
   const fCv = document.getElementById("quick-flower-icon");
   if (fCv && f) {
     const c2 = fCv.getContext("2d");
@@ -3534,12 +3625,23 @@ function setStrokeTool(toolKey) {
 function setPanMode(on) {
   state.panMode = !!on;
   const btn = document.getElementById("btn-pan-mode");
-  btn.classList.toggle("bg-amber-600", state.panMode);
-  btn.classList.toggle("border-amber-300", state.panMode);
-  btn.classList.toggle("text-white", state.panMode);
-  btn.classList.toggle("bg-[#1e2636]", !state.panMode);
-  btn.classList.toggle("border-slate-700", !state.panMode);
-  btn.classList.toggle("text-slate-200", !state.panMode);
+  if (btn) {
+    btn.classList.toggle("bg-amber-600", state.panMode);
+    btn.classList.toggle("border-amber-300", state.panMode);
+    btn.classList.toggle("text-white", state.panMode);
+    btn.classList.toggle("bg-[#1e2636]", !state.panMode);
+    btn.classList.toggle("border-slate-700", !state.panMode);
+    btn.classList.toggle("text-slate-200", !state.panMode);
+  }
+  // v9: メイン画面の手ボタン（戻す/進むの左）もON/OFF表示を同期する
+  const hand = document.getElementById("btn-hand-mode");
+  if (hand) {
+    hand.classList.toggle("bg-amber-600", state.panMode);
+    hand.classList.toggle("border-amber-300", state.panMode);
+    hand.classList.toggle("bg-[#1e2636]", !state.panMode);
+    hand.classList.toggle("border-slate-500", !state.panMode);
+  }
+  mainCanvas.style.cursor = state.panMode ? "grab" : "";
 
   const hint = document.getElementById("portrait-drag-hint");
   if (hint) hint.classList.toggle("hidden", !(state.panMode && state.portrait.show));
@@ -4120,6 +4222,64 @@ function renderTierWidthControls() {
   });
 }
 
+// v9: 段ごとの高さボタン（段幅と同じ並び＝最上段が上。各段 15/30/45 の3択）
+function renderTierHeightControls() {
+  const box = document.getElementById("tier-height-rows");
+  if (!box) return;
+  box.innerHTML = "";
+  for (let t = state.altarTiers; t >= 1; t--) {
+    const cur = getTierHeightCm(t);
+    const row = document.createElement("div");
+    row.className = "flex items-center gap-2";
+    const lbl = document.createElement("span");
+    lbl.className = "text-[11px] text-slate-400 w-[74px] shrink-0";
+    lbl.textContent = `下から${t}段目`;
+    row.appendChild(lbl);
+    const btnWrap = document.createElement("div");
+    btnWrap.className = "grid grid-cols-3 gap-1.5 flex-1";
+    [15, 30, 45].forEach(hv => {
+      const btn = document.createElement("button");
+      btn.dataset.tierHeightTier = String(t);
+      btn.dataset.tierHeightVal = String(hv);
+      const active = hv === cur;
+      btn.className = `ui-btn py-1.5 px-2 rounded-lg border text-[11px] font-bold ${
+        active
+          ? "bg-blue-700 border-blue-400 text-white"
+          : "bg-[#232b38] hover:bg-slate-700 border-slate-600 text-slate-200"
+      }`;
+      btn.textContent = `${hv} cm`;
+      btnWrap.appendChild(btn);
+    });
+    row.appendChild(btnWrap);
+    box.appendChild(row);
+  }
+  box.querySelectorAll("button[data-tier-height-tier]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const t = Number(btn.dataset.tierHeightTier);
+      const hv = Number(btn.dataset.tierHeightVal);
+      const prevTotal = getAltarDimensionsCm().totalAltarHeightCm;
+      if (!Array.isArray(state.altarTierHeightsCm)) state.altarTierHeightsCm = [30, 30, 30, 30, 30];
+      state.altarTierHeightsCm[t - 1] = hv;
+      followPortraitDefault(prevTotal);
+      renderTierHeightControls();
+      scheduleAutoSave();
+      fitAltarToViewport(false);
+    });
+  });
+}
+
+// v9: 祭壇幕の高さ（60/90）の切替ボタン
+function syncSkirtHeightUI() {
+  document.querySelectorAll("#skirt-height-btns [data-skirt-height]").forEach(btn => {
+    const active = Number(btn.dataset.skirtHeight) === state.altarSkirtHeightCm;
+    btn.className = `ui-btn py-1.5 px-2 rounded-lg border text-[11px] font-bold ${
+      active
+        ? "bg-blue-700 border-blue-400 text-white"
+        : "bg-[#232b38] hover:bg-slate-700 border-slate-600 text-slate-200"
+    }`;
+  });
+}
+
 function syncAllControls() {
   applyActivePreset("pen");
   applyActivePreset("brush");
@@ -4127,7 +4287,8 @@ function syncAllControls() {
   setRangeUI("inp-eraser-size", "val-eraser-size", state.eraserSize, " mm");
   setRangeUI("inp-altar-width", "val-altar-width", state.altarWidthCm, " cm");
   setRangeUI("inp-altar-tiers", "val-altar-tiers", state.altarTiers, " 段");
-  syncTierHeightUI();
+  syncSkirtHeightUI();
+  renderTierHeightControls();
   renderTierWidthControls();
   setRangeUI("inp-spotlight", "val-spotlight", state.spotlight, " %");
 
@@ -4194,6 +4355,11 @@ function syncAllControls() {
    ============================================================================ */
 document.getElementById("btn-undo").addEventListener("click", undoAction);
 document.getElementById("btn-redo").addEventListener("click", redoAction);
+// v9: 手ボタン（自由移動モード）。ON中はパンのみ・遺影ドラッグのみで描画はできない
+document.getElementById("btn-hand-mode").addEventListener("click", () => {
+  setPanMode(!state.panMode);
+  showToast(state.panMode ? "移動モード（画面移動＆遺影ドラッグ）" : "描画モードに戻りました");
+});
 
 document.getElementById("btn-mirror").addEventListener("click", () => {
   state.mirror = !state.mirror;
@@ -4275,8 +4441,7 @@ document.getElementById("zoom-indicator").addEventListener("click", () => fitAlt
 // v6: スナップON/OFF（ペン・筆・フィルパネル内へ移動）
 document.getElementById("btn-snap-toggle").addEventListener("click", () => setSnap(!state.gridSnap));
 
-// v6: 左下クイック表示の簡易選択
-document.getElementById("quick-layer").addEventListener("click", () => openQuickPopup("layer"));
+// v9: 左下クイック表示の簡易選択（レイヤーチップは廃止。花材・ツールのみ）
 document.getElementById("quick-flower").addEventListener("click", () => openQuickPopup("flower"));
 document.getElementById("quick-tool").addEventListener("click", () => openQuickPopup("tool"));
 document.getElementById("quick-popup-backdrop").addEventListener("click", closeQuickPopup);
@@ -4456,27 +4621,20 @@ bindRange("inp-altar-width", "val-altar-width", "altarWidthCm", " cm", () => {
   fitAltarToViewport(false);
 });
 bindRange("inp-altar-tiers", "val-altar-tiers", "altarTiers", " 段", () => {
-  const { totalAltarHeightCm } = getAltarDimensionsCm();
-  state.portrait.yCm = -(totalAltarHeightCm + state.portrait.hCm * 0.5 - 6);
+  // v9: 定位置にいた遺影だけを新しい最上段へ追従させる（動かした遺影は保持）
+  followPortraitDefault(lastAltarTotalCm);
   renderTierWidthControls();
+  renderTierHeightControls();
   fitAltarToViewport(false);
 });
 
-// v8: 段の高さ（15/30/45cm・全段一律）の切替ボタン
-function syncTierHeightUI() {
-  document.querySelectorAll("#tier-height-btns [data-tier-height]").forEach(btn => {
-    const active = Number(btn.dataset.tierHeight) === state.altarTierHeightCm;
-    btn.className = `ui-btn py-1.5 px-2 rounded-lg border text-[11px] font-bold ${
-      active
-        ? "bg-blue-700 border-blue-400 text-white"
-        : "bg-[#232b38] hover:bg-slate-700 border-slate-600 text-slate-200"
-    }`;
-  });
-}
-document.querySelectorAll("#tier-height-btns [data-tier-height]").forEach(btn => {
+// v9: 祭壇幕の高さ（60/90cm）の切替ボタン
+document.querySelectorAll("#skirt-height-btns [data-skirt-height]").forEach(btn => {
   btn.addEventListener("click", () => {
-    state.altarTierHeightCm = Number(btn.dataset.tierHeight);
-    syncTierHeightUI();
+    const prevTotal = getAltarDimensionsCm().totalAltarHeightCm;
+    state.altarSkirtHeightCm = Number(btn.dataset.skirtHeight);
+    followPortraitDefault(prevTotal);
+    syncSkirtHeightUI();
     scheduleAutoSave();
     fitAltarToViewport(false);
   });
@@ -4506,6 +4664,8 @@ document.getElementById("chk-portrait-show").addEventListener("change", (ev) => 
 
 document.getElementById("sel-portrait-size").addEventListener("change", (ev) => {
   const spec = ev.target.value;
+  // v9: 定位置にいる遺影は、サイズ変更後も下端が最上段の上面に接したままにする
+  const wasAtDefault = portraitIsAtDefault(getAltarDimensionsCm().totalAltarHeightCm);
   state.portrait.spec = spec;
   const customWrap = document.getElementById("portrait-custom-dims");
   if (spec === "custom") {
@@ -4520,6 +4680,7 @@ document.getElementById("sel-portrait-size").addEventListener("change", (ev) => 
       state.portrait.hCm = info.h;
     }
   }
+  if (wasAtDefault) state.portrait.yCm = portraitDefaultYCm();
   fitAltarToViewport(false);
 });
 
@@ -4528,7 +4689,9 @@ document.getElementById("inp-portrait-w").addEventListener("input", (ev) => {
   fitAltarToViewport(false);
 });
 document.getElementById("inp-portrait-h").addEventListener("input", (ev) => {
+  const wasAtDefault = portraitIsAtDefault(getAltarDimensionsCm().totalAltarHeightCm);
   state.portrait.hCm = Math.max(10, Math.min(150, Number(ev.target.value) || 45));
+  if (wasAtDefault) state.portrait.yCm = portraitDefaultYCm();
   fitAltarToViewport(false);
 });
 
@@ -4566,11 +4729,12 @@ document.getElementById("inp-portrait-file").addEventListener("change", (ev) => 
 });
 
 document.getElementById("btn-portrait-center").addEventListener("click", () => {
-  const { totalAltarHeightCm } = getAltarDimensionsCm();
+  // v9: 定位置 = 最上段の上に載る位置（下端が最上段の上面に接する）＋横は中央
   state.portrait.xCm = 0;
-  state.portrait.yCm = -(totalAltarHeightCm + state.portrait.hCm * 0.5 - 6);
+  state.portrait.yCm = portraitDefaultYCm();
+  scheduleAutoSave();
   fitAltarToViewport(false);
-  showToast("遺影を祭壇上部中央へ戻しました");
+  showToast("遺影を最上段の上・中央へ戻しました");
 });
 
 window.addEventListener("resize", () => { syncViewportHeight(); resizeCanvas(true); });
@@ -4581,8 +4745,8 @@ window.addEventListener("resize", () => { syncViewportHeight(); resizeCanvas(tru
 function initApp() {
   try {
     syncViewportHeight();
-    const { totalAltarHeightCm } = getAltarDimensionsCm();
-    state.portrait.yCm = -(totalAltarHeightCm + state.portrait.hCm * 0.5 - 6);
+    // v9: 遺影の初期配置は最上段の上に載る定位置（保存データがあればそちらが優先される）
+    state.portrait.yCm = portraitDefaultYCm();
 
     // 自動保存データの復元
     let restored = false;
@@ -4592,6 +4756,7 @@ function initApp() {
     } catch (e) {
       console.warn("restore failed", e);
     }
+    lastAltarTotalCm = getAltarDimensionsCm().totalAltarHeightCm;
 
     buildColorSwatches();
     buildFlowerPalette();
