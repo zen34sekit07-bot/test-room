@@ -132,24 +132,22 @@
       </button>
     </div>
 
-    <!-- 画面左下：選択中（レイヤー／花材／ツール）の大きな表示＋簡易選択（v6） -->
-    <div class="absolute left-3 bottom-3 z-20 flex flex-col gap-2">
-      <button id="quick-layer" class="ui-btn h-[52px] px-3 rounded-2xl bg-[#1e2636]/95 hover:bg-slate-700 border-2 border-slate-500 text-white shadow-xl flex flex-col items-start justify-center min-w-[108px] max-w-[168px]" title="タップでレイヤーを切替">
-        <span class="text-[10px] font-bold text-slate-400 leading-none">🗂 レイヤー</span>
-        <span id="quick-layer-name" class="text-sm font-bold leading-tight truncate max-w-[144px]">メイン花材</span>
+    <!-- 画面左下：選択中（レイヤー／花材／ツール）の横並びチップ＋簡易選択（v6.1: アイコン中心の小型チップ） -->
+    <div class="absolute left-3 bottom-3 z-20 flex flex-row items-end gap-2">
+      <button id="quick-layer" class="ui-btn h-12 px-3 rounded-xl bg-[#1e2636]/95 hover:bg-slate-700 border-2 border-slate-500 text-white shadow-xl flex items-center gap-1.5" title="タップでレイヤーを切替">
+        <span class="text-lg leading-none">🗂</span>
+        <span id="quick-layer-name" class="text-sm font-bold leading-tight whitespace-nowrap">メイン花</span>
       </button>
-      <button id="quick-flower" class="ui-btn h-[52px] px-3 rounded-2xl bg-[#1e2636]/95 hover:bg-slate-700 border-2 border-slate-500 text-white shadow-xl flex flex-col items-start justify-center min-w-[108px] max-w-[168px]" title="タップで花材を切替">
-        <span class="text-[10px] font-bold text-slate-400 leading-none">🌸 花材</span>
-        <span id="quick-flower-name" class="text-sm font-bold leading-tight truncate max-w-[144px]">白菊</span>
+      <button id="quick-flower" class="ui-btn h-12 w-12 rounded-xl bg-[#1e2636]/95 hover:bg-slate-700 border-2 border-slate-500 text-white shadow-xl flex items-center justify-center" title="タップで花材を切替">
+        <canvas id="quick-flower-icon" width="72" height="72" class="w-9 h-9"></canvas>
       </button>
-      <button id="quick-tool" class="ui-btn h-[52px] px-3 rounded-2xl bg-[#1e2636]/95 hover:bg-slate-700 border-2 border-slate-500 text-white shadow-xl flex flex-col items-start justify-center min-w-[108px] max-w-[168px]" title="タップでツールを切替">
-        <span class="text-[10px] font-bold text-slate-400 leading-none">✏️ ツール</span>
-        <span id="quick-tool-name" class="text-sm font-bold leading-tight truncate max-w-[144px]">ペン</span>
+      <button id="quick-tool" class="ui-btn h-12 w-12 rounded-xl bg-[#1e2636]/95 hover:bg-slate-700 border-2 border-slate-500 text-white shadow-xl flex items-center justify-center" title="タップでツールを切替">
+        <span id="quick-tool-icon" class="text-[22px] leading-none">🖊️</span>
       </button>
     </div>
     <!-- 簡易選択ポップアップ（ドロップダウン風・アイコン＋名前のみ） -->
     <div id="quick-popup-backdrop" class="hidden absolute inset-0 z-30"></div>
-    <div id="quick-popup" class="hidden absolute left-3 bottom-[196px] z-40 w-[220px] max-h-[46%] overflow-y-auto p-2 space-y-1.5 bg-[#151c28] border-2 border-sky-500 rounded-2xl shadow-2xl">
+    <div id="quick-popup" class="hidden absolute left-3 bottom-[72px] z-40 w-[220px] max-h-[46%] overflow-y-auto p-2 space-y-1.5 bg-[#151c28] border-2 border-sky-500 rounded-2xl shadow-2xl">
       <div id="quick-popup-title" class="text-xs font-bold text-sky-300 px-1">選択</div>
       <div id="quick-popup-list" class="space-y-1.5"></div>
     </div>
@@ -810,7 +808,7 @@ const FACTORY_PRESETS = {
     { id: "brush_wing",  name: "ウィング", builtin: true, params: { sizeStart: 120, sizeEnd: 45, spaceStart: 70, spaceEnd: 130, faceStart: 0, faceEnd: 85 } }
   ],
   fill: [
-    { id: "fill_grad", name: "上→正面、密→疎", builtin: true, params: { size: 95, sizeEnd: 70, gapStart: -5, gapEnd: 35, faceStart: 0, faceEnd: 90, gradDir: "vertical", curve: 0.4, stepMax: 60, stepDir: "sym" } },
+    { id: "fill_grad", name: "上→正面、密→疎", builtin: true, params: { size: 95, sizeEnd: 70, gapStart: -5, gapEnd: 35, faceStart: 0, faceEnd: 90, gradDir: "vertical", curve: 0, stepMax: 0, stepDir: "sym" } },
     { id: "fill_full", name: "均等に並べる",   builtin: true, params: { size: 95, sizeEnd: 95, gapStart: 0,  gapEnd: 0,  faceStart: 90, faceEnd: 90, gradDir: "vertical", curve: 0,   stepMax: 0,  stepDir: "sym" } }
   ]
 };
@@ -1115,8 +1113,11 @@ function resetPresets() {
   showToast("プリセットを初期状態に戻しました");
 }
 
+let stepResetMigrated = false; // v6.1段差リセット移行が走ったら applyWorkData 側で再保存を促す
+
 // 保存データのプリセット検証（壊れたデータでも工場出荷値で補完する）
-function normalizePresets(raw) {
+// dataVersion: 保存データの形式バージョン（serializeWork の v）。旧形式の判定に使う。
+function normalizePresets(raw, dataVersion) {
   const out = factoryPresets();
   if (!raw || typeof raw !== "object") return out;
   ["pen", "brush", "fill"].forEach(tool => {
@@ -1154,6 +1155,14 @@ function normalizePresets(raw) {
       });
       const order = { fill_grad: 0, fill_full: 1 };
       kept.sort((a, b) => ((order[a.id] !== undefined) ? order[a.id] : 2) - ((order[b.id] !== undefined) ? order[b.id] : 2));
+      // v6.1移行: v5→v6の移行で旧プリセットに紛れ込んだ「段差」を0に戻す。
+      // 旧「菊スロープ」は上で項目ごと削除済みのため、残っている全フィルプリセットが対象になる。
+      // 旧形式データ（v4以下）からの読み込み時のみ対象とし、v6.1以降に保存されたデータ
+      // （v5形式）ではユーザーが詳細設定で自分で上げた段差を保持する。
+      if (typeof dataVersion !== "number" || dataVersion < 5) {
+        kept.forEach(p => { p.params.stepMax = 0; });
+        stepResetMigrated = true;
+      }
       if (kept.length > 0) out[tool] = kept;
       return;
     }
@@ -2612,7 +2621,7 @@ function scheduleAutoSave() {
 function serializeWork() {
   const p = state.portrait;
   return {
-    v: 4,
+    v: 5,
     savedAt: Date.now(),
     projectName: state.projectName,
     layers: state.layers,
@@ -2740,7 +2749,9 @@ function applyWorkData(data) {
   state.fillGap = state.fillGapStart;
   state.fillGradDir = "vertical"; // v6: 変化方向「縁→中心」は廃止し「上→下」に固定
   if (data.fillStepDir === "one" || data.fillStepDir === "sym") state.fillStepDir = data.fillStepDir;
-  if (data.presets) state.presets = normalizePresets(data.presets);
+  if (data.presets) state.presets = normalizePresets(data.presets, data.v);
+  // v6.1: 段差リセット移行が走った場合は、リセット後の状態を自動保存へ反映する
+  if (stepResetMigrated) { stepResetMigrated = false; scheduleAutoSave(); }
   if (data.activePresetId && typeof data.activePresetId === "object") {
     ["pen", "brush", "fill"].forEach(t => {
       const id = data.activePresetId[t];
@@ -3125,16 +3136,21 @@ function showToast(msg) {
 }
 
 function updateStatusBadge() {
-  // v6: 選択中表示はキャンバス左下の大きなクイック表示（レイヤー／花材／ツール）へ
+  // v6.1: 選択中表示はキャンバス左下の横並びチップ（レイヤー=フォルダ＋名前3文字まで／花材=アイコンのみ／ツール=アイコンのみ）
   const f = FLOWERS.find(item => item.id === state.flowerId);
-  const toolNames = { pen: "ペン", brush: "筆", fill: "フィル", eraser: "消す" };
+  const toolIcons = { pen: "🖊️", brush: "🖌️", fill: "🌸", eraser: "🧽" };
   const layer = getActiveLayerObj();
   const lEl = document.getElementById("quick-layer-name");
-  if (lEl) lEl.textContent = layer ? layer.name : "—";
-  const fEl = document.getElementById("quick-flower-name");
-  if (fEl) fEl.textContent = f ? f.name : "白菊";
-  const tEl = document.getElementById("quick-tool-name");
-  if (tEl) tEl.textContent = state.panMode ? "移動" : (toolNames[state.strokeTool] || "ペン");
+  if (lEl) lEl.textContent = layer ? [...layer.name].slice(0, 3).join("") : "—";
+  const fCv = document.getElementById("quick-flower-icon");
+  if (fCv && f) {
+    const c2 = fCv.getContext("2d");
+    c2.clearRect(0, 0, fCv.width, fCv.height);
+    const spr = getFlowerSprite(f.id, f.colorable ? state.colorHex : f.defaultColor, 90);
+    c2.drawImage(spr, 0, 0, fCv.width, fCv.height);
+  }
+  const tEl = document.getElementById("quick-tool-icon");
+  if (tEl) tEl.textContent = state.panMode ? "✋" : (toolIcons[state.strokeTool] || "🖊️");
 }
 
 /* ---------- v6: 左下クイック表示の簡易選択ポップアップ（アイコン＋名前のみ） ---------- */
