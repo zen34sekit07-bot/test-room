@@ -26,6 +26,19 @@
     font-family: 'Inter', 'Noto Sans JP', sans-serif;
     overscroll-behavior: none;
   }
+  /* v5 保険CSS: Tailwind CDNが読めない・遅い初回起動でも骨格レイアウトと下部タブバーを必ず表示する。
+     CDN未適用状態では .hidden も効かず全パネルが縦に積み上がり、フッター（タブバー）が
+     画面のはるか下へ押し出されて「起動時にツールバーが出ない」状態になるため、
+     骨格レイアウトだけはプレーンCSSでも成立させる（CDN適用時は同じ値なので競合しない）。 */
+  body {
+    display: flex;
+    flex-direction: column;
+  }
+  body > header { flex-shrink: 0; }
+  body > main { flex: 1 1 auto; min-height: 0; position: relative; overflow: hidden; }
+  body > footer { flex-shrink: 0; }
+  #main-canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  .hidden { display: none !important; }
   .safe-bottom {
     padding-bottom: max(10px, env(safe-area-inset-bottom));
   }
@@ -305,10 +318,18 @@
           </div>
           <div>
             <div class="flex justify-between text-xs mb-1">
-              <span class="text-slate-300">花サイズ</span>
+              <span class="text-slate-300">花サイズ（はじめ）</span>
               <span id="val-fill-size" class="font-bold text-sky-400">95 mm</span>
             </div>
             <input type="range" id="inp-fill-size" min="35" max="180" step="5" value="95" class="w-full">
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-slate-300">花サイズ（おわり）</span>
+              <span id="val-fill-size-end" class="font-bold text-emerald-400">95 mm</span>
+            </div>
+            <input type="range" id="inp-fill-size-end" min="35" max="180" step="5" value="95" class="w-full">
+            <div class="text-[11px] text-slate-400 mt-1">はじめと違う値にすると、進むにつれて花がだんだん小粒（または大粒）になります。</div>
           </div>
           <div>
             <div class="text-[11px] font-bold text-slate-200 mb-1">変化の方向</div>
@@ -320,7 +341,7 @@
                 ◎ 縁 → 中心
               </button>
             </div>
-            <div class="text-[11px] text-slate-400 mt-1">「上→下」は範囲の上端→下端、「縁→中心」は輪郭→中心で、向きと密度が少しずつ変わります。</div>
+            <div class="text-[11px] text-slate-400 mt-1">「上→下」は範囲の上端→下端、「縁→中心」は輪郭→中心で、向きと密度とサイズが少しずつ変わります。</div>
           </div>
           <div class="grid grid-cols-2 gap-2.5">
             <div>
@@ -339,6 +360,14 @@
             </div>
           </div>
           <div id="fill-gap-note" class="text-[11px] text-slate-400">すき間 0mm = 花同士がぴったり接します。マイナスは重なり、プラスは間が空きます。</div>
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-slate-300">カーブの強さ（スロープ感）</span>
+              <span id="val-fill-curve" class="font-bold text-sky-400">0（線形）</span>
+            </div>
+            <input type="range" id="inp-fill-curve" min="0" max="2" step="0.1" value="0" class="w-full">
+            <div class="text-[11px] text-slate-400 mt-1">0 = 変化が均等（従来通り）。上げるほど「はじめの列は等間隔のまま → 途中から少しずつ間隔が広がり、花も小粒になる」スロープらしい効き方になります。</div>
+          </div>
 
           <!-- フィル専用：花面の向き（はじめ→おわり、絵プレビュー付き） -->
           <div class="grid grid-cols-2 gap-2">
@@ -710,9 +739,10 @@ const FACTORY_PRESETS = {
     { id: "brush_wing",  name: "ウィング", builtin: true, params: { sizeStart: 120, sizeEnd: 45, spaceStart: 70, spaceEnd: 130, faceStart: 0, faceEnd: 85 } }
   ],
   fill: [
-    { id: "fill_full", name: "全面ぴったり",         builtin: true, params: { size: 95, gapStart: 0,  gapEnd: 0,  faceStart: 90, faceEnd: 90, gradDir: "vertical" } },
-    { id: "fill_grad", name: "上→正面・密→疎",       builtin: true, params: { size: 95, gapStart: -5, gapEnd: 35, faceStart: 0,  faceEnd: 90, gradDir: "vertical" } },
-    { id: "fill_edge", name: "縁→中心グラデーション", builtin: true, params: { size: 95, gapStart: 0,  gapEnd: 25, faceStart: 0,  faceEnd: 90, gradDir: "edge" } }
+    { id: "fill_full", name: "全面ぴったり",         builtin: true, params: { size: 95, sizeEnd: 95, gapStart: 0,  gapEnd: 0,  faceStart: 90, faceEnd: 90, gradDir: "vertical", curve: 0 } },
+    { id: "fill_grad", name: "上→正面・密→疎",       builtin: true, params: { size: 95, sizeEnd: 95, gapStart: -5, gapEnd: 35, faceStart: 0,  faceEnd: 90, gradDir: "vertical", curve: 0 } },
+    { id: "fill_edge", name: "縁→中心グラデーション", builtin: true, params: { size: 95, sizeEnd: 95, gapStart: 0,  gapEnd: 25, faceStart: 0,  faceEnd: 90, gradDir: "edge",     curve: 0 } },
+    { id: "fill_slope", name: "スロープ（だんだん広く・小粒に）", builtin: true, params: { size: 95, sizeEnd: 60, gapStart: 0, gapEnd: 60, faceStart: 0, faceEnd: 90, gradDir: "vertical", curve: 0.6 } }
   ]
 };
 function factoryPresets() {
@@ -754,6 +784,8 @@ const state = {
   fillFaceEnd: 90,     // フィル専用: おわりの向き（°）
   fillGradDir: "vertical", // 'vertical'（上→下） | 'edge'（縁→中心）
   fillShape: "rect",   // 'rect' | 'free'
+  fillSizeEnd: 95,     // mm（おわりの花サイズ。グラデーションでだんだん小粒にする時に使う）
+  fillCurve: 0,        // カーブの強さ（0=線形＝従来通り。上げるほど後半で変化が加速する。補間の指数 = 1 + この値）
 
   // 線の平滑化（0=OFF・描いたまま〜100。v3既定は0）
   smoothLevel: 0,
@@ -837,7 +869,9 @@ function getActivePreset(tool) {
 function presetSummary(tool, pr) {
   if (tool === "pen") return `${pr.size}mm ・ 間隔${pr.spacing}% ・ 向き ${pr.faceStart}°→${pr.faceEnd}°`;
   if (tool === "brush") return `サイズ ${pr.sizeStart}→${pr.sizeEnd}mm ・ 間隔 ${pr.spaceStart}→${pr.spaceEnd}% ・ 向き ${pr.faceStart}°→${pr.faceEnd}°`;
-  return `${pr.size}mm ・ すき間 ${pr.gapStart}→${pr.gapEnd}mm ・ 向き ${pr.faceStart}°→${pr.faceEnd}°（${pr.gradDir === "edge" ? "縁→中心" : "上→下"}）`;
+  const sizePart = (typeof pr.sizeEnd === "number" && pr.sizeEnd !== pr.size) ? `サイズ ${pr.size}→${pr.sizeEnd}mm` : `${pr.size}mm`;
+  const curvePart = (typeof pr.curve === "number" && pr.curve > 0) ? ` ・ カーブ${pr.curve}` : "";
+  return `${sizePart} ・ すき間 ${pr.gapStart}→${pr.gapEnd}mm ・ 向き ${pr.faceStart}°→${pr.faceEnd}°（${pr.gradDir === "edge" ? "縁→中心" : "上→下"}）${curvePart}`;
 }
 
 function gapWord(gapMm) {
@@ -846,6 +880,13 @@ function gapWord(gapMm) {
   if (gapMm <= 2) return "ぴったり";
   if (gapMm <= 15) return "少しすき間";
   return "すき間広め";
+}
+
+function curveWord(v) {
+  if (!v || v <= 0) return "0（線形）";
+  if (v <= 0.5) return `${v}（弱め）`;
+  if (v <= 1.2) return `${v}（標準）`;
+  return `${v}（強め）`;
 }
 
 // プリセットの値を state の実効パラメータへ反映し、UIも同期する
@@ -875,6 +916,8 @@ function applyActivePreset(tool) {
     syncCommonFaceSliders();
   } else if (tool === "fill") {
     state.fillSize = pr.size;
+    state.fillSizeEnd = (typeof pr.sizeEnd === "number") ? pr.sizeEnd : pr.size;
+    state.fillCurve = (typeof pr.curve === "number") ? pr.curve : 0;
     state.fillGapStart = pr.gapStart;
     state.fillGapEnd = pr.gapEnd;
     state.fillGap = pr.gapStart;
@@ -905,6 +948,8 @@ function capturePresetParams(tool) {
     p.params.faceEnd = state.commonFaceEnd;
   } else if (tool === "fill") {
     p.params.size = state.fillSize;
+    p.params.sizeEnd = state.fillSizeEnd;
+    p.params.curve = state.fillCurve;
     p.params.gapStart = state.fillGapStart;
     p.params.gapEnd = state.fillGapEnd;
     p.params.faceStart = state.fillFaceStart;
@@ -1001,6 +1046,12 @@ function normalizePresets(raw) {
     list.forEach((item, i) => {
       if (!item || typeof item !== "object" || typeof item.name !== "string") return;
       const params = Object.assign({}, baseParams, (item.params && typeof item.params === "object") ? item.params : {});
+      if (tool === "fill") {
+        // v5互換: sizeEnd/curve を持たない旧プリセットは「サイズ勾配なし・線形」として扱い、従来の挙動を変えない
+        const rawParams = (item.params && typeof item.params === "object") ? item.params : {};
+        if (typeof rawParams.sizeEnd !== "number") params.sizeEnd = params.size;
+        if (typeof rawParams.curve !== "number") params.curve = 0;
+      }
       cleaned.push({
         id: typeof item.id === "string" ? item.id : `${tool}_u${i}`,
         name: item.name.slice(0, 24),
@@ -1016,6 +1067,11 @@ function normalizePresets(raw) {
 // フィル詳細UIの同期（サイズ・すき間・向き・方向）
 function syncFillPresetUI() {
   setRangeUI("inp-fill-size", "val-fill-size", state.fillSize, " mm");
+  setRangeUI("inp-fill-size-end", "val-fill-size-end", state.fillSizeEnd, " mm");
+  const cv = document.getElementById("inp-fill-curve");
+  if (cv) cv.value = state.fillCurve;
+  const vcv = document.getElementById("val-fill-curve");
+  if (vcv) vcv.textContent = curveWord(state.fillCurve);
   const gs = document.getElementById("inp-fill-gap-start");
   if (gs) gs.value = state.fillGapStart;
   const ge = document.getElementById("inp-fill-gap-end");
@@ -1049,7 +1105,13 @@ function syncFillPresetUI() {
   });
   const note = document.getElementById("fill-gap-note");
   if (note) {
-    note.textContent = `花サイズ ${state.fillSize}mm／はじめ すき間 ${state.fillGapStart}mm（${gapWord(state.fillGapStart)}）→ おわり すき間 ${state.fillGapEnd}mm（${gapWord(state.fillGapEnd)}）。すき間0=ぴったり、マイナスは重なり、プラスは間が空きます。`;
+    const sizePart = state.fillSizeEnd !== state.fillSize
+      ? `花サイズ ${state.fillSize}→${state.fillSizeEnd}mm（だんだん小粒に）／`
+      : `花サイズ ${state.fillSize}mm／`;
+    const curvePart = state.fillCurve > 0
+      ? `カーブ ${state.fillCurve}（はじめは等間隔のまま、後半ほど変化が加速します）。`
+      : "";
+    note.textContent = `${sizePart}はじめ すき間 ${state.fillGapStart}mm（${gapWord(state.fillGapStart)}）→ おわり すき間 ${state.fillGapEnd}mm（${gapWord(state.fillGapEnd)}）。すき間0=ぴったり、マイナスは重なり、プラスは間が空きます。${curvePart}`;
   }
 }
 
@@ -1891,14 +1953,24 @@ function generateFillStamps(region) {
 
   // 通常フィル: 行ごとに間隔（密度）が変わる千鳥格子で全面を埋める
   // t（変化の進み具合）は方向設定で決まる: vertical=上端0→下端1 / edge=縁0→中心1
+  // v5: カーブ（イージング）対応。補間には te = t^(1+fillCurve) を使う。
+  //   fillCurve=0 → te=t（線形・従来通り）。上げるほど「はじめはほぼ等間隔のまま、
+  //   途中から間隔が広がり方が加速し、花もだんだん小粒になる」スロープ型の効き方になる。
+  // 間隔は「その行の花サイズ＋すき間」で決めるため、サイズが小粒になる分だけ間隔も詰まり、
+  // すき間そのものが保たれる（関の要望: 間隔の広がりと小粒化を独立に再現する）。
+  const sizeEndCm = state.fillSizeEnd / 10;
+  const pCurve = 1 + Math.max(0, state.fillCurve || 0);
+  const easeT = (t) => Math.pow(Math.max(0, Math.min(1, t)), pCurve);
   const height = Math.max(1, bb.yBottom - bb.yTop);
   const cands = [];
   let row = 0;
   let y = bb.yTop;
   while (row < 600) {
     const tRow = Math.max(0, Math.min(1, (y - bb.yTop) / height));
-    const gapMmRow = state.fillGapStart + (state.fillGapEnd - state.fillGapStart) * tRow;
-    const spacing = Math.max(1.2, sizeCm + gapMmRow / 10);
+    const teRow = easeT(tRow);
+    const sizeRowCm = sizeCm + (sizeEndCm - sizeCm) * teRow;
+    const gapMmRow = state.fillGapStart + (state.fillGapEnd - state.fillGapStart) * teRow;
+    const spacing = Math.max(1.2, sizeRowCm + gapMmRow / 10);
     if (row === 0) y = bb.yTop + spacing * 0.45;
     if (row > 0 && y > bb.yBottom - spacing * 0.15) break;
     const xOff = (row % 2 === 1) ? spacing * 0.5 : 0;
@@ -1919,15 +1991,16 @@ function generateFillStamps(region) {
   });
 
   return cands.map((p, i) => {
-    const t = state.fillGradDir === "edge"
+    const tRaw = state.fillGradDir === "edge"
       ? Math.max(0, Math.min(1, dists[i] / dMax))
       : Math.max(0, Math.min(1, (p.y - bb.yTop) / height));
+    const t = easeT(tRaw);
     return {
       flowerId: state.flowerId,
       color,
       xCm: Math.round(p.x * 10) / 10,
       yCm: Math.round(p.y * 10) / 10,
-      sizeCm: Math.round(sizeCm * 10) / 10,
+      sizeCm: Math.round((sizeCm + (sizeEndCm - sizeCm) * t) * 10) / 10,
       angleDeg: Math.round(lerpAngleDeg(state.fillFaceStart, state.fillFaceEnd, t)),
       rollRad: 0
     };
@@ -2406,6 +2479,8 @@ function serializeWork() {
     fillFaceStart: state.fillFaceStart,
     fillFaceEnd: state.fillFaceEnd,
     fillGradDir: state.fillGradDir,
+    fillSizeEnd: state.fillSizeEnd,
+    fillCurve: state.fillCurve,
     fillShape: state.fillShape,
     presets: state.presets,
     activePresetId: state.activePresetId,
@@ -2482,7 +2557,7 @@ function applyWorkData(data) {
 
   const numKeys = ["penSize", "penSpacing", "brushSizeStart", "brushSizeEnd", "brushSpaceStart",
     "brushSpaceEnd", "faceSize", "faceSpacing", "eraserSize", "fillSize", "fillGap",
-    "fillGapStart", "fillGapEnd", "fillFaceStart", "fillFaceEnd",
+    "fillGapStart", "fillGapEnd", "fillFaceStart", "fillFaceEnd", "fillSizeEnd", "fillCurve",
     "commonFaceStart", "commonFaceEnd", "altarWidthCm", "altarTiers", "spotlight"];
   numKeys.forEach(k => {
     if (typeof data[k] === "number" && isFinite(data[k])) state[k] = data[k];
@@ -3810,6 +3885,14 @@ bindRange("inp-brush-space-start", "val-brush-space-start", "brushSpaceStart", "
 bindRange("inp-brush-space-end", "val-brush-space-end", "brushSpaceEnd", " %", () => capturePresetParams("brush"));
 bindRange("inp-eraser-size", "val-eraser-size", "eraserSize", " mm");
 bindRange("inp-fill-size", "val-fill-size", "fillSize", " mm", () => {
+  capturePresetParams("fill");
+  syncFillPresetUI();
+});
+bindRange("inp-fill-size-end", "val-fill-size-end", "fillSizeEnd", " mm", () => {
+  capturePresetParams("fill");
+  syncFillPresetUI();
+});
+bindRange("inp-fill-curve", "val-fill-curve", "fillCurve", "", () => {
   capturePresetParams("fill");
   syncFillPresetUI();
 });
