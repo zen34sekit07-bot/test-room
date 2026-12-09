@@ -2207,31 +2207,81 @@ function generateFillStamps(region) {
     return stepMaxCm * Math.pow((idx - 1) / (n - 2), pCurve);
   }
   const height = Math.max(1, bb.yBottom - bb.yTop);
-  const cands = [];
-  let row = 0;
-  let y = bb.yTop;
-  while (row < 600) {
-    const tRow = Math.max(0, Math.min(1, (y - bb.yTop) / height));
-    const teRow = easeT(tRow);
-    const sizeRowCm = sizeCm + (sizeEndCm - sizeCm) * teRow;
-    const gapMmRow = state.fillGapStart + (state.fillGapEnd - state.fillGapStart) * teRow;
-    const spacing = Math.max(1.2, sizeRowCm + gapMmRow / 10);
-    const angleRowDeg = lerpAngleDeg(state.fillFaceStart, state.fillFaceEnd, teRow);
-    const sinRow = Math.sin((angleRowDeg * Math.PI) / 180);
-    const pitchY = Math.max(1.0, spacing * (0.58 + 0.30 * sinRow));
-    if (row === 0) y = bb.yTop + spacing * 0.45;
-    if (row > 0 && y > bb.yBottom - spacing * 0.15) break;
-    const xOff = (row % 2 === 1) ? spacing * 0.5 : 0;
-    for (let x = bb.xMin + spacing * 0.45 + xOff; x <= bb.xMax - spacing * 0.15; x += spacing) {
-      const yStep = y + stepForX(x);
-      if (regionContains(region, x, yStep)) cands.push({ x, y: yStep });
+  // v10: 列と行の「割り付け（端揃え）」。
+  // 列: 範囲の幅に収まる列数を決めてピッチを幅に合わせて微調整し、両端の花が端に揃うようにする
+  //   （従来は左端起点の固定ピッチで、右端に余白が残ったり端の花がはみ出して見えた）。
+  //   対称ONの時は中心軸（x=0）を基準に左右対称に割り付けるので、中心でも間隔が均一になり、
+  //   継ぎ目で重なったり隙間が開いたりしない。対称フィルは生成側で完結させ、
+  //   commit 側の後付けミラーは行わない（返却配列に preSymmetric を付ける）。
+  // 行: まず従来通り行を積んで行数を確定し、その後「最初の行は上端から半ピッチ、
+  //   最後の行は下端から半ピッチ」に収まるよう行位置を引き伸ばして上下の端も揃える。
+  const rowsGen = []; // { y, spacing }
+  {
+    let row = 0;
+    let y = bb.yTop;
+    while (row < 600) {
+      const tRow = Math.max(0, Math.min(1, (y - bb.yTop) / height));
+      const teRow = easeT(tRow);
+      const sizeRowCm = sizeCm + (sizeEndCm - sizeCm) * teRow;
+      const gapMmRow = state.fillGapStart + (state.fillGapEnd - state.fillGapStart) * teRow;
+      const spacing = Math.max(1.2, sizeRowCm + gapMmRow / 10);
+      const angleRowDeg = lerpAngleDeg(state.fillFaceStart, state.fillFaceEnd, teRow);
+      const sinRow = Math.sin((angleRowDeg * Math.PI) / 180);
+      const pitchY = Math.max(1.0, spacing * (0.58 + 0.30 * sinRow));
+      if (row === 0) y = bb.yTop + spacing * 0.45;
+      if (row > 0 && y > bb.yBottom - spacing * 0.15) break;
+      rowsGen.push({ y, spacing });
+      y += pitchY;
+      row++;
     }
-    y += pitchY;
-    row++;
   }
+  if (rowsGen.length === 1) {
+    rowsGen[0].y = (bb.yTop + bb.yBottom) / 2;
+  } else if (rowsGen.length >= 2) {
+    const first = rowsGen[0], last = rowsGen[rowsGen.length - 1];
+    const yFirst = bb.yTop + first.spacing * 0.5;
+    const yLast = bb.yBottom - last.spacing * 0.5;
+    const span = last.y - first.y;
+    if (span > 0.01 && yLast > yFirst) {
+      const y0 = first.y; // 書き換え前の基準値（first は rowsGen[0] 自体なので先に退避する）
+      rowsGen.forEach(r => { r.y = yFirst + (r.y - y0) * (yLast - yFirst) / span; });
+    }
+  }
+  const mirrorFill = !!state.mirror;
+  const containsWithMirror = (x, y) =>
+    regionContains(region, x, y) || (mirrorFill && regionContains(region, -x, y));
+  // 1行分の列位置（割り付け済み）。千鳥は「列数を1つ減らして同じピッチで中央寄せ」にし、
+  // 端の余白が左右で均等になるようにする（ピッチ自体は行ごとに割り付け直す）。
+  const rowXs = (spacing, rowIdx) => {
+    const xs = [];
+    if (mirrorFill) {
+      const H = Math.max(Math.abs(bb.xMin), Math.abs(bb.xMax));
+      if (H <= 0.01) return xs;
+      const n = Math.max(1, Math.round((2 * H) / spacing));
+      const p = (2 * H) / n;
+      const m = (rowIdx % 2 === 1 && n >= 2) ? n - 1 : n;
+      for (let i = 0; i < m; i++) xs.push(p * (i + 0.5 - m / 2));
+    } else {
+      const W = bb.xMax - bb.xMin;
+      if (W <= 0.01) return xs;
+      const n = Math.max(1, Math.round(W / spacing));
+      const p = W / n;
+      const m = (rowIdx % 2 === 1 && n >= 2) ? n - 1 : n;
+      const x0 = bb.xMin + (W - p * (m - 1)) / 2;
+      for (let i = 0; i < m; i++) xs.push(x0 + p * i);
+    }
+    return xs;
+  };
+  const cands = [];
+  rowsGen.forEach((r, rowIdx) => {
+    rowXs(r.spacing, rowIdx).forEach(x => {
+      const yStep = r.y + stepForX(x);
+      if (containsWithMirror(x, yStep)) cands.push({ x, y: yStep });
+    });
+  });
   if (cands.length === 0) return [];
 
-  return cands.map((p) => {
+  const stamps = cands.map((p) => {
     const tRaw = Math.max(0, Math.min(1, (p.y - bb.yTop) / height));
     const t = easeT(tRaw);
     const angleDeg = lerpAngleDeg(state.fillFaceStart, state.fillFaceEnd, t);
@@ -2246,6 +2296,9 @@ function generateFillStamps(region) {
       rollRad: 0
     };
   });
+  // v10: 対称フィルは生成側で中心軸基準の対称割り付け済み。commit 側の後付けミラーを抑止する印。
+  if (mirrorFill) stamps.preSymmetric = true;
+  return stamps;
 }
 
 function commitFillRegion(region) {
@@ -2258,7 +2311,8 @@ function commitFillRegion(region) {
   }
   // v6-B: 対称ONの時はフィルも左右ミラーで生成する（ペン/筆と同じ作法）。
   // 範囲が中央をまたぐ場合は、ほぼ同じ位置に重なるミラー分は二重描画になるため除く。
-  if (state.mirror) {
+  // v10: 通常フィルは生成側で中心軸基準の対称割り付け済み（preSymmetric）のため、後付けミラーはしない。
+  if (state.mirror && !stamps.preSymmetric) {
     const mirrored = stamps.map(s => ({
       ...s,
       xCm: Math.round(-s.xCm * 10) / 10,
@@ -2352,25 +2406,8 @@ function drawFloorTiles(w, h, horizonY, vpX, theme) {
   ctx.rect(0, horizonY, w, floorH);
   ctx.clip();
 
-  // 市松の弱い明暗でタイル目を出す
+  // v10: タイルは市松模様にせず全て統一色にする（関の指示）。目地ラインだけでタイル目を出す。
   const xHalfFar = (Math.max(vpX, w - vpX) + 60) / state.scale; // 壁際で画面を覆う半幅(cm)
-  for (let i = 0; i + 1 < edges.length; i++) {
-    const zFar = edges[i], zClose = edges[i + 1];
-    const yFar = projY(zFar), yClose = projY(zClose);
-    const xHalf = xHalfFar * (zFar / Z0) + TILE;
-    const kMin = Math.floor(-xHalf / TILE), kMax = Math.ceil(xHalf / TILE);
-    for (let k = kMin; k < kMax; k++) {
-      if ((k + i) % 2 === 0) continue;
-      ctx.fillStyle = "rgba(255,255,255,0.05)";
-      ctx.beginPath();
-      ctx.moveTo(projX(k * TILE, zFar), yFar);
-      ctx.lineTo(projX((k + 1) * TILE, zFar), yFar);
-      ctx.lineTo(projX((k + 1) * TILE, zClose), yClose);
-      ctx.lineTo(projX(k * TILE, zClose), yClose);
-      ctx.closePath();
-      ctx.fill();
-    }
-  }
 
   // 目地ライン（横=奥行きの境目、縦=消失点へ収束）
   ctx.strokeStyle = theme.floorLine;
@@ -2397,7 +2434,11 @@ function drawBackground(w, h) {
   const theme = BG_ROOM_THEMES[bg] || BG_ROOM_THEMES.dark_wood;
   // 壁と床の境目 = ワールド原点（オアシスベース下端・床面）の画面Y
   const groundPt = worldCmToScreen(0, 0);
-  const horizonY = Math.max(0, Math.min(h, groundPt.y));
+  // v10: 床は祭壇の少し奥まで伸ばす。壁との境目を祭壇の足元より 25cm 分だけ奥（画面上方）へずらし、
+  // 祭壇の足元の奥にも床が見えるようにする。グリッド原点・寸法の基準は祭壇位置のまま変えない
+  // （ずらすのは背景の見た目だけ。祭壇ベースは後から描かれるので中央部は祭壇で隠れる）。
+  const FLOOR_BACK_CM = 25;
+  const horizonY = Math.max(0, Math.min(h, groundPt.y - FLOOR_BACK_CM * state.scale));
   const vanishX = groundPt.x;
 
   // --- 壁（画面上端〜境目） ---
@@ -4742,6 +4783,44 @@ window.addEventListener("resize", () => { syncViewportHeight(); resizeCanvas(tru
 /* ============================================================================
    10. 初期化シーケンス
    ============================================================================ */
+// v10: 起動時の状態リセット（関の指示 2026-12-09）。
+// 作品データ（花の配置・レイヤー・祭壇設定）は自動保存から復元するが、
+// 次の4項目だけは保存データがあっても起動のたびに必ずこの状態で始める:
+//   選択花材=白菊 / ツール=ペン＋プリセット「花面上→正面」 / 遺影の前後位置=最前面 / グリッド=オフ
+const LS_PORTRAIT_HOME_V10_KEY = "altarDesigner.portraitHome.v10";
+function applyStartupReset() {
+  // (1) 選択花材 = 白菊（色は白菊の既定色に戻す）
+  state.flowerId = "kik_white";
+  const kf = FLOWERS.find(f => f.id === "kik_white");
+  if (kf) {
+    state.colorHex = kf.defaultColor;
+    state.colorName = "ピュアホワイト";
+  }
+  // (2) ツール = ペン、ペンプリセット = 「花面上→正面」
+  state.strokeTool = "pen";
+  if (Array.isArray(state.presets.pen) && !state.presets.pen.some(p => p.id === "pen_upfront")) {
+    const fp = factoryPresets().pen.find(p => p.id === "pen_upfront");
+    if (fp) state.presets.pen.unshift(fp);
+  }
+  state.activePresetId.pen = "pen_upfront";
+  applyActivePreset("pen");
+  // (3) 遺影の前後位置 = 最前面
+  state.portrait.zOrder = "front";
+  // (4) グリッド = オフ
+  state.showGrid = false;
+  // v10移行: 旧保存データでは遺影が最上段に載っていない（旧仕様の食い込み位置のまま、
+  // または奥設定で花に埋もれて見える）ため、一度だけ定位置（最上段の上・中央）へ戻す。
+  // 移行フラグを端末に残し、次回以降はユーザーが動かした位置を保持する（v9の追従ルール通り）。
+  let homeMigrated = false;
+  try { homeMigrated = localStorage.getItem(LS_PORTRAIT_HOME_V10_KEY) === "1"; } catch (e) { /* ignore */ }
+  if (!homeMigrated) {
+    state.portrait.xCm = 0;
+    state.portrait.yCm = portraitDefaultYCm();
+    try { localStorage.setItem(LS_PORTRAIT_HOME_V10_KEY, "1"); } catch (e) { /* ignore */ }
+  }
+  scheduleAutoSave();
+}
+
 function initApp() {
   try {
     syncViewportHeight();
@@ -4757,6 +4836,9 @@ function initApp() {
       console.warn("restore failed", e);
     }
     lastAltarTotalCm = getAltarDimensionsCm().totalAltarHeightCm;
+
+    // v10: 起動時リセット（白菊／ペン＋花面上→正面／遺影は最前面／グリッドOFF／遺影の定位置移行）
+    applyStartupReset();
 
     buildColorSwatches();
     buildFlowerPalette();
