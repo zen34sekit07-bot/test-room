@@ -102,8 +102,8 @@
       <button id="btn-mirror" class="ui-btn h-11 px-3 rounded-lg bg-blue-600 border border-blue-400 text-sm font-bold text-white shadow-sm shrink-0">
         ⇄ 対称ON
       </button>
-      <button id="btn-current-layer" class="ui-btn flex-1 min-w-0 h-11 px-2 rounded-lg bg-[#1e2636] hover:bg-slate-700 border border-slate-700 text-[13px] font-bold text-slate-100 truncate" title="タップでレイヤー一覧を開く">
-        🗂 メイン花材
+      <button id="btn-layer-open" class="ui-btn flex-1 min-w-0 h-11 px-2 rounded-lg bg-[#1e2636] hover:bg-slate-700 border border-slate-700 text-sm font-bold text-slate-100 truncate" title="タップでレイヤー一覧を開く">
+        🗂 レイヤー
       </button>
       <button id="btn-main-menu" class="ui-btn h-11 px-4 rounded-lg bg-blue-700 hover:bg-blue-600 border border-blue-400 text-sm font-bold text-white shadow-sm shrink-0">
         ≡ メニュー
@@ -115,30 +115,43 @@
   <main id="canvas-stage" class="relative flex-1 w-full min-h-0 overflow-hidden bg-[#090d14]">
     <canvas id="main-canvas" class="block w-full h-full touch-none"></canvas>
 
-    <!-- 画面右上ズーム倍率＆操作ガイド -->
+    <!-- 画面右上ズーム倍率＆操作ガイド（v6: ％はボタン化。タップで中心・100%＝祭壇全体表示に戻る） -->
     <div class="absolute top-2 right-2 pointer-events-none flex flex-col items-end gap-1">
-      <div id="zoom-indicator" class="px-2 py-0.5 rounded bg-slate-900/80 border border-slate-700/80 text-[10px] font-bold text-slate-300">
+      <button id="zoom-indicator" class="ui-btn pointer-events-auto px-3 py-1.5 rounded-lg bg-slate-900/85 border border-slate-500 text-xs font-bold text-slate-100 shadow" title="タップで祭壇全体（100%・中心）に戻す">
         表示: 100%
-      </div>
+      </button>
       <div id="portrait-drag-hint" class="hidden px-2.5 py-1 rounded bg-amber-950/90 border border-amber-500/80 text-[11px] font-bold text-amber-200 shadow">
         🖼️ 遺影フレームをドラッグで移動できます
       </div>
-      <div id="status-badge" class="px-2 py-0.5 rounded bg-sky-950/80 border border-sky-800/80 text-[10px] font-bold text-sky-300">
-        白菊｜ペン
-      </div>
     </div>
 
-    <!-- 画面左上：グリッド即時設定チップ -->
+    <!-- 画面左上：グリッド設定ボタン（v6: タップでグリッド設定画面を開く） -->
     <div class="absolute top-2 left-2 flex items-center gap-1.5 z-10">
-      <button id="chip-grid" class="ui-btn h-9 px-2.5 rounded-lg bg-slate-900/90 border border-sky-500 text-xs font-bold text-sky-200 shadow">
-        📐 グリッドON
+      <button id="chip-grid" class="ui-btn h-10 px-3 rounded-lg bg-slate-900/90 border border-sky-500 text-[13px] font-bold text-sky-200 shadow">
+        📐 グリッド設定
       </button>
-      <button id="chip-snap" class="ui-btn h-9 px-2.5 rounded-lg bg-slate-900/90 border border-slate-600 text-xs font-bold text-slate-300 shadow">
-        🧲 スナップOFF
+    </div>
+
+    <!-- 画面左下：選択中（レイヤー／花材／ツール）の大きな表示＋簡易選択（v6） -->
+    <div class="absolute left-3 bottom-3 z-20 flex flex-col gap-2">
+      <button id="quick-layer" class="ui-btn h-[52px] px-3 rounded-2xl bg-[#1e2636]/95 hover:bg-slate-700 border-2 border-slate-500 text-white shadow-xl flex flex-col items-start justify-center min-w-[108px] max-w-[168px]" title="タップでレイヤーを切替">
+        <span class="text-[10px] font-bold text-slate-400 leading-none">🗂 レイヤー</span>
+        <span id="quick-layer-name" class="text-sm font-bold leading-tight truncate max-w-[144px]">メイン花材</span>
       </button>
-      <button id="chip-grid-interval" class="ui-btn h-9 px-2.5 rounded-lg bg-slate-900/90 border border-slate-600 text-xs font-bold text-slate-200 shadow">
-        間隔:50cm
+      <button id="quick-flower" class="ui-btn h-[52px] px-3 rounded-2xl bg-[#1e2636]/95 hover:bg-slate-700 border-2 border-slate-500 text-white shadow-xl flex flex-col items-start justify-center min-w-[108px] max-w-[168px]" title="タップで花材を切替">
+        <span class="text-[10px] font-bold text-slate-400 leading-none">🌸 花材</span>
+        <span id="quick-flower-name" class="text-sm font-bold leading-tight truncate max-w-[144px]">白菊</span>
       </button>
+      <button id="quick-tool" class="ui-btn h-[52px] px-3 rounded-2xl bg-[#1e2636]/95 hover:bg-slate-700 border-2 border-slate-500 text-white shadow-xl flex flex-col items-start justify-center min-w-[108px] max-w-[168px]" title="タップでツールを切替">
+        <span class="text-[10px] font-bold text-slate-400 leading-none">✏️ ツール</span>
+        <span id="quick-tool-name" class="text-sm font-bold leading-tight truncate max-w-[144px]">ペン</span>
+      </button>
+    </div>
+    <!-- 簡易選択ポップアップ（ドロップダウン風・アイコン＋名前のみ） -->
+    <div id="quick-popup-backdrop" class="hidden absolute inset-0 z-30"></div>
+    <div id="quick-popup" class="hidden absolute left-3 bottom-[196px] z-40 w-[220px] max-h-[46%] overflow-y-auto p-2 space-y-1.5 bg-[#151c28] border-2 border-sky-500 rounded-2xl shadow-2xl">
+      <div id="quick-popup-title" class="text-xs font-bold text-sky-300 px-1">選択</div>
+      <div id="quick-popup-list" class="space-y-1.5"></div>
     </div>
 
     <!-- トースト通知 -->
@@ -208,6 +221,14 @@
               🧽 消す
             </button>
           </div>
+        </div>
+
+        <!-- グリッドスナップ（v6: メイン画面のチップからここへ移動） -->
+        <div>
+          <button id="btn-snap-toggle" class="ui-btn w-full py-2.5 px-3 rounded-xl bg-[#232b38] hover:bg-slate-700 border border-slate-600 text-[13px] font-bold text-slate-100 text-left">
+            🧲 グリッドスナップ OFF
+          </button>
+          <div class="text-[11px] text-slate-400 mt-1">ONにすると描画・フィルの開始位置がグリッド間隔にピッタリ合います（間隔はメイン画面の「📐 グリッド設定」で変更できます）。</div>
         </div>
 
         <!-- プリセット（前面・大きく） -->
@@ -312,17 +333,7 @@
         <!-- フィル詳細設定 -->
         <div id="subpanel-fill" class="tool-subpanel hidden bg-[#1b2332] p-2.5 rounded-xl border border-slate-700/80 space-y-2.5">
           <div class="text-[11px] font-bold text-pink-300">🌸 フィル詳細（範囲内を花で自動充填）</div>
-          <div>
-            <div class="text-[11px] text-slate-400 mb-1.5">範囲の指定方法</div>
-            <div class="grid grid-cols-2 gap-1.5">
-              <button data-fill-shape="rect" class="fill-shape-btn ui-btn py-2 px-2 rounded-lg bg-pink-900/70 border border-pink-400 text-xs font-bold text-pink-100">
-                🔲 四角ドラッグ
-              </button>
-              <button data-fill-shape="free" class="fill-shape-btn ui-btn py-2 px-2 rounded-lg bg-[#232b38] hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200">
-                ✏️ 自由形なぞる
-              </button>
-            </div>
-          </div>
+          <div class="text-[11px] text-slate-400">範囲はキャンバスを四角くドラッグして指定します。対称ONの時は左右ミラーでも充填します。</div>
           <div>
             <div class="flex justify-between text-xs mb-1">
               <span class="text-slate-300">花サイズ（はじめ）</span>
@@ -338,18 +349,7 @@
             <input type="range" id="inp-fill-size-end" min="35" max="180" step="5" value="95" class="w-full">
             <div class="text-[11px] text-slate-400 mt-1">はじめと違う値にすると、進むにつれて花がだんだん小粒（または大粒）になります。</div>
           </div>
-          <div>
-            <div class="text-[11px] font-bold text-slate-200 mb-1">変化の方向</div>
-            <div class="grid grid-cols-2 gap-1.5">
-              <button data-fill-grad="vertical" class="fill-grad-btn ui-btn py-2 px-2 rounded-lg bg-pink-900/70 border border-pink-400 text-xs font-bold text-pink-100">
-                ↕ 上 → 下
-              </button>
-              <button data-fill-grad="edge" class="fill-grad-btn ui-btn py-2 px-2 rounded-lg bg-[#232b38] hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200">
-                ◎ 縁 → 中心
-              </button>
-            </div>
-            <div class="text-[11px] text-slate-400 mt-1">「上→下」は範囲の上端→下端、「縁→中心」は輪郭→中心で、向きと密度とサイズが少しずつ変わります。</div>
-          </div>
+          <div class="text-[11px] text-slate-400">変化は範囲の上端→下端で、向き・密度・サイズが少しずつ変わります。</div>
           <div class="grid grid-cols-2 gap-2.5">
             <div>
               <div class="flex justify-between text-[11px] mb-1">
@@ -419,24 +419,6 @@
             </div>
           </div>
 
-          <button id="btn-kamaboko" class="ui-btn w-full h-12 rounded-lg bg-pink-700 hover:bg-pink-600 border border-pink-400 text-sm font-bold text-white shadow">
-            🍞 かまぼこ祭壇プリセットを置く
-          </button>
-          <div class="text-[11px] text-slate-400 leading-relaxed">
-            かまぼこは上面=上向き・大きめ → 前面=前向き・少し小さめ へ自動でグラデーションします（上の向き設定は使いません）。フィルは対称ミラーの対象外です。
-          </div>
-        </div>
-
-        <!-- 描画アシスト：線の平滑化 -->
-        <div id="smooth-panel" class="bg-[#1b2332] p-2.5 rounded-xl border border-slate-700/80 space-y-2">
-          <div class="flex justify-between text-xs">
-            <span class="font-bold text-slate-200">✨ 線のなめらかさ（通常はOFF）</span>
-            <span id="val-smooth" class="font-bold text-sky-400">0（OFF）</span>
-          </div>
-          <input type="range" id="inp-smooth" min="0" max="100" step="5" value="0" class="w-full">
-          <div class="text-[10px] text-slate-400 leading-relaxed">
-            0 = 描いたまま（形が変わりません）。上げるほど角が少し丸くなります。描いた形そのものが変わるので、必要な時だけ弱めに使ってください。
-          </div>
         </div>
 
         <!-- ペン・筆共通：花面の向きグラデーション＆カーブ追従 -->
@@ -627,17 +609,17 @@
   <footer class="shrink-0 bg-[#131924] border-t border-slate-700 z-30 safe-bottom">
     <!-- タブ見出しバー -->
     <div class="flex items-stretch border-b border-slate-800">
-      <button data-tab="flowers" class="drawer-tab-btn ui-btn flex-1 py-2.5 px-1 text-xs font-bold text-slate-200 hover:bg-slate-800/70 border-r border-slate-800 border-t-2 border-t-transparent flex items-center justify-center gap-1">
-        🌸 花材・色
+      <button data-tab="flowers" class="drawer-tab-btn ui-btn flex-[0.85] min-w-0 py-2.5 px-0.5 text-[13px] font-bold text-slate-200 hover:bg-slate-800/70 border-r border-slate-800 border-t-2 border-t-transparent flex flex-col items-center justify-center gap-0.5">
+        <span class="text-base leading-none">🌸</span><span>花材・色</span>
       </button>
-      <button data-tab="tools" class="drawer-tab-btn ui-btn flex-1 py-2.5 px-1 text-xs font-bold text-slate-200 hover:bg-slate-800/70 border-r border-slate-800 border-t-2 border-t-transparent flex items-center justify-center gap-1">
-        🖌️ ペン・筆・フィル
+      <button data-tab="tools" class="drawer-tab-btn ui-btn flex-[1.3] min-w-0 py-2.5 px-0.5 text-[13px] font-bold text-slate-200 hover:bg-slate-800/70 border-r border-slate-800 border-t-2 border-t-transparent flex flex-col items-center justify-center gap-0.5">
+        <span class="text-base leading-none">🖌️</span><span>ペン・筆・フィル</span>
       </button>
-      <button data-tab="layers" class="drawer-tab-btn ui-btn flex-1 py-2.5 px-1 text-xs font-bold text-slate-200 hover:bg-slate-800/70 border-r border-slate-800 border-t-2 border-t-transparent flex items-center justify-center gap-1">
-        🗂️ レイヤー
+      <button data-tab="layers" class="drawer-tab-btn ui-btn flex-[0.85] min-w-0 py-2.5 px-0.5 text-[13px] font-bold text-slate-200 hover:bg-slate-800/70 border-r border-slate-800 border-t-2 border-t-transparent flex flex-col items-center justify-center gap-0.5">
+        <span class="text-base leading-none">🗂️</span><span>レイヤー</span>
       </button>
-      <button data-tab="stage" class="drawer-tab-btn ui-btn flex-1 py-2.5 px-1 text-xs font-bold text-slate-200 hover:bg-slate-800/70 border-t-2 border-t-transparent flex items-center justify-center gap-1">
-        ⛩️ 祭壇・遺影・背景
+      <button data-tab="stage" class="drawer-tab-btn ui-btn flex-[1.3] min-w-0 py-2.5 px-0.5 text-[13px] font-bold text-slate-200 hover:bg-slate-800/70 border-t-2 border-t-transparent flex flex-col items-center justify-center gap-0.5">
+        <span class="text-base leading-none">⛩️</span><span>祭壇・遺影・背景</span>
       </button>
     </div>
 
@@ -688,6 +670,73 @@
         🗑️ 全消去（花をすべて消す）
       </button>
       <button class="ui-btn w-full h-11 rounded-lg bg-slate-800 text-sm font-bold text-slate-300" data-sheet-close="main">閉じる</button>
+    </div>
+  </div>
+
+  <!-- ===== グリッド設定シート（v6: 線の色・太さ・中心線・寸法表示・間隔をここに集約） ===== -->
+  <div id="sheet-grid" class="hidden fixed inset-0 z-40">
+    <div class="absolute inset-0 bg-black/60" data-sheet-close="grid"></div>
+    <div class="absolute left-0 right-0 bottom-0 bg-[#151c28] border-t border-slate-600 rounded-t-2xl p-3 space-y-3 max-h-[94dvh] overflow-y-auto safe-bottom">
+      <div class="text-sm font-bold text-slate-100">📐 グリッド設定</div>
+
+      <button id="btn-grid-visible" class="ui-btn w-full h-12 px-3 rounded-lg bg-blue-600 border border-blue-400 text-sm font-bold text-white text-left">
+        グリッド表示 ON
+      </button>
+
+      <div class="space-y-1.5">
+        <div class="text-xs font-bold text-slate-400">間隔</div>
+        <div class="grid grid-cols-4 gap-1.5">
+          <button data-grid-interval="10" class="grid-interval-btn ui-btn py-2.5 rounded-lg bg-[#232b38] border border-slate-600 text-sm font-bold text-slate-200">10cm</button>
+          <button data-grid-interval="25" class="grid-interval-btn ui-btn py-2.5 rounded-lg bg-[#232b38] border border-slate-600 text-sm font-bold text-slate-200">25cm</button>
+          <button data-grid-interval="50" class="grid-interval-btn ui-btn py-2.5 rounded-lg bg-[#232b38] border border-slate-600 text-sm font-bold text-slate-200">50cm</button>
+          <button data-grid-interval="100" class="grid-interval-btn ui-btn py-2.5 rounded-lg bg-[#232b38] border border-slate-600 text-sm font-bold text-slate-200">100cm</button>
+        </div>
+      </div>
+
+      <div class="space-y-1.5">
+        <div class="text-xs font-bold text-slate-400">線の色</div>
+        <div class="flex items-center gap-2">
+          <div id="grid-color-swatches" class="flex gap-1.5 flex-1">
+            <button data-grid-color="#38bdf8" class="grid-color-swatch ui-btn w-10 h-10 rounded-lg border-2 border-slate-500" style="background:#38bdf8" title="水色"></button>
+            <button data-grid-color="#f8fafc" class="grid-color-swatch ui-btn w-10 h-10 rounded-lg border-2 border-slate-500" style="background:#f8fafc" title="白"></button>
+            <button data-grid-color="#94a3b8" class="grid-color-swatch ui-btn w-10 h-10 rounded-lg border-2 border-slate-500" style="background:#94a3b8" title="グレー"></button>
+            <button data-grid-color="#fbbf24" class="grid-color-swatch ui-btn w-10 h-10 rounded-lg border-2 border-slate-500" style="background:#fbbf24" title="黄色"></button>
+            <button data-grid-color="#f472b6" class="grid-color-swatch ui-btn w-10 h-10 rounded-lg border-2 border-slate-500" style="background:#f472b6" title="ピンク"></button>
+          </div>
+          <label class="flex items-center gap-1.5 text-xs font-bold text-slate-300">
+            自由色
+            <input type="color" id="inp-grid-color" value="#38bdf8" class="w-10 h-10 rounded bg-transparent border border-slate-600 cursor-pointer">
+          </label>
+        </div>
+      </div>
+
+      <div class="space-y-1.5">
+        <div class="text-xs font-bold text-slate-400">線の太さ</div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button data-grid-width="1" class="grid-width-btn ui-btn py-2.5 rounded-lg bg-[#232b38] border border-slate-600 text-sm font-bold text-slate-200">細い</button>
+          <button data-grid-width="2" class="grid-width-btn ui-btn py-2.5 rounded-lg bg-[#232b38] border border-slate-600 text-sm font-bold text-slate-200">普通</button>
+          <button data-grid-width="3" class="grid-width-btn ui-btn py-2.5 rounded-lg bg-[#232b38] border border-slate-600 text-sm font-bold text-slate-200">太い</button>
+        </div>
+      </div>
+
+      <div class="space-y-1.5">
+        <div class="text-xs font-bold text-slate-400">中心線（左右対称の軸）</div>
+        <div class="flex items-center gap-2">
+          <button id="btn-grid-center" class="ui-btn flex-1 h-12 px-3 rounded-lg bg-blue-600 border border-blue-400 text-sm font-bold text-white">
+            中心線 ON
+          </button>
+          <label class="flex items-center gap-1.5 text-xs font-bold text-slate-300">
+            色
+            <input type="color" id="inp-grid-center-color" value="#fbbf24" class="w-10 h-10 rounded bg-transparent border border-slate-600 cursor-pointer">
+          </label>
+        </div>
+      </div>
+
+      <button id="btn-grid-labels" class="ui-btn w-full h-12 px-3 rounded-lg bg-blue-600 border border-blue-400 text-sm font-bold text-white text-left">
+        寸法表示（目盛の数字） ON
+      </button>
+
+      <button class="ui-btn w-full h-11 rounded-lg bg-slate-800 text-sm font-bold text-slate-300" data-sheet-close="grid">閉じる</button>
     </div>
   </div>
 
@@ -761,10 +810,8 @@ const FACTORY_PRESETS = {
     { id: "brush_wing",  name: "ウィング", builtin: true, params: { sizeStart: 120, sizeEnd: 45, spaceStart: 70, spaceEnd: 130, faceStart: 0, faceEnd: 85 } }
   ],
   fill: [
-    { id: "fill_full", name: "全面ぴったり",         builtin: true, params: { size: 95, sizeEnd: 95, gapStart: 0,  gapEnd: 0,  faceStart: 90, faceEnd: 90, gradDir: "vertical", curve: 0,   stepMax: 0,   stepDir: "sym" } },
-    { id: "fill_grad", name: "上→正面・密→疎",       builtin: true, params: { size: 95, sizeEnd: 95, gapStart: -5, gapEnd: 35, faceStart: 0,  faceEnd: 90, gradDir: "vertical", curve: 0,   stepMax: 0,   stepDir: "sym" } },
-    { id: "fill_edge", name: "縁→中心グラデーション", builtin: true, params: { size: 95, sizeEnd: 95, gapStart: 0,  gapEnd: 25, faceStart: 0,  faceEnd: 90, gradDir: "edge",     curve: 0,   stepMax: 0,   stepDir: "sym" } },
-    { id: "fill_slope", name: "菊スロープ", builtin: true, params: { size: 95, sizeEnd: 60, gapStart: 0, gapEnd: 60, faceStart: 0, faceEnd: 90, gradDir: "vertical", curve: 0.6, stepMax: 120, stepDir: "sym" } }
+    { id: "fill_grad", name: "上→正面、密→疎", builtin: true, params: { size: 95, sizeEnd: 70, gapStart: -5, gapEnd: 35, faceStart: 0, faceEnd: 90, gradDir: "vertical", curve: 0.4, stepMax: 60, stepDir: "sym" } },
+    { id: "fill_full", name: "均等に並べる",   builtin: true, params: { size: 95, sizeEnd: 95, gapStart: 0,  gapEnd: 0,  faceStart: 90, faceEnd: 90, gradDir: "vertical", curve: 0,   stepMax: 0,  stepDir: "sym" } }
   ]
 };
 function factoryPresets() {
@@ -805,7 +852,7 @@ const state = {
   fillFaceStart: 90,   // フィル専用: はじめの向き（°）
   fillFaceEnd: 90,     // フィル専用: おわりの向き（°）
   fillGradDir: "vertical", // 'vertical'（上→下） | 'edge'（縁→中心）
-  fillShape: "rect",   // 'rect' | 'free'
+  fillShape: "rect",   // v6: 四角ドラッグに固定（自由形は廃止）
   fillSizeEnd: 95,     // mm（おわりの花サイズ。グラデーションでだんだん小粒にする時に使う）
   fillCurve: 0,        // カーブの強さ（0=線形＝従来通り。上げるほど後半で変化が加速する。補間の指数 = 1 + この値）
   fillStepMax: 0,      // mm（列バンドごとの段差の最大値。0=段差なし。列ごとに開始位置を下げてスロープを作る）
@@ -826,6 +873,11 @@ const state = {
   showGrid: true,
   gridIntervalCm: 50,  // 10 | 25 | 50 | 100
   gridSnap: false,
+  gridColor: "#38bdf8",      // グリッド線の色（v6: グリッド設定で変更可）
+  gridLineWidth: 1,          // グリッド線の太さ(px): 1 | 2 | 3
+  gridCenterLine: true,      // 中央線（対称軸）の表示
+  gridCenterColor: "#fbbf24",// 中央線の色
+  gridLabels: true,          // 寸法（目盛数字）の表示
   clothId: "white",
   bgId: "dark_wood",
   spotlight: 55,
@@ -858,7 +910,7 @@ const state = {
 
   // プリセット基盤（ペン・筆・フィル共通）
   presets: factoryPresets(),
-  activePresetId: { pen: "pen_upfront", brush: "brush_wing", fill: "fill_full" },
+  activePresetId: { pen: "pen_upfront", brush: "brush_wing", fill: "fill_grad" },
 
   // ドロワー開閉状態（初期は閉じてキャンバス最大化）
   activeTab: null
@@ -896,7 +948,7 @@ function presetSummary(tool, pr) {
   const sizePart = (typeof pr.sizeEnd === "number" && pr.sizeEnd !== pr.size) ? `サイズ ${pr.size}→${pr.sizeEnd}mm` : `${pr.size}mm`;
   const curvePart = (typeof pr.curve === "number" && pr.curve > 0) ? ` ・ カーブ${pr.curve}` : "";
   const stepPart = (typeof pr.stepMax === "number" && pr.stepMax > 0) ? ` ・ 段差${pr.stepMax}mm（${pr.stepDir === "one" ? "左→右" : "両端→中心"}）` : "";
-  return `${sizePart} ・ すき間 ${pr.gapStart}→${pr.gapEnd}mm ・ 向き ${pr.faceStart}°→${pr.faceEnd}°（${pr.gradDir === "edge" ? "縁→中心" : "上→下"}）${curvePart}${stepPart}`;
+  return `${sizePart} ・ すき間 ${pr.gapStart}→${pr.gapEnd}mm ・ 向き ${pr.faceStart}°→${pr.faceEnd}°（上→下）${curvePart}${stepPart}`;
 }
 
 function gapWord(gapMm) {
@@ -950,7 +1002,7 @@ function applyActivePreset(tool) {
     state.fillGap = pr.gapStart;
     state.fillFaceStart = pr.faceStart;
     state.fillFaceEnd = pr.faceEnd;
-    state.fillGradDir = pr.gradDir === "edge" ? "edge" : "vertical";
+    state.fillGradDir = "vertical"; // v6: 変化方向は「上→下」に固定（縁→中心は廃止）
     syncFillPresetUI();
   }
   const nameEl = document.getElementById("active-preset-name");
@@ -1004,7 +1056,7 @@ function buildPresetList() {
     name.className = "text-sm font-bold";
     name.textContent = (active ? "✔ " : "") + p.name;
     const sum = document.createElement("div");
-    sum.className = `text-[11px] ${active ? "text-sky-100" : "text-slate-400"}`;
+    sum.className = `text-[11px] whitespace-normal leading-relaxed ${active ? "text-sky-100" : "text-slate-400"}`;
     sum.textContent = presetSummary(tool, p.params);
     btn.appendChild(name);
     btn.appendChild(sum);
@@ -1055,7 +1107,7 @@ function createPreset() {
 function resetPresets() {
   if (!window.confirm("プリセットを最初の状態に戻しますか？（自作プリセットは消えます）")) return;
   state.presets = factoryPresets();
-  state.activePresetId = { pen: "pen_upfront", brush: "brush_wing", fill: "fill_full" };
+  state.activePresetId = { pen: "pen_upfront", brush: "brush_wing", fill: "fill_grad" };
   ["pen", "brush", "fill"].forEach(t => applyActivePreset(t));
   if (["pen", "brush", "fill"].includes(state.strokeTool)) applyActivePreset(state.strokeTool);
   buildPresetList();
@@ -1090,6 +1142,21 @@ function normalizePresets(raw) {
         params
       });
     });
+    if (tool === "fill" && cleaned.length > 0) {
+      // v6移行: 「縁→中心グラデーション」「菊スロープ」のプリセット項目を削除し、
+      // 「上→正面、密→疎」→「均等に並べる」の2つ（この並び）に整理する。
+      // パラメータ自体（カーブ・段差など）は「上→正面、密→疎」側に残る。
+      const kept = cleaned.filter(p => p.id !== "fill_edge" && p.id !== "fill_slope");
+      kept.forEach(p => {
+        if (p.id === "fill_full" && p.name === "全面ぴったり") p.name = "均等に並べる";
+        if (p.id === "fill_grad" && p.name === "上→正面・密→疎") p.name = "上→正面、密→疎";
+        p.params.gradDir = "vertical";
+      });
+      const order = { fill_grad: 0, fill_full: 1 };
+      kept.sort((a, b) => ((order[a.id] !== undefined) ? order[a.id] : 2) - ((order[b.id] !== undefined) ? order[b.id] : 2));
+      if (kept.length > 0) out[tool] = kept;
+      return;
+    }
     if (cleaned.length > 0) out[tool] = cleaned;
   });
   return out;
@@ -1135,15 +1202,6 @@ function syncFillPresetUI() {
   if (dfe) dfe.textContent = angleDescText(state.fillFaceEnd);
   drawFacePreviewCanvas("cv-fill-face-start", state.fillFaceStart);
   drawFacePreviewCanvas("cv-fill-face-end", state.fillFaceEnd);
-  document.querySelectorAll(".fill-grad-btn").forEach(btn => {
-    const active = btn.dataset.fillGrad === state.fillGradDir;
-    btn.classList.toggle("bg-pink-900/70", active);
-    btn.classList.toggle("border-pink-400", active);
-    btn.classList.toggle("text-pink-100", active);
-    btn.classList.toggle("bg-[#232b38]", !active);
-    btn.classList.toggle("border-slate-600", !active);
-    btn.classList.toggle("text-slate-200", !active);
-  });
   const note = document.getElementById("fill-gap-note");
   if (note) {
     const sizePart = state.fillSizeEnd !== state.fillSize
@@ -1191,6 +1249,20 @@ function worldCmToScreen(wx, wy) {
   };
 }
 
+// v6: 「祭壇全体が画面に映っている倍率＝100%」の基準スケールを計算する
+function computeFitScale() {
+  const rect = stageEl.getBoundingClientRect();
+  if (rect.width < 10 || rect.height < 10) return state.scale;
+  const { totalAltarHeightCm } = getAltarDimensionsCm();
+  const portraitTopY = state.portrait.show ? (state.portrait.yCm - state.portrait.hCm * 0.5 - 12) : -totalAltarHeightCm;
+  const topWorldY = Math.min(-totalAltarHeightCm - 18, portraitTopY);
+  const bottomWorldY = 14;
+  const worldHeightCm = bottomWorldY - topWorldY;
+  const worldWidthCm = state.altarWidthCm + 44; // 左右に余裕を持たせる
+  const s = Math.min(rect.width / worldWidthCm, rect.height / worldHeightCm);
+  return Math.max(0.35, Math.min(6.0, s));
+}
+
 function fitAltarToViewport(showFeedback) {
   const rect = stageEl.getBoundingClientRect();
   if (rect.width < 10 || rect.height < 10) return;
@@ -1199,12 +1271,8 @@ function fitAltarToViewport(showFeedback) {
   const portraitTopY = state.portrait.show ? (state.portrait.yCm - state.portrait.hCm * 0.5 - 12) : -totalAltarHeightCm;
   const topWorldY = Math.min(-totalAltarHeightCm - 18, portraitTopY);
   const bottomWorldY = 14;
-  const worldHeightCm = bottomWorldY - topWorldY;
-  const worldWidthCm = state.altarWidthCm + 44; // 左右に余裕を持たせる
 
-  const scaleX = rect.width / worldWidthCm;
-  const scaleY = rect.height / worldHeightCm;
-  state.scale = Math.max(0.35, Math.min(6.0, Math.min(scaleX, scaleY)));
+  state.scale = computeFitScale();
 
   state.panX = rect.width * 0.5;
   const centerWorldY = (topWorldY + bottomWorldY) * 0.5;
@@ -1212,11 +1280,12 @@ function fitAltarToViewport(showFeedback) {
 
   updateZoomBadge();
   renderMainCanvas();
-  if (showFeedback) showToast("祭壇全体を画面中央にフィットしました");
+  if (showFeedback) showToast("祭壇全体（100%・中心）に戻しました");
 }
 
 function updateZoomBadge() {
-  const pct = Math.round((state.scale / 1.5) * 100);
+  const fit = computeFitScale();
+  const pct = Math.round((state.scale / fit) * 100);
   const el = document.getElementById("zoom-indicator");
   if (el) el.textContent = `表示: ${pct}%`;
 }
@@ -1955,24 +2024,6 @@ function regionContains(region, x, y) {
   return false;
 }
 
-// 縁からの距離（汎用フィル用フィールド）
-function regionEdgeDistance(region, x, y) {
-  if (region.type === "rect") {
-    return Math.min(x - region.xMin, region.xMax - x, y - region.yTop, region.yBottom - y);
-  }
-  if (region.type === "poly") {
-    let d = Infinity;
-    const pts = region.pts;
-    for (let i = 0; i < pts.length; i++) {
-      const a = pts[i];
-      const b = pts[(i + 1) % pts.length];
-      d = Math.min(d, distToSegment(x, y, a.x, a.y, b.x, b.y));
-    }
-    return d;
-  }
-  return 0;
-}
-
 // かまぼこ用フィールド: s=0 ドーム頂点（上向き）〜 s=1 前面・側面（前向き）, roll=ドーム面に沿う傾き
 function kamabokoField(region, x, y) {
   if (y < region.rectTopY) {
@@ -2017,15 +2068,26 @@ function generateFillStamps(region) {
   }
 
   // 通常フィル: 行ごとに間隔（密度）が変わる千鳥格子で全面を埋める
-  // t（変化の進み具合）は方向設定で決まる: vertical=上端0→下端1 / edge=縁0→中心1
+  // t（変化の進み具合）は範囲の上端0→下端1（v6: 変化方向は「上→下」に固定）。
   // v5: カーブ（イージング）対応。補間には te = t^(1+fillCurve) を使う。
   //   fillCurve=0 → te=t（線形・従来通り）。上げるほど「はじめはほぼ等間隔のまま、
   //   途中から間隔が広がり方が加速し、花もだんだん小粒になる」スロープ型の効き方になる。
   // 間隔は「その行の花サイズ＋すき間」で決めるため、サイズが小粒になる分だけ間隔も詰まり、
   // すき間そのものが保たれる（関の要望: 間隔の広がりと小粒化を独立に再現する）。
+  // v6-A: 面としてつながって見せるための2つの補正。
+  //   (1) 行ピッチ（縦間隔）をその行の向きに連動させる。横向き（0°）の花は見かけの高さが
+  //       低いので、縦も一律0.87倍だと行間に白抜けが出る。pitchFactor = 0.58 + 0.30*sin(角度)
+  //       で、横向きほど行を詰め、正面（90°）では従来の千鳥ピッチにする。
+  //   (2) 見かけ面積の補正。横向きの花は正面より見かけ面積が小さいため、同じ実サイズでも
+  //       上部だけ小さく見えて境目で大きさが跳ねる。横向きほど実サイズを最大+22%まで割り増し、
+  //       正面では等倍にして、見た目の大きさが連続するようにならす。
   const sizeEndCm = state.fillSizeEnd / 10;
   const pCurve = 1 + Math.max(0, state.fillCurve || 0);
   const easeT = (t) => Math.pow(Math.max(0, Math.min(1, t)), pCurve);
+  const sizeCompForAngle = (angleDeg) => {
+    const sinA = Math.sin((Math.max(0, Math.min(90, angleDeg)) * Math.PI) / 180);
+    return 1 + 0.22 * (1 - sinA);
+  };
   // v5補足: 列バンドごとの段差（スロープの傾き）
   // 塗り範囲を花1輪分の幅の縦バンドに分け、端から数えて1・2列目は段差0、
   // 3列目から累積で加速して開始位置を下げる（例: 0, 0, 6, 14, 26mm…）。
@@ -2061,6 +2123,9 @@ function generateFillStamps(region) {
     const sizeRowCm = sizeCm + (sizeEndCm - sizeCm) * teRow;
     const gapMmRow = state.fillGapStart + (state.fillGapEnd - state.fillGapStart) * teRow;
     const spacing = Math.max(1.2, sizeRowCm + gapMmRow / 10);
+    const angleRowDeg = lerpAngleDeg(state.fillFaceStart, state.fillFaceEnd, teRow);
+    const sinRow = Math.sin((angleRowDeg * Math.PI) / 180);
+    const pitchY = Math.max(1.0, spacing * (0.58 + 0.30 * sinRow));
     if (row === 0) y = bb.yTop + spacing * 0.45;
     if (row > 0 && y > bb.yBottom - spacing * 0.15) break;
     const xOff = (row % 2 === 1) ? spacing * 0.5 : 0;
@@ -2068,31 +2133,23 @@ function generateFillStamps(region) {
       const yStep = y + stepForX(x);
       if (regionContains(region, x, yStep)) cands.push({ x, y: yStep });
     }
-    y += spacing * 0.87;
+    y += pitchY;
     row++;
   }
   if (cands.length === 0) return [];
 
-  // 縁→中心モード用に最大縁距離を求める
-  let dMax = 0.0001;
-  const dists = cands.map(p => {
-    const d = regionEdgeDistance(region, p.x, p.y);
-    if (d > dMax) dMax = d;
-    return d;
-  });
-
-  return cands.map((p, i) => {
-    const tRaw = state.fillGradDir === "edge"
-      ? Math.max(0, Math.min(1, dists[i] / dMax))
-      : Math.max(0, Math.min(1, (p.y - bb.yTop) / height));
+  return cands.map((p) => {
+    const tRaw = Math.max(0, Math.min(1, (p.y - bb.yTop) / height));
     const t = easeT(tRaw);
+    const angleDeg = lerpAngleDeg(state.fillFaceStart, state.fillFaceEnd, t);
+    const baseSizeCm = sizeCm + (sizeEndCm - sizeCm) * t;
     return {
       flowerId: state.flowerId,
       color,
       xCm: Math.round(p.x * 10) / 10,
       yCm: Math.round(p.y * 10) / 10,
-      sizeCm: Math.round((sizeCm + (sizeEndCm - sizeCm) * t) * 10) / 10,
-      angleDeg: Math.round(lerpAngleDeg(state.fillFaceStart, state.fillFaceEnd, t)),
+      sizeCm: Math.round(baseSizeCm * sizeCompForAngle(angleDeg) * 10) / 10,
+      angleDeg: Math.round(angleDeg),
       rollRad: 0
     };
   });
@@ -2101,33 +2158,29 @@ function generateFillStamps(region) {
 function commitFillRegion(region) {
   const layer = getActiveLayerObj();
   if (!layer) return;
-  const stamps = generateFillStamps(region);
+  let stamps = generateFillStamps(region);
   if (stamps.length === 0) {
     showToast("範囲内に花を配置できませんでした（範囲を広げてください）");
     return;
+  }
+  // v6-B: 対称ONの時はフィルも左右ミラーで生成する（ペン/筆と同じ作法）。
+  // 範囲が中央をまたぐ場合は、ほぼ同じ位置に重なるミラー分は二重描画になるため除く。
+  if (state.mirror) {
+    const mirrored = stamps.map(s => ({
+      ...s,
+      xCm: Math.round(-s.xCm * 10) / 10,
+      rollRad: s.rollRad ? Math.round(-s.rollRad * 100) / 100 : 0
+    }));
+    const extra = mirrored.filter(m =>
+      !stamps.some(s => Math.abs(s.xCm - m.xCm) < 0.5 && Math.abs(s.yCm - m.yCm) < 0.5)
+    );
+    stamps = stamps.concat(extra);
   }
   pushUndoSnapshot();
   layer.stamps.push(...stamps);
   scheduleAutoSave();
   renderMainCanvas();
   showToast(`フィル充填: ${stamps.length}輪を「${layer.name}」に配置しました`);
-}
-
-function placeKamabokoPreset() {
-  const { totalAltarHeightCm } = getAltarDimensionsCm();
-  const W = state.altarWidthCm * 0.94;
-  const totalH = totalAltarHeightCm + 30;
-  const baseY = -2;
-  const rectTopY = baseY - totalH * 0.60;
-  const region = {
-    type: "kamaboko",
-    cx: 0,
-    rx: W / 2,
-    baseY,
-    rectTopY,
-    ry: totalH * 0.40
-  };
-  commitFillRegion(region);
 }
 
 function drawFillDragPreview() {
@@ -2137,23 +2190,31 @@ function drawFillDragPreview() {
   ctx.fillStyle = "rgba(244, 114, 182, 0.13)";
   ctx.lineWidth = 2;
   ctx.setLineDash([7, 5]);
-  ctx.beginPath();
-  if (fillDrag.shape === "rect" && fillDrag.cur) {
-    const a = worldCmToScreen(fillDrag.start.x, fillDrag.start.y);
-    const b = worldCmToScreen(fillDrag.cur.x, fillDrag.cur.y);
-    const x = Math.min(a.x, b.x);
-    const y = Math.min(a.y, b.y);
-    ctx.rect(x, y, Math.abs(b.x - a.x), Math.abs(b.y - a.y));
-  } else if (fillDrag.pts && fillDrag.pts.length > 1) {
-    fillDrag.pts.forEach((p, i) => {
-      const s = worldCmToScreen(p.x, p.y);
-      if (i === 0) ctx.moveTo(s.x, s.y);
-      else ctx.lineTo(s.x, s.y);
-    });
-    ctx.closePath();
-  }
-  ctx.fill();
-  ctx.stroke();
+  const strokeRegion = (mirrorX) => {
+    ctx.beginPath();
+    if (fillDrag.shape === "rect" && fillDrag.cur) {
+      const sx = mirrorX ? -1 : 1;
+      const a = worldCmToScreen(fillDrag.start.x * sx, fillDrag.start.y);
+      const b = worldCmToScreen(fillDrag.cur.x * sx, fillDrag.cur.y);
+      const x = Math.min(a.x, b.x);
+      const y = Math.min(a.y, b.y);
+      ctx.rect(x, y, Math.abs(b.x - a.x), Math.abs(b.y - a.y));
+    } else if (fillDrag.pts && fillDrag.pts.length > 1) {
+      fillDrag.pts.forEach((p, i) => {
+        const s = worldCmToScreen(mirrorX ? -p.x : p.x, p.y);
+        if (i === 0) ctx.moveTo(s.x, s.y);
+        else ctx.lineTo(s.x, s.y);
+      });
+      ctx.closePath();
+    } else {
+      return;
+    }
+    ctx.fill();
+    ctx.stroke();
+  };
+  strokeRegion(false);
+  // v6-B: 対称ONの時はミラー側の範囲もプレビューする
+  if (state.mirror) strokeRegion(true);
   ctx.restore();
 }
 
@@ -2284,15 +2345,17 @@ function drawAltarBase() {
   ctx.fillRect(baseTopLeft.x, baseTopLeft.y, baseW, 14);
 
   // 実寸グリッド（縦横・可変間隔・目盛数字）＆中央対称軸線
+  // v6: 線の色・太さ・中心線のON/OFFと色・寸法表示のON/OFFはグリッド設定で変更できる
   if (state.showGrid) {
     const interval = state.gridIntervalCm || 50;
     const topGuide = worldCmToScreen(0, -totalAltarHeightCm - 15);
     const botGuide = worldCmToScreen(0, 0);
     const leftEdge = worldCmToScreen(-halfW, 0);
     const rightEdge = worldCmToScreen(halfW, 0);
+    const gRgb = hexToRgb(state.gridColor || "#38bdf8");
 
-    ctx.strokeStyle = "rgba(56, 189, 248, 0.20)";
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = `rgba(${gRgb.r}, ${gRgb.g}, ${gRgb.b}, 0.22)`;
+    ctx.lineWidth = state.gridLineWidth || 1;
     ctx.setLineDash([4, 4]);
 
     // 垂直グリッド線
@@ -2316,31 +2379,36 @@ function drawAltarBase() {
     }
     ctx.setLineDash([]);
 
-    // 目盛数字（上端=横位置cm、左端=高さcm）
-    ctx.fillStyle = "rgba(125, 211, 252, 0.75)";
-    ctx.font = "bold 9px sans-serif";
-    ctx.textAlign = "center";
-    for (let cm = interval; cm <= halfW; cm += interval) {
-      [-cm, cm].forEach(gx => {
-        const p = worldCmToScreen(gx, -totalAltarHeightCm - 15);
-        ctx.fillText(`${cm}`, p.x, p.y - 3);
-      });
-    }
-    ctx.textAlign = "left";
-    for (let cm = interval; cm <= maxUp; cm += interval) {
-      const p = worldCmToScreen(-halfW, -cm);
-      ctx.fillText(`${cm}`, p.x + 3, p.y - 3);
+    // 目盛数字（上端=横位置cm、左端=高さcm）※寸法表示ONの時だけ
+    if (state.gridLabels) {
+      ctx.fillStyle = `rgba(${gRgb.r}, ${gRgb.g}, ${gRgb.b}, 0.8)`;
+      ctx.font = "bold 9px sans-serif";
+      ctx.textAlign = "center";
+      for (let cm = interval; cm <= halfW; cm += interval) {
+        [-cm, cm].forEach(gx => {
+          const p = worldCmToScreen(gx, -totalAltarHeightCm - 15);
+          ctx.fillText(`${cm}`, p.x, p.y - 3);
+        });
+      }
+      ctx.textAlign = "left";
+      for (let cm = interval; cm <= maxUp; cm += interval) {
+        const p = worldCmToScreen(-halfW, -cm);
+        ctx.fillText(`${cm}`, p.x + 3, p.y - 3);
+      }
     }
 
-    // 中央対称軸線（ゴールド破線）
-    ctx.strokeStyle = state.mirror ? "rgba(251, 191, 36, 0.72)" : "rgba(148, 163, 184, 0.35)";
-    ctx.lineWidth = 1.5;
-    ctx.setLineDash([6, 4]);
-    ctx.beginPath();
-    ctx.moveTo(topGuide.x, topGuide.y - 10);
-    ctx.lineTo(botGuide.x, botGuide.y + 4);
-    ctx.stroke();
-    ctx.setLineDash([]);
+    // 中央対称軸線（破線）※中心線ONの時だけ
+    if (state.gridCenterLine) {
+      const cRgb = hexToRgb(state.gridCenterColor || "#fbbf24");
+      ctx.strokeStyle = `rgba(${cRgb.r}, ${cRgb.g}, ${cRgb.b}, 0.75)`;
+      ctx.lineWidth = Math.max(1.5, state.gridLineWidth || 1);
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.moveTo(topGuide.x, topGuide.y - 10);
+      ctx.lineTo(botGuide.x, botGuide.y + 4);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
   }
 
   ctx.restore();
@@ -2586,6 +2654,11 @@ function serializeWork() {
     showGrid: state.showGrid,
     gridIntervalCm: state.gridIntervalCm,
     gridSnap: state.gridSnap,
+    gridColor: state.gridColor,
+    gridLineWidth: state.gridLineWidth,
+    gridCenterLine: state.gridCenterLine,
+    gridCenterColor: state.gridCenterColor,
+    gridLabels: state.gridLabels,
     clothId: state.clothId,
     bgId: state.bgId,
     spotlight: state.spotlight,
@@ -2656,12 +2729,8 @@ function applyWorkData(data) {
   numKeys.forEach(k => {
     if (typeof data[k] === "number" && isFinite(data[k])) state[k] = data[k];
   });
-  // v2データの平滑化既定50は v3 では引き継がない（既定0=描いたまま）
-  if (typeof data.smoothLevel === "number" && isFinite(data.smoothLevel) && (data.v || 0) >= 3) {
-    state.smoothLevel = data.smoothLevel;
-  } else {
-    state.smoothLevel = 0;
-  }
+  // v6: 線のなめらかさ設定は廃止。平滑化は内部で常にOFF（0=描いたまま）に固定する
+  state.smoothLevel = 0;
 
   // 旧データ互換: fillGap しか無い場合は両端へ展開
   if (typeof data.fillGap === "number" && typeof data.fillGapStart !== "number") {
@@ -2669,7 +2738,7 @@ function applyWorkData(data) {
     state.fillGapEnd = data.fillGap;
   }
   state.fillGap = state.fillGapStart;
-  if (data.fillGradDir === "edge" || data.fillGradDir === "vertical") state.fillGradDir = data.fillGradDir;
+  state.fillGradDir = "vertical"; // v6: 変化方向「縁→中心」は廃止し「上→下」に固定
   if (data.fillStepDir === "one" || data.fillStepDir === "sym") state.fillStepDir = data.fillStepDir;
   if (data.presets) state.presets = normalizePresets(data.presets);
   if (data.activePresetId && typeof data.activePresetId === "object") {
@@ -2689,11 +2758,16 @@ function applyWorkData(data) {
   if (typeof data.flowerId === "string" && FLOWERS.some(f => f.id === data.flowerId)) state.flowerId = data.flowerId;
   if (typeof data.colorHex === "string") state.colorHex = data.colorHex;
   if (typeof data.colorName === "string") state.colorName = data.colorName;
-  if (data.fillShape === "free" || data.fillShape === "rect") state.fillShape = data.fillShape;
+  state.fillShape = "rect"; // v6: 「自由形なぞる」は廃止し四角ドラッグに固定
   if (typeof data.curveFollow === "boolean") state.curveFollow = data.curveFollow;
   if (typeof data.showGrid === "boolean") state.showGrid = data.showGrid;
   if ([10, 25, 50, 100].includes(data.gridIntervalCm)) state.gridIntervalCm = data.gridIntervalCm;
   if (typeof data.gridSnap === "boolean") state.gridSnap = data.gridSnap;
+  if (typeof data.gridColor === "string" && /^#[0-9a-fA-F]{6}$/.test(data.gridColor)) state.gridColor = data.gridColor;
+  if ([1, 2, 3].includes(data.gridLineWidth)) state.gridLineWidth = data.gridLineWidth;
+  if (typeof data.gridCenterLine === "boolean") state.gridCenterLine = data.gridCenterLine;
+  if (typeof data.gridCenterColor === "string" && /^#[0-9a-fA-F]{6}$/.test(data.gridCenterColor)) state.gridCenterColor = data.gridCenterColor;
+  if (typeof data.gridLabels === "boolean") state.gridLabels = data.gridLabels;
   if (typeof data.clothId === "string" && CLOTH_COLORS.some(c => c.id === data.clothId)) state.clothId = data.clothId;
   if (typeof data.bgId === "string" && BG_PRESETS.some(b => b.id === data.bgId)) state.bgId = data.bgId;
 
@@ -3051,13 +3125,88 @@ function showToast(msg) {
 }
 
 function updateStatusBadge() {
+  // v6: 選択中表示はキャンバス左下の大きなクイック表示（レイヤー／花材／ツール）へ
   const f = FLOWERS.find(item => item.id === state.flowerId);
-  const fName = f ? f.short : "白菊";
-  const toolNames = { pen: "ペン", brush: "筆", fill: "フィル", eraser: "消しゴム" };
-  const tName = state.panMode ? "移動・遺影ドラッグ" : toolNames[state.strokeTool];
+  const toolNames = { pen: "ペン", brush: "筆", fill: "フィル", eraser: "消す" };
   const layer = getActiveLayerObj();
-  const badge = document.getElementById("status-badge");
-  if (badge) badge.textContent = `${layer ? layer.name : ""}｜${fName}｜${tName}`;
+  const lEl = document.getElementById("quick-layer-name");
+  if (lEl) lEl.textContent = layer ? layer.name : "—";
+  const fEl = document.getElementById("quick-flower-name");
+  if (fEl) fEl.textContent = f ? f.name : "白菊";
+  const tEl = document.getElementById("quick-tool-name");
+  if (tEl) tEl.textContent = state.panMode ? "移動" : (toolNames[state.strokeTool] || "ペン");
+}
+
+/* ---------- v6: 左下クイック表示の簡易選択ポップアップ（アイコン＋名前のみ） ---------- */
+let quickPopupKind = null;
+function closeQuickPopup() {
+  quickPopupKind = null;
+  const pop = document.getElementById("quick-popup");
+  if (pop) pop.classList.add("hidden");
+  const bd = document.getElementById("quick-popup-backdrop");
+  if (bd) bd.classList.add("hidden");
+}
+
+function openQuickPopup(kind) {
+  if (quickPopupKind === kind) { closeQuickPopup(); return; }
+  quickPopupKind = kind;
+  const pop = document.getElementById("quick-popup");
+  const bd = document.getElementById("quick-popup-backdrop");
+  const title = document.getElementById("quick-popup-title");
+  const list = document.getElementById("quick-popup-list");
+  if (!pop || !list) return;
+  list.innerHTML = "";
+
+  const mkRow = (iconNode, name, active, onPick) => {
+    const btn = document.createElement("button");
+    btn.className = `ui-btn w-full h-12 px-2.5 rounded-xl border flex items-center gap-2.5 text-left ${
+      active ? "bg-sky-700 border-sky-300 text-white shadow" : "bg-[#232b38] hover:bg-slate-700 border-slate-600 text-slate-100"
+    }`;
+    if (iconNode) btn.appendChild(iconNode);
+    const nm = document.createElement("span");
+    nm.className = "text-sm font-bold truncate";
+    nm.textContent = (active ? "✔ " : "") + name;
+    btn.appendChild(nm);
+    btn.addEventListener("click", () => { onPick(); closeQuickPopup(); });
+    list.appendChild(btn);
+  };
+  const emojiIcon = (ch) => {
+    const s = document.createElement("span");
+    s.className = "text-xl w-9 text-center shrink-0";
+    s.textContent = ch;
+    return s;
+  };
+
+  if (kind === "layer") {
+    if (title) title.textContent = "🗂 レイヤーを選択";
+    [...state.layers].reverse().forEach(layer => {
+      mkRow(emojiIcon(layer.visible ? "👁" : "🚫"), layer.name, layer.id === state.activeLayer, () => setActiveLayer(layer.id));
+    });
+  } else if (kind === "flower") {
+    if (title) title.textContent = "🌸 花材を選択（色は「花材・色」タブで）";
+    FLOWERS.forEach(f => {
+      const cv = document.createElement("canvas");
+      cv.width = 72; cv.height = 72;
+      cv.className = "w-9 h-9 shrink-0";
+      const c2 = cv.getContext("2d");
+      const spr = getFlowerSprite(f.id, f.colorable ? state.colorHex : f.defaultColor, 90);
+      c2.drawImage(spr, 0, 0, 72, 72);
+      mkRow(cv, f.name, f.id === state.flowerId, () => selectFlower(f.id));
+    });
+  } else if (kind === "tool") {
+    if (title) title.textContent = "✏️ ツールを選択（プリセットは「ペン・筆・フィル」タブで）";
+    const tools = [
+      { key: "pen", icon: "🖊️", name: "ペン" },
+      { key: "brush", icon: "🖌️", name: "筆" },
+      { key: "fill", icon: "🌸", name: "フィル" },
+      { key: "eraser", icon: "🧽", name: "消す" }
+    ];
+    tools.forEach(t => {
+      mkRow(emojiIcon(t.icon), t.name, !state.panMode && state.strokeTool === t.key, () => setStrokeTool(t.key));
+    });
+  }
+  pop.classList.remove("hidden");
+  if (bd) bd.classList.remove("hidden");
 }
 
 function buildFlowerPalette() {
@@ -3354,6 +3503,7 @@ function syncDrawerUI() {
   const body = document.getElementById("drawer-body");
   const closeBtn = document.getElementById("btn-drawer-close");
   const isOpen = !!state.activeTab;
+  if (isOpen) closeQuickPopup();
 
   body.classList.toggle("hidden", !isOpen);
   closeBtn.classList.toggle("hidden", !isOpen);
@@ -3399,9 +3549,6 @@ function bindRange(inputId, valueId, stateKey, unit, onChangeCb) {
    ============================================================================ */
 function rebuildLayerUI() {
   buildLayerPanel();
-  const active = getActiveLayerObj();
-  const lbl = document.getElementById("btn-current-layer");
-  if (lbl) lbl.textContent = active ? `🗂 ${active.name}` : "🗂 レイヤー";
   updateStatusBadge();
 }
 
@@ -3567,6 +3714,7 @@ function openSheet(which) {
   const el = document.getElementById(`sheet-${which}`);
   if (el) el.classList.remove("hidden");
   if (which === "main") buildProjectList();
+  if (which === "grid") syncGridSettingsUI();
 }
 function closeSheet(which) {
   const el = document.getElementById(`sheet-${which}`);
@@ -3689,28 +3837,95 @@ function newProject() {
   showToast("新規作成しました");
 }
 
-/* ---------- グリッド即時設定 ---------- */
+/* ---------- グリッド設定（v6: 設定シートに集約。メイン画面のボタンはシートを開く） ---------- */
 function syncGridUI() {
   const chip = document.getElementById("chip-grid");
   if (chip) {
-    chip.textContent = state.showGrid ? "📐 グリッドON" : "📐 グリッドOFF";
+    chip.textContent = state.showGrid ? "📐 グリッド設定" : "📐 グリッド設定（OFF中）";
     chip.classList.toggle("border-sky-500", state.showGrid);
     chip.classList.toggle("text-sky-200", state.showGrid);
     chip.classList.toggle("border-slate-600", !state.showGrid);
     chip.classList.toggle("text-slate-300", !state.showGrid);
   }
-  const snap = document.getElementById("chip-snap");
-  if (snap) {
-    snap.textContent = state.gridSnap ? "🧲 スナップON" : "🧲 スナップOFF";
-    snap.classList.toggle("border-sky-500", state.gridSnap);
-    snap.classList.toggle("text-sky-200", state.gridSnap);
-    snap.classList.toggle("border-slate-600", !state.gridSnap);
-    snap.classList.toggle("text-slate-300", !state.gridSnap);
-  }
-  const iv = document.getElementById("chip-grid-interval");
-  if (iv) iv.textContent = `間隔:${state.gridIntervalCm}cm`;
   const chk = document.getElementById("chk-grid");
   if (chk) chk.checked = state.showGrid;
+  syncSnapUI();
+  syncGridSettingsUI();
+}
+
+// スナップON/OFF（v6: ペン・筆・フィルパネル内のボタン）
+function syncSnapUI() {
+  const btn = document.getElementById("btn-snap-toggle");
+  if (!btn) return;
+  btn.textContent = state.gridSnap ? `🧲 グリッドスナップ ON（${state.gridIntervalCm}cm刻み）` : "🧲 グリッドスナップ OFF";
+  btn.classList.toggle("bg-blue-600", state.gridSnap);
+  btn.classList.toggle("border-blue-400", state.gridSnap);
+  btn.classList.toggle("text-white", state.gridSnap);
+  btn.classList.toggle("bg-[#232b38]", !state.gridSnap);
+  btn.classList.toggle("border-slate-600", !state.gridSnap);
+  btn.classList.toggle("text-slate-100", !state.gridSnap);
+}
+
+function setSnap(on) {
+  state.gridSnap = !!on;
+  syncSnapUI();
+  scheduleAutoSave();
+  showToast(state.gridSnap ? `グリッドスナップ ON（${state.gridIntervalCm}cm刻み）` : "グリッドスナップ OFF");
+}
+
+// グリッド設定シート内のコントロール同期
+function syncGridSettingsUI() {
+  const vis = document.getElementById("btn-grid-visible");
+  if (vis) {
+    vis.textContent = state.showGrid ? "グリッド表示 ON" : "グリッド表示 OFF";
+    vis.classList.toggle("bg-blue-600", state.showGrid);
+    vis.classList.toggle("border-blue-400", state.showGrid);
+    vis.classList.toggle("bg-[#232b38]", !state.showGrid);
+    vis.classList.toggle("border-slate-600", !state.showGrid);
+  }
+  document.querySelectorAll(".grid-interval-btn").forEach(btn => {
+    const active = Number(btn.dataset.gridInterval) === state.gridIntervalCm;
+    btn.classList.toggle("bg-sky-700", active);
+    btn.classList.toggle("border-sky-300", active);
+    btn.classList.toggle("text-white", active);
+    btn.classList.toggle("bg-[#232b38]", !active);
+    btn.classList.toggle("border-slate-600", !active);
+    btn.classList.toggle("text-slate-200", !active);
+  });
+  document.querySelectorAll(".grid-color-swatch").forEach(btn => {
+    const active = (btn.dataset.gridColor || "").toLowerCase() === (state.gridColor || "").toLowerCase();
+    btn.classList.toggle("border-white", active);
+    btn.classList.toggle("border-slate-500", !active);
+  });
+  const colorInp = document.getElementById("inp-grid-color");
+  if (colorInp) colorInp.value = state.gridColor || "#38bdf8";
+  document.querySelectorAll(".grid-width-btn").forEach(btn => {
+    const active = Number(btn.dataset.gridWidth) === (state.gridLineWidth || 1);
+    btn.classList.toggle("bg-sky-700", active);
+    btn.classList.toggle("border-sky-300", active);
+    btn.classList.toggle("text-white", active);
+    btn.classList.toggle("bg-[#232b38]", !active);
+    btn.classList.toggle("border-slate-600", !active);
+    btn.classList.toggle("text-slate-200", !active);
+  });
+  const center = document.getElementById("btn-grid-center");
+  if (center) {
+    center.textContent = state.gridCenterLine ? "中心線 ON" : "中心線 OFF";
+    center.classList.toggle("bg-blue-600", state.gridCenterLine);
+    center.classList.toggle("border-blue-400", state.gridCenterLine);
+    center.classList.toggle("bg-[#232b38]", !state.gridCenterLine);
+    center.classList.toggle("border-slate-600", !state.gridCenterLine);
+  }
+  const centerColor = document.getElementById("inp-grid-center-color");
+  if (centerColor) centerColor.value = state.gridCenterColor || "#fbbf24";
+  const labels = document.getElementById("btn-grid-labels");
+  if (labels) {
+    labels.textContent = state.gridLabels ? "寸法表示（目盛の数字） ON" : "寸法表示（目盛の数字） OFF";
+    labels.classList.toggle("bg-blue-600", state.gridLabels);
+    labels.classList.toggle("border-blue-400", state.gridLabels);
+    labels.classList.toggle("bg-[#232b38]", !state.gridLabels);
+    labels.classList.toggle("border-slate-600", !state.gridLabels);
+  }
 }
 
 function setGridVisible(v) {
@@ -3739,26 +3954,11 @@ function syncFlowerUI() {
   }
 }
 
-function syncFillShapeButtons() {
-  document.querySelectorAll(".fill-shape-btn").forEach(btn => {
-    const active = btn.dataset.fillShape === state.fillShape;
-    btn.classList.toggle("bg-pink-900/70", active);
-    btn.classList.toggle("border-pink-400", active);
-    btn.classList.toggle("text-pink-100", active);
-    btn.classList.toggle("bg-[#232b38]", !active);
-    btn.classList.toggle("border-slate-600", !active);
-    btn.classList.toggle("text-slate-200", !active);
-  });
-}
-
 function syncAllControls() {
   applyActivePreset("pen");
   applyActivePreset("brush");
   applyActivePreset("fill");
   setRangeUI("inp-eraser-size", "val-eraser-size", state.eraserSize, " mm");
-  setRangeUI("inp-smooth", "val-smooth", state.smoothLevel, "");
-  const smoothVal = document.getElementById("val-smooth");
-  if (smoothVal) smoothVal.textContent = state.smoothLevel === 0 ? "0（OFF）" : `${state.smoothLevel}`;
   setRangeUI("inp-altar-width", "val-altar-width", state.altarWidthCm, " cm");
   setRangeUI("inp-altar-tiers", "val-altar-tiers", state.altarTiers, " 段");
   setRangeUI("inp-spotlight", "val-spotlight", state.spotlight, " %");
@@ -3809,7 +4009,6 @@ function syncAllControls() {
     curveBtn.classList.toggle("text-slate-300", !state.curveFollow);
   }
 
-  syncFillShapeButtons();
   buildColorSwatches();
   buildFlowerPalette();
   buildClothAndBgControls();
@@ -3879,24 +4078,12 @@ document.querySelectorAll(".stroke-tool-btn").forEach(btn => {
   });
 });
 
-// 花面フィル: 形状切替＆かまぼこプリセット
-document.querySelectorAll(".fill-shape-btn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    state.fillShape = btn.dataset.fillShape;
-    syncFillShapeButtons();
-    scheduleAutoSave();
-  });
-});
-document.getElementById("btn-kamaboko").addEventListener("click", () => {
-  placeKamabokoPreset();
-});
-
 // シート開閉
 document.querySelectorAll("[data-sheet-close]").forEach(el => {
   el.addEventListener("click", () => closeSheet(el.dataset.sheetClose));
 });
 document.getElementById("btn-main-menu").addEventListener("click", () => openSheet("main"));
-document.getElementById("btn-current-layer").addEventListener("click", () => {
+document.getElementById("btn-layer-open").addEventListener("click", () => {
   state.activeTab = "layers";
   syncDrawerUI();
 });
@@ -3911,22 +4098,70 @@ document.getElementById("btn-layer-add").addEventListener("click", addLayer);
 document.getElementById("btn-project-save").addEventListener("click", saveProjectNamed);
 document.getElementById("btn-project-new").addEventListener("click", newProject);
 
-// グリッド即時設定チップ
-document.getElementById("chip-grid").addEventListener("click", () => setGridVisible(!state.showGrid));
-document.getElementById("chip-snap").addEventListener("click", () => {
-  state.gridSnap = !state.gridSnap;
-  syncGridUI();
-  scheduleAutoSave();
-  showToast(state.gridSnap ? `グリッドスナップ ON（${state.gridIntervalCm}cm刻み）` : "グリッドスナップ OFF");
+// v6: グリッド設定ボタン → グリッド設定シートを開く
+document.getElementById("chip-grid").addEventListener("click", () => openSheet("grid"));
+
+// v6: 表示％ボタン → タップで中心・100%（祭壇全体表示）に戻る
+document.getElementById("zoom-indicator").addEventListener("click", () => fitAltarToViewport(true));
+
+// v6: スナップON/OFF（ペン・筆・フィルパネル内へ移動）
+document.getElementById("btn-snap-toggle").addEventListener("click", () => setSnap(!state.gridSnap));
+
+// v6: 左下クイック表示の簡易選択
+document.getElementById("quick-layer").addEventListener("click", () => openQuickPopup("layer"));
+document.getElementById("quick-flower").addEventListener("click", () => openQuickPopup("flower"));
+document.getElementById("quick-tool").addEventListener("click", () => openQuickPopup("tool"));
+document.getElementById("quick-popup-backdrop").addEventListener("click", closeQuickPopup);
+
+// v6: グリッド設定シートのコントロール
+document.getElementById("btn-grid-visible").addEventListener("click", () => setGridVisible(!state.showGrid));
+document.querySelectorAll(".grid-interval-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    state.gridIntervalCm = Number(btn.dataset.gridInterval) || 50;
+    syncGridUI();
+    scheduleAutoSave();
+    renderMainCanvas();
+    showToast(`グリッド間隔: ${state.gridIntervalCm}cm`);
+  });
 });
-document.getElementById("chip-grid-interval").addEventListener("click", () => {
-  const order = [10, 25, 50, 100];
-  const idx = order.indexOf(state.gridIntervalCm);
-  state.gridIntervalCm = order[(idx + 1) % order.length];
-  syncGridUI();
+document.querySelectorAll(".grid-color-swatch").forEach(btn => {
+  btn.addEventListener("click", () => {
+    state.gridColor = btn.dataset.gridColor;
+    syncGridSettingsUI();
+    scheduleAutoSave();
+    renderMainCanvas();
+  });
+});
+document.getElementById("inp-grid-color").addEventListener("input", (ev) => {
+  state.gridColor = ev.target.value;
+  syncGridSettingsUI();
   scheduleAutoSave();
   renderMainCanvas();
-  showToast(`グリッド間隔: ${state.gridIntervalCm}cm`);
+});
+document.querySelectorAll(".grid-width-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    state.gridLineWidth = Number(btn.dataset.gridWidth) || 1;
+    syncGridSettingsUI();
+    scheduleAutoSave();
+    renderMainCanvas();
+  });
+});
+document.getElementById("btn-grid-center").addEventListener("click", () => {
+  state.gridCenterLine = !state.gridCenterLine;
+  syncGridSettingsUI();
+  scheduleAutoSave();
+  renderMainCanvas();
+});
+document.getElementById("inp-grid-center-color").addEventListener("input", (ev) => {
+  state.gridCenterColor = ev.target.value;
+  scheduleAutoSave();
+  renderMainCanvas();
+});
+document.getElementById("btn-grid-labels").addEventListener("click", () => {
+  state.gridLabels = !state.gridLabels;
+  syncGridSettingsUI();
+  scheduleAutoSave();
+  renderMainCanvas();
 });
 
 document.getElementById("btn-brush-invert").addEventListener("click", () => {
@@ -4012,11 +4247,6 @@ bindRange("inp-fill-face-end", "val-fill-face-end", "fillFaceEnd", "°", () => {
   capturePresetParams("fill");
   syncFillPresetUI();
 });
-bindRange("inp-smooth", "val-smooth", "smoothLevel", "", (v) => {
-  const valEl = document.getElementById("val-smooth");
-  if (valEl) valEl.textContent = v === 0 ? "0（OFF）" : `${v}`;
-});
-
 bindRange("inp-common-face-start", "val-common-face-start", "commonFaceStart", "°", () => {
   syncCommonFaceSliders();
   if (state.strokeTool === "pen" || state.strokeTool === "brush") capturePresetParams(state.strokeTool);
@@ -4029,16 +4259,6 @@ bindRange("inp-common-face-end", "val-common-face-end", "commonFaceEnd", "°", (
 // プリセット操作ボタン
 document.getElementById("btn-preset-add").addEventListener("click", createPreset);
 document.getElementById("btn-preset-reset").addEventListener("click", resetPresets);
-
-// フィル: 変化の方向トグル
-document.querySelectorAll(".fill-grad-btn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    state.fillGradDir = btn.dataset.fillGrad === "edge" ? "edge" : "vertical";
-    capturePresetParams("fill");
-    syncFillPresetUI();
-    scheduleAutoSave();
-  });
-});
 
 // フィル: 段差の向きトグル（左右対称＝両端→中心 / 片側＝左→右）
 document.querySelectorAll(".fill-step-dir-btn").forEach(btn => {
