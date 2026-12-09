@@ -1,0 +1,2434 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>花祭壇CGデザイナー</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background-color: #0b0f17;
+    color: #f1f5f9;
+    font-family: 'Inter', 'Noto Sans JP', sans-serif;
+    overscroll-behavior: none;
+  }
+  .safe-bottom {
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  /* スライダー視認性・操作性改善 */
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 6px;
+    background: #334155;
+    border-radius: 999px;
+    outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #38bdf8;
+    border: 2px solid #ffffff;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+    cursor: pointer;
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #38bdf8;
+    border: 2px solid #ffffff;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+    cursor: pointer;
+  }
+  .ui-btn {
+    white-space: nowrap;
+    transition: transform 0.08s ease, background-color 0.15s ease, border-color 0.15s ease;
+  }
+  .ui-btn:active {
+    transform: scale(0.96);
+  }
+</style>
+</head>
+<body class="flex flex-col h-full w-full bg-[#0b0f17] text-slate-100">
+
+  <!-- 上部メインツールバー -->
+  <header class="shrink-0 bg-[#131924] border-b border-slate-800 px-2 py-1.5 z-20">
+    <div class="flex items-center justify-between gap-1.5 overflow-x-auto no-scrollbar">
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-undo" class="ui-btn px-2.5 py-2 rounded-lg bg-[#1e2636] hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 disabled:opacity-40" title="1手戻す">
+          ↩ 戻す
+        </button>
+        <button id="btn-redo" class="ui-btn px-2.5 py-2 rounded-lg bg-[#1e2636] hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 disabled:opacity-40" title="やり直す">
+          ↪ 進む
+        </button>
+        <button id="btn-mirror" class="ui-btn px-2.5 py-2 rounded-lg bg-blue-600 border border-blue-400 text-xs font-bold text-white shadow-sm">
+          ⇄ 対称ON
+        </button>
+        <button id="btn-pan-mode" class="ui-btn px-2.5 py-2 rounded-lg bg-[#1e2636] hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200">
+          ✋ 移動
+        </button>
+        <button id="btn-fit" class="ui-btn px-2.5 py-2 rounded-lg bg-[#1e2636] hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200">
+          ⌖ 全体
+        </button>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-clear" class="ui-btn px-2.5 py-2 rounded-lg bg-rose-950/80 hover:bg-rose-900 border border-rose-700/70 text-xs font-bold text-rose-200">
+          🗑️ 全消去
+        </button>
+        <button id="btn-save" class="ui-btn px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 border border-emerald-400 text-xs font-bold text-white shadow-sm">
+          📷 保存
+        </button>
+      </div>
+    </div>
+
+    <!-- 3階層レイヤー切替バー -->
+    <div class="flex items-center justify-between gap-2 mt-1.5 pt-1.5 border-t border-slate-800/80 overflow-x-auto no-scrollbar">
+      <div class="flex items-center gap-1.5 shrink-0">
+        <span class="text-[11px] font-bold text-slate-400 px-1">階層:</span>
+        <button data-layer="foliage" class="layer-btn ui-btn px-2.5 py-1.5 rounded-lg bg-[#1e2636] border border-slate-700 text-xs font-bold text-slate-300">
+          🌿 背面葉物
+        </button>
+        <button data-layer="main" class="layer-btn ui-btn px-2.5 py-1.5 rounded-lg bg-emerald-700 border border-emerald-400 text-xs font-bold text-white">
+          🌼 メイン花材
+        </button>
+        <button data-layer="front" class="layer-btn ui-btn px-2.5 py-1.5 rounded-lg bg-[#1e2636] border border-slate-700 text-xs font-bold text-slate-300">
+          ✨ 前面装飾
+        </button>
+      </div>
+      <div id="status-badge" class="text-[11px] font-bold text-sky-300 bg-sky-950/70 border border-sky-800/70 px-2 py-1 rounded-md shrink-0">
+        白菊｜ペン
+      </div>
+    </div>
+  </header>
+
+  <!-- 中央メインキャンバス領域 -->
+  <main id="canvas-stage" class="relative flex-1 w-full min-h-0 overflow-hidden bg-[#090d14]">
+    <canvas id="main-canvas" class="block w-full h-full touch-none"></canvas>
+
+    <!-- 画面右上ズーム倍率＆操作ガイド -->
+    <div class="absolute top-2 right-2 pointer-events-none flex flex-col items-end gap-1">
+      <div id="zoom-indicator" class="px-2 py-0.5 rounded bg-slate-900/80 border border-slate-700/80 text-[10px] font-bold text-slate-300">
+        表示: 100%
+      </div>
+      <div id="portrait-drag-hint" class="hidden px-2.5 py-1 rounded bg-amber-950/90 border border-amber-500/80 text-[11px] font-bold text-amber-200 shadow">
+        🖼️ 遺影フレームをドラッグで移動できます
+      </div>
+    </div>
+
+    <!-- トースト通知 -->
+    <div id="toast-box" class="pointer-events-none fixed top-24 left-1/2 -translate-x-1/2 z-50 opacity-0 transition-opacity duration-200">
+      <div id="toast-msg" class="px-4 py-2 rounded-full bg-slate-900/95 border border-sky-400/80 text-xs font-bold text-white shadow-xl whitespace-nowrap">
+        通知メッセージ
+      </div>
+    </div>
+  </main>
+
+  <!-- 下部開閉式ドロワー（初期状態はタブバーのみ表示しキャンバスを最大化） -->
+  <footer class="shrink-0 bg-[#131924] border-t border-slate-700 z-30 safe-bottom">
+    <!-- タブ見出しバー -->
+    <div class="flex items-stretch border-b border-slate-800">
+      <button data-tab="flowers" class="drawer-tab-btn ui-btn flex-1 py-2.5 px-1 text-xs font-bold text-slate-200 hover:bg-slate-800/70 border-r border-slate-800 flex items-center justify-center gap-1">
+        🌸 花材・色
+      </button>
+      <button data-tab="tools" class="drawer-tab-btn ui-btn flex-1 py-2.5 px-1 text-xs font-bold text-slate-200 hover:bg-slate-800/70 border-r border-slate-800 flex items-center justify-center gap-1">
+        🖌️ ペン・筆・花面
+      </button>
+      <button data-tab="stage" class="drawer-tab-btn ui-btn flex-1 py-2.5 px-1 text-xs font-bold text-slate-200 hover:bg-slate-800/70 flex items-center justify-center gap-1">
+        ⛩️ 祭壇・遺影・背景
+      </button>
+      <button id="btn-drawer-close" class="hidden ui-btn px-3 py-2.5 bg-slate-800 hover:bg-slate-700 text-xs font-bold text-amber-300 border-l border-slate-700 shrink-0" title="パネルを閉じる">
+        ▼ 閉じる
+      </button>
+    </div>
+
+    <!-- 開閉式コンテンツ領域 -->
+    <div id="drawer-body" class="hidden max-h-[46dvh] overflow-y-auto p-3 space-y-3 bg-[#151c28]">
+
+      <!-- ================= タブ1: 花材・色 ================= -->
+      <section id="tab-panel-flowers" class="tab-panel hidden space-y-3">
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-bold text-slate-300">🌸 花材パレット（8種）</span>
+            <span id="selected-flower-label" class="text-xs font-bold text-sky-400">白菊</span>
+          </div>
+          <div id="flower-grid" class="grid grid-cols-4 gap-2"></div>
+        </div>
+
+        <div id="color-palette-box" class="bg-[#1b2332] p-2.5 rounded-xl border border-slate-700/80 space-y-2 transition-opacity">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-300">🎨 花色カラーパレット</span>
+            <span id="selected-color-name" class="text-xs font-bold text-pink-300">ピュアホワイト</span>
+          </div>
+          <div id="color-swatches" class="grid grid-cols-6 gap-2 items-center"></div>
+          <div class="flex items-center justify-between pt-1 border-t border-slate-700/60">
+            <span class="text-[11px] text-slate-400">自由カラーピッカー（任意の濃淡）</span>
+            <input type="color" id="custom-color-picker" value="#ffffff" class="w-9 h-7 rounded bg-transparent border border-slate-600 cursor-pointer">
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= タブ2: ペン・筆・花面 ================= -->
+      <section id="tab-panel-tools" class="tab-panel hidden space-y-3">
+        <!-- 4種の描画モード切替 -->
+        <div>
+          <div class="text-xs font-bold text-slate-300 mb-1.5">✏️ 描画ツール選択</div>
+          <div class="grid grid-cols-4 gap-1.5">
+            <button data-stroke-tool="pen" class="stroke-tool-btn ui-btn py-2 px-1 rounded-lg bg-sky-600 border border-sky-400 text-xs font-bold text-white">
+              🖊️ ペン
+            </button>
+            <button data-stroke-tool="brush" class="stroke-tool-btn ui-btn py-2 px-1 rounded-lg bg-[#1e2636] border border-slate-700 text-xs font-bold text-slate-200">
+              🖌️ 筆
+            </button>
+            <button data-stroke-tool="face" class="stroke-tool-btn ui-btn py-2 px-1 rounded-lg bg-[#1e2636] border border-slate-700 text-xs font-bold text-slate-200">
+              🌻 花面
+            </button>
+            <button data-stroke-tool="eraser" class="stroke-tool-btn ui-btn py-2 px-1 rounded-lg bg-[#1e2636] border border-slate-700 text-xs font-bold text-slate-200">
+              🧽 消す
+            </button>
+          </div>
+        </div>
+
+        <!-- ペン設定（均一） -->
+        <div id="subpanel-pen" class="tool-subpanel bg-[#1b2332] p-2.5 rounded-xl border border-slate-700/80 space-y-2.5">
+          <div class="text-[11px] font-bold text-sky-300">🖊️ ペン設定（一定の大きさ・間隔でライン描画）</div>
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-slate-300">花サイズ（輪径）</span>
+              <span id="val-pen-size" class="font-bold text-sky-400">95 mm</span>
+            </div>
+            <input type="range" id="inp-pen-size" min="35" max="180" step="5" value="95" class="w-full">
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-slate-300">配置間隔（密度）</span>
+              <span id="val-pen-spacing" class="font-bold text-sky-400">85 %</span>
+            </div>
+            <input type="range" id="inp-pen-spacing" min="45" max="180" step="5" value="85" class="w-full">
+          </div>
+        </div>
+
+        <!-- 筆設定（グラデーション変化） -->
+        <div id="subpanel-brush" class="tool-subpanel hidden bg-[#1b2332] p-2.5 rounded-xl border border-slate-700/80 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold text-amber-300">🖌️ 筆設定（描き始め→終わりでサイズ・間隔変化）</span>
+            <button id="btn-brush-invert" class="ui-btn px-2 py-1 rounded bg-amber-900/80 border border-amber-500/70 text-[11px] font-bold text-amber-100">
+              ⇄ 開始/終了反転
+            </button>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <div class="flex justify-between text-[11px] mb-1">
+                <span class="text-slate-400">開始サイズ</span>
+                <span id="val-brush-size-start" class="font-bold text-sky-400">120 mm</span>
+              </div>
+              <input type="range" id="inp-brush-size-start" min="35" max="180" step="5" value="120" class="w-full">
+            </div>
+            <div>
+              <div class="flex justify-between text-[11px] mb-1">
+                <span class="text-slate-400">終了サイズ</span>
+                <span id="val-brush-size-end" class="font-bold text-emerald-400">45 mm</span>
+              </div>
+              <input type="range" id="inp-brush-size-end" min="35" max="180" step="5" value="45" class="w-full">
+            </div>
+            <div>
+              <div class="flex justify-between text-[11px] mb-1">
+                <span class="text-slate-400">開始間隔</span>
+                <span id="val-brush-space-start" class="font-bold text-sky-400">70 %</span>
+              </div>
+              <input type="range" id="inp-brush-space-start" min="45" max="180" step="5" value="70" class="w-full">
+            </div>
+            <div>
+              <div class="flex justify-between text-[11px] mb-1">
+                <span class="text-slate-400">終了間隔</span>
+                <span id="val-brush-space-end" class="font-bold text-emerald-400">135 %</span>
+              </div>
+              <input type="range" id="inp-brush-space-end" min="45" max="180" step="5" value="135" class="w-full">
+            </div>
+          </div>
+        </div>
+
+        <!-- 花面モード専用サイズ・間隔設定 -->
+        <div id="subpanel-face" class="tool-subpanel hidden bg-[#1b2332] p-2.5 rounded-xl border border-slate-700/80 space-y-2.5">
+          <div class="text-[11px] font-bold text-emerald-300">🌻 花面ツール設定（角度変化特化ライン）</div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <div class="flex justify-between text-[11px] mb-1">
+                <span class="text-slate-400">花サイズ</span>
+                <span id="val-face-size" class="font-bold text-sky-400">95 mm</span>
+              </div>
+              <input type="range" id="inp-face-size" min="35" max="180" step="5" value="95" class="w-full">
+            </div>
+            <div>
+              <div class="flex justify-between text-[11px] mb-1">
+                <span class="text-slate-400">配置間隔</span>
+                <span id="val-face-spacing" class="font-bold text-sky-400">85 %</span>
+              </div>
+              <input type="range" id="inp-face-spacing" min="45" max="180" step="5" value="85" class="w-full">
+            </div>
+          </div>
+        </div>
+
+        <!-- 消しゴム設定 -->
+        <div id="subpanel-eraser" class="tool-subpanel hidden bg-[#1b2332] p-2.5 rounded-xl border border-slate-700/80 space-y-2">
+          <div class="text-[11px] font-bold text-rose-300">🧽 消しゴム設定（なぞった範囲の花を削除）</div>
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-slate-300">消しゴム半径</span>
+              <span id="val-eraser-size" class="font-bold text-rose-400">120 mm</span>
+            </div>
+            <input type="range" id="inp-eraser-size" min="40" max="300" step="10" value="120" class="w-full">
+          </div>
+        </div>
+
+        <!-- 全描画モード共通：花面の向き・カーブ追従＆1輪リアルタイムCGプレビュー -->
+        <div id="common-face-panel" class="bg-[#1b2332] p-2.5 rounded-xl border border-slate-700/90 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-amber-300">🌻 花面の向き・カーブ追従</span>
+            <button id="btn-curve-follow" class="ui-btn px-2.5 py-1 rounded-lg bg-blue-600 border border-blue-400 text-[11px] font-bold text-white">
+              ↪ カーブ追従 ON
+            </button>
+          </div>
+
+          <!-- ワンタッププリセット（上向きスタートを初期選択） -->
+          <div class="grid grid-cols-2 gap-1.5">
+            <button data-face-preset="up_to_front" class="face-preset-btn ui-btn py-1.5 px-2 rounded-lg bg-blue-900/70 border border-blue-400 text-[11px] font-bold text-blue-100 text-center">
+              🌸 上向きスタート (0°→85°)
+            </button>
+            <button data-face-preset="front_to_up" class="face-preset-btn ui-btn py-1.5 px-2 rounded-lg bg-[#232b38] hover:bg-slate-700 border border-slate-600 text-[11px] font-bold text-slate-200 text-center">
+              🔄 前向きスタート (85°→5°)
+            </button>
+            <button data-face-preset="up_fixed" class="face-preset-btn ui-btn py-1.5 px-2 rounded-lg bg-[#232b38] hover:bg-slate-700 border border-slate-600 text-[11px] font-bold text-slate-200 text-center">
+              ⬆️ 上向き均一 (0°)
+            </button>
+            <button data-face-preset="diag_fixed" class="face-preset-btn ui-btn py-1.5 px-2 rounded-lg bg-[#232b38] hover:bg-slate-700 border border-slate-600 text-[11px] font-bold text-slate-200 text-center">
+              📐 斜め均一 (45°)
+            </button>
+            <button data-face-preset="front_fixed" class="face-preset-btn col-span-2 ui-btn py-1.5 px-2 rounded-lg bg-[#232b38] hover:bg-slate-700 border border-slate-600 text-[11px] font-bold text-slate-200 text-center">
+              ⏺️ 前向き均一 (90°正面)
+            </button>
+          </div>
+
+          <!-- 1輪リアルタイム角度プレビューウィンドウ -->
+          <div id="flower-angle-preview" class="bg-[#121722] p-2.5 rounded-xl border border-slate-600/90 space-y-2 shadow-inner">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold text-amber-300">🔍 1輪CG向きプレビュー</span>
+              <span id="val-preview-angle-desc" class="text-[11px] font-bold text-blue-300">0° 真上向き（側面カップ・ガク）</span>
+            </div>
+            <div class="flex items-center gap-3">
+              <div class="relative w-24 h-24 shrink-0 rounded-lg bg-[#0b0f17] border border-slate-700 flex items-center justify-center overflow-hidden">
+                <canvas id="cv-flower-preview" width="144" height="144" class="w-full h-full"></canvas>
+              </div>
+              <div class="flex-1 space-y-2 min-w-0">
+                <div class="flex items-center justify-between text-[11px]">
+                  <span class="text-slate-400">確認角度バー</span>
+                  <span id="val-preview-angle" class="font-bold text-white">0°</span>
+                </div>
+                <input type="range" id="sl-preview-angle" min="0" max="90" step="5" value="0" class="w-full">
+                <div class="flex items-center justify-between text-[10px] text-slate-400">
+                  <span>0° 上向(横顔)</span>
+                  <span>45° 斜め</span>
+                  <span>90° 前向(正面)</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 開始角度・終了角度スライダー -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <div class="flex justify-between text-[11px] mb-1">
+                <span class="text-slate-400">開始花面 (0°上向)</span>
+                <span id="val-common-face-start" class="font-bold text-blue-400">0°</span>
+              </div>
+              <input type="range" id="inp-common-face-start" min="0" max="90" step="5" value="0" class="w-full">
+            </div>
+            <div>
+              <div class="flex justify-between text-[11px] mb-1">
+                <span class="text-slate-400">終了花面 (90°前向)</span>
+                <span id="val-common-face-end" class="font-bold text-emerald-400">85°</span>
+              </div>
+              <input type="range" id="inp-common-face-end" min="0" max="90" step="5" value="85" class="w-full">
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= タブ3: 祭壇・遺影・背景 ================= -->
+      <section id="tab-panel-stage" class="tab-panel hidden space-y-3">
+        <!-- 1. 祭壇土台＆腰布設定 -->
+        <div class="bg-[#1b2332] p-2.5 rounded-xl border border-slate-700/80 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-sky-300">⛩️ 祭壇ベース・腰布（ドレープ）</span>
+            <label class="flex items-center gap-1.5 text-[11px] font-bold text-slate-300 cursor-pointer">
+              <input type="checkbox" id="chk-grid" checked class="accent-sky-400 w-4 h-4">
+              50cm目盛線
+            </label>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <div class="flex justify-between text-[11px] mb-1">
+                <span class="text-slate-400">祭壇の横幅</span>
+                <span id="val-altar-width" class="font-bold text-sky-400">360 cm</span>
+              </div>
+              <input type="range" id="inp-altar-width" min="180" max="720" step="30" value="360" class="w-full">
+            </div>
+            <div>
+              <div class="flex justify-between text-[11px] mb-1">
+                <span class="text-slate-400">ひな壇段数</span>
+                <span id="val-altar-tiers" class="font-bold text-sky-400">3 段</span>
+              </div>
+              <input type="range" id="inp-altar-tiers" min="1" max="5" step="1" value="3" class="w-full">
+            </div>
+          </div>
+          <div>
+            <div class="text-[11px] text-slate-400 mb-1.5">腰布（ドレープ）カラー</div>
+            <div id="cloth-swatches" class="grid grid-cols-6 gap-1.5"></div>
+          </div>
+        </div>
+
+        <!-- 2. 式場背景＆照明 -->
+        <div class="bg-[#1b2332] p-2.5 rounded-xl border border-slate-700/80 space-y-2.5">
+          <div class="text-xs font-bold text-amber-300">🏛️ 式場背景・スポットライト照明</div>
+          <div id="bg-presets" class="grid grid-cols-3 gap-1.5"></div>
+          <div>
+            <div class="flex justify-between text-[11px] mb-1">
+              <span class="text-slate-400">スポット照明の強さ</span>
+              <span id="val-spotlight" class="font-bold text-amber-300">55 %</span>
+            </div>
+            <input type="range" id="inp-spotlight" min="0" max="100" step="5" value="55" class="w-full">
+          </div>
+        </div>
+
+        <!-- 3. 遺影写真・額縁設定 -->
+        <div class="bg-[#1b2332] p-2.5 rounded-xl border border-slate-700/80 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-emerald-300">🖼️ 遺影写真・額縁パーツ</span>
+            <label class="flex items-center gap-1.5 text-[11px] font-bold text-slate-300 cursor-pointer">
+              <input type="checkbox" id="chk-portrait-show" checked class="accent-emerald-400 w-4 h-4">
+              遺影を表示
+            </label>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <div class="text-[11px] text-slate-400 mb-1">写真サイズ規格</div>
+              <select id="sel-portrait-size" class="w-full bg-[#121722] border border-slate-600 rounded-lg px-2 py-1.5 text-xs font-bold text-slate-100">
+                <option value="yotsugiri">四切 (25.4×30.5cm)</option>
+                <option value="daiyotsu" selected>大四切 (27.9×35.6cm)</option>
+                <option value="hansetsu">半切 (35.6×43.2cm)</option>
+                <option value="monitor">モニター (45.0×60.0cm)</option>
+                <option value="custom">自由サイズ指定 (cm)</option>
+              </select>
+            </div>
+            <div>
+              <div class="text-[11px] text-slate-400 mb-1">表示前後位置</div>
+              <select id="sel-portrait-z" class="w-full bg-[#121722] border border-slate-600 rounded-lg px-2 py-1.5 text-xs font-bold text-slate-100">
+                <option value="back" selected>メイン花材の奥</option>
+                <option value="front">前面装飾の手前</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="portrait-custom-dims" class="hidden grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-[11px] text-slate-400">幅 (cm)</label>
+              <input type="number" id="inp-portrait-w" min="10" max="150" value="35" class="w-full bg-[#121722] border border-slate-600 rounded-lg px-2 py-1 text-xs font-bold text-white">
+            </div>
+            <div>
+              <label class="text-[11px] text-slate-400">高さ (cm)</label>
+              <input type="number" id="inp-portrait-h" min="10" max="150" value="45" class="w-full bg-[#121722] border border-slate-600 rounded-lg px-2 py-1 text-xs font-bold text-white">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <div class="text-[11px] text-slate-400 mb-1">額縁カラー</div>
+              <select id="sel-frame-color" class="w-full bg-[#121722] border border-slate-600 rounded-lg px-2 py-1.5 text-xs font-bold text-slate-100">
+                <option value="black" selected>黒漆調フレーム</option>
+                <option value="pearl">パールホワイト</option>
+                <option value="wood">ブラウン木目</option>
+                <option value="gold">アンティーク金縁</option>
+              </select>
+            </div>
+            <div>
+              <div class="text-[11px] text-slate-400 mb-1">リボン装飾</div>
+              <select id="sel-ribbon" class="w-full bg-[#121722] border border-slate-600 rounded-lg px-2 py-1.5 text-xs font-bold text-slate-100">
+                <option value="black" selected>黒リボンあり</option>
+                <option value="gray">グレーリボンあり</option>
+                <option value="none">リボンなし</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 pt-1">
+            <label class="flex-1 ui-btn py-2 px-3 rounded-lg bg-slate-700 hover:bg-slate-600 border border-slate-500 text-xs font-bold text-center text-white cursor-pointer">
+              📁 端末から写真読込
+              <input type="file" id="inp-portrait-file" accept="image/*" class="hidden">
+            </label>
+            <button id="btn-portrait-center" class="ui-btn py-2 px-3 rounded-lg bg-[#232b38] hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200">
+              中央へ戻す
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </footer>
+
+<script>
+"use strict";
+
+/* ============================================================================
+   1. 定数・マスターデータ定義
+   ============================================================================ */
+const FLOWERS = [
+  { id: "kik_white",    name: "白菊",   short: "白菊",   defaultSize: 95,  colorable: false, defaultColor: "#ffffff" },
+  { id: "spray_mum",    name: "SPマム", short: "SPマム", defaultSize: 85,  colorable: false, defaultColor: "#ffffff" },
+  { id: "kasumi",       name: "カスミ", short: "カスミ", defaultSize: 90,  colorable: false, defaultColor: "#ffffff" },
+  { id: "carnation",    name: "カーネ", short: "カーネ", defaultSize: 75,  colorable: true,  defaultColor: "#f472b6" },
+  { id: "sp_carnation", name: "SPカーネ", short: "SPカーネ", defaultSize: 70, colorable: true, defaultColor: "#f9a8d4" },
+  { id: "rose",         name: "バラ",   short: "バラ",   defaultSize: 80,  colorable: true,  defaultColor: "#ec4899" },
+  { id: "lisianthus",   name: "トルコ", short: "トルコ", defaultSize: 85,  colorable: true,  defaultColor: "#e9d5ff" },
+  { id: "foliage",      name: "葉物",   short: "葉物",   defaultSize: 110, colorable: false, defaultColor: "#2d6a4f" }
+];
+
+const COLOR_SWATCHES = [
+  { name: "ピュアホワイト", hex: "#ffffff" },
+  { name: "クリーム白",     hex: "#fef9c3" },
+  { name: "淡いピンク",     hex: "#fbcfe8" },
+  { name: "桜ピンク",       hex: "#f472b6" },
+  { name: "濃ピンク",       hex: "#db2777" },
+  { name: "サーモン",       hex: "#fda4af" },
+  { name: "レモンイエロー", hex: "#fde047" },
+  { name: "山吹イエロー",   hex: "#f59e0b" },
+  { name: "ラベンダー",     hex: "#d8b4fe" },
+  { name: "ロイヤルパープル", hex: "#9333ea" }
+];
+
+const CLOTH_COLORS = [
+  { id: "white",  name: "白布",     base: "#f1f5f9", fold: "#cbd5e1", hi: "#ffffff" },
+  { id: "purple", name: "紫布",     base: "#581c87", fold: "#3b0764", hi: "#7e22ce" },
+  { id: "navy",   name: "濃紺",     base: "#1e3a8a", fold: "#172554", hi: "#2563eb" },
+  { id: "silver", name: "シルバー", base: "#94a3b8", fold: "#64748b", hi: "#cbd5e1" },
+  { id: "sky",    name: "水色",     base: "#0284c7", fold: "#0369a1", hi: "#38bdf8" },
+  { id: "black",  name: "黒布",     base: "#1e293b", fold: "#090d14", hi: "#334155" }
+];
+
+const BG_PRESETS = [
+  { id: "dark_wood",  name: "ダーク木目" },
+  { id: "light_wood", name: "白木調ホール" },
+  { id: "white_wall", name: "白壁式場" },
+  { id: "black_curtain", name: "黒幕ステージ" },
+  { id: "light_up",   name: "幻想ライト" }
+];
+
+const PORTRAIT_SPECS = {
+  yotsugiri: { w: 25.4, h: 30.5, label: "四切" },
+  daiyotsu:  { w: 27.9, h: 35.6, label: "大四切" },
+  hansetsu:  { w: 35.6, h: 43.2, label: "半切" },
+  monitor:   { w: 45.0, h: 60.0, label: "モニター" }
+};
+
+/* ============================================================================
+   2. アプリケーション状態（State）
+   ============================================================================ */
+const state = {
+  // ビューポート（ワールド座標系: 原点 (0, 0) = 祭壇最下段の中央床接地面、単位: cm、Y上向き負）
+  scale: 1.5,          // px per cm
+  panX: 0,             // canvas center X offset
+  panY: 0,             // canvas bottom-tier Y offset
+  panMode: false,
+
+  // 描画ツール＆花材
+  activeLayer: "main", // 'foliage' | 'main' | 'front'
+  strokeTool: "pen",   // 'pen' | 'brush' | 'face' | 'eraser'
+  mirror: true,
+  flowerId: "kik_white",
+  colorHex: "#ffffff",
+  colorName: "ピュアホワイト",
+
+  // ペン・筆・花面パラメータ
+  penSize: 95,         // mm
+  penSpacing: 85,      // %
+  brushSizeStart: 120, // mm
+  brushSizeEnd: 45,    // mm
+  brushSpaceStart: 70, // %
+  brushSpaceEnd: 135,  // %
+  faceSize: 95,        // mm
+  faceSpacing: 85,     // %
+  eraserSize: 120,     // mm
+
+  // 全モード共通：カーブ追従＆開始→終了花面角度（0°上向き〜90°前向き）
+  curveFollow: true,
+  commonFaceStart: 0,
+  commonFaceEnd: 85,
+  previewAngleDeg: 0,
+
+  // 祭壇・背景・照明
+  altarWidthCm: 360,
+  altarTiers: 3,
+  showGrid: true,
+  clothId: "white",
+  bgId: "dark_wood",
+  spotlight: 55,
+
+  // 遺影写真・額縁
+  portrait: {
+    show: true,
+    spec: "daiyotsu",
+    wCm: 27.9,
+    hCm: 35.6,
+    xCm: 0,
+    yCm: -115, // 祭壇上部中央に配置
+    zOrder: "back", // 'back' | 'front'
+    frameColor: "black",
+    ribbon: "black",
+    image: null
+  },
+
+  // レイヤー別確定スタンプ配列
+  layers: {
+    foliage: [],
+    main: [],
+    front: []
+  },
+  history: [],
+  redoStack: [],
+
+  // ドロワー開閉状態（初期は閉じてキャンバス最大化）
+  activeTab: null
+};
+
+/* ============================================================================
+   3. キャンバス・座標変換（1対1完全一致・反転バグゼロ保証）
+   ============================================================================ */
+const stageEl = document.getElementById("canvas-stage");
+const mainCanvas = document.getElementById("main-canvas");
+const ctx = mainCanvas.getContext("2d");
+let dpr = 1;
+
+function getAltarDimensionsCm() {
+  const tierHeightCm = 24;
+  const skirtHeightCm = 68;
+  const totalAltarHeightCm = skirtHeightCm + state.altarTiers * tierHeightCm;
+  return { tierHeightCm, skirtHeightCm, totalAltarHeightCm };
+}
+
+function screenToWorldCm(clientX, clientY) {
+  const rect = mainCanvas.getBoundingClientRect();
+  const sx = clientX - rect.left;
+  const sy = clientY - rect.top;
+  return {
+    x: (sx - state.panX) / state.scale,
+    y: (sy - state.panY) / state.scale
+  };
+}
+
+function worldCmToScreen(wx, wy) {
+  return {
+    x: wx * state.scale + state.panX,
+    y: wy * state.scale + state.panY
+  };
+}
+
+function fitAltarToViewport(showFeedback) {
+  const rect = stageEl.getBoundingClientRect();
+  if (rect.width < 10 || rect.height < 10) return;
+
+  const { totalAltarHeightCm } = getAltarDimensionsCm();
+  const portraitTopY = state.portrait.show ? (state.portrait.yCm - state.portrait.hCm * 0.5 - 12) : -totalAltarHeightCm;
+  const topWorldY = Math.min(-totalAltarHeightCm - 18, portraitTopY);
+  const bottomWorldY = 14;
+  const worldHeightCm = bottomWorldY - topWorldY;
+  const worldWidthCm = state.altarWidthCm + 44; // 左右に余裕を持たせる
+
+  const scaleX = rect.width / worldWidthCm;
+  const scaleY = rect.height / worldHeightCm;
+  state.scale = Math.max(0.35, Math.min(6.0, Math.min(scaleX, scaleY)));
+
+  state.panX = rect.width * 0.5;
+  const centerWorldY = (topWorldY + bottomWorldY) * 0.5;
+  state.panY = rect.height * 0.5 - centerWorldY * state.scale;
+
+  updateZoomBadge();
+  renderMainCanvas();
+  if (showFeedback) showToast("祭壇全体を画面中央にフィットしました");
+}
+
+function updateZoomBadge() {
+  const pct = Math.round((state.scale / 1.5) * 100);
+  const el = document.getElementById("zoom-indicator");
+  if (el) el.textContent = `表示: ${pct}%`;
+}
+
+function resizeCanvas(keepView) {
+  const rect = stageEl.getBoundingClientRect();
+  if (rect.width < 10 || rect.height < 10) return;
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  mainCanvas.width = Math.round(rect.width * dpr);
+  mainCanvas.height = Math.round(rect.height * dpr);
+  if (!keepView) {
+    fitAltarToViewport(false);
+  } else {
+    renderMainCanvas();
+  }
+}
+
+/* ============================================================================
+   4. 高速3D遠近CG花材スプライト生成エンジン（0°上向〜90°前向）
+   ============================================================================ */
+const spriteCache = new Map();
+
+function hexToRgb(hex) {
+  const clean = (hex || "#ffffff").replace("#", "");
+  const num = parseInt(clean.length === 3 ? clean.split("").map(c => c + c).join("") : clean, 16);
+  return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+}
+
+function shadeRgb(rgb, factor) {
+  const r = Math.min(255, Math.max(0, Math.round(rgb.r * factor)));
+  const g = Math.min(255, Math.max(0, Math.round(rgb.g * factor)));
+  const b = Math.min(255, Math.max(0, Math.round(rgb.b * factor)));
+  return `rgb(${r},${g},${b})`;
+}
+
+function mulberry32(seed) {
+  return function() {
+    let t = seed += 0x6D2B79F5;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function getActiveFlowerColor() {
+  const f = FLOWERS.find(item => item.id === state.flowerId);
+  if (!f) return "#ffffff";
+  return f.colorable ? state.colorHex : f.defaultColor;
+}
+
+function getFlowerSprite(flowerId, colorHex, angleDeg) {
+  const qAngle = Math.round(Math.min(90, Math.max(0, angleDeg)) / 5) * 5;
+  const key = `${flowerId}_${colorHex}_${qAngle}_v5`;
+  if (spriteCache.has(key)) return spriteCache.get(key);
+
+  const size = 160;
+  const off = document.createElement("canvas");
+  off.width = size;
+  off.height = size;
+  const c = off.getContext("2d");
+  const cx = size / 2;
+  const cy = size / 2;
+  const R = size * 0.38;
+
+  const rad = (qAngle * Math.PI) / 180;
+  const sinA = Math.sin(rad); // 0=真上向き（横顔カップ・ガク）, 1=真前向き（丸い正面）
+  const cosA = Math.cos(rad); // 1=真上向き, 0=真前向き
+  const rgb = hexToRgb(colorHex);
+  const rand = mulberry32(qAngle * 131 + flowerId.length * 977);
+
+  c.save();
+  c.shadowColor = "rgba(0, 0, 0, 0.45)";
+  c.shadowBlur = 8;
+  c.shadowOffsetX = 1.5;
+  c.shadowOffsetY = 4;
+
+  // 1. 背面葉物
+  if (flowerId === "foliage") {
+    c.translate(cx, cy);
+    c.scale(1, 0.72 + 0.28 * sinA);
+    const leafAngles = [-0.85, -0.4, 0.05, 0.5, 0.95, 2.3, -2.2];
+    leafAngles.forEach((la, idx) => {
+      c.save();
+      c.rotate(la);
+      const lLen = R * (idx < 5 ? 1.05 : 0.78);
+      const lWid = R * 0.34;
+      const g = c.createLinearGradient(0, 0, lLen, 0);
+      g.addColorStop(0, "#143627");
+      g.addColorStop(0.5, idx % 2 === 0 ? "#2d6a4f" : "#40916c");
+      g.addColorStop(1, "#52b788");
+      c.fillStyle = g;
+      c.beginPath();
+      c.moveTo(0, 0);
+      c.quadraticCurveTo(lLen * 0.45, -lWid, lLen, 0);
+      c.quadraticCurveTo(lLen * 0.45, lWid, 0, 0);
+      c.fill();
+      c.strokeStyle = "rgba(183, 228, 199, 0.35)";
+      c.lineWidth = 1.2;
+      c.beginPath();
+      c.moveTo(4, 0);
+      c.lineTo(lLen * 0.85, 0);
+      c.stroke();
+      c.restore();
+    });
+    c.restore();
+    spriteCache.set(key, off);
+    return off;
+  }
+
+  // 2. カスミソウ
+  if (flowerId === "kasumi") {
+    c.translate(cx, cy + cosA * R * 0.12);
+    c.shadowBlur = 4;
+    c.strokeStyle = "rgba(134, 239, 172, 0.65)";
+    c.lineWidth = 1.3;
+    const twigs = 16;
+    for (let i = 0; i < twigs; i++) {
+      const a = (i / twigs) * Math.PI * 2 + rand() * 0.35;
+      const len = R * (0.42 + rand() * 0.52);
+      const bx = Math.cos(a) * len;
+      const by = Math.sin(a) * len * (0.55 + 0.45 * sinA) - cosA * R * 0.18;
+      c.beginPath();
+      c.moveTo(0, cosA * R * 0.25);
+      c.quadraticCurveTo(bx * 0.45, by * 0.5 + 6, bx, by);
+      c.stroke();
+
+      for (let k = 0; k < 2; k++) {
+        const fx = bx * (0.68 + k * 0.32) + (rand() - 0.5) * 9;
+        const fy = by * (0.68 + k * 0.32) + (rand() - 0.5) * 8;
+        const fr = 3.4 + rand() * 2.4;
+        const fg = c.createRadialGradient(fx - 1, fy - 1, 0.5, fx, fy, fr);
+        fg.addColorStop(0, "#ffffff");
+        fg.addColorStop(0.75, "#f1f5f9");
+        fg.addColorStop(1, "rgba(203,213,225,0.2)");
+        c.fillStyle = fg;
+        c.beginPath();
+        c.arc(fx, fy, fr, 0, Math.PI * 2);
+        c.fill();
+      }
+    }
+    c.restore();
+    spriteCache.set(key, off);
+    return off;
+  }
+
+  // 3. 3D遠近・花面描き分けレンダラ（0°＝側面ガク＆カップ、90°＝真円正面）
+  function renderSingle3DBloom(bx, by, bR, headTiltOffset) {
+    const localAngle = Math.min(90, Math.max(0, qAngle + headTiltOffset));
+    const lRad = (localAngle * Math.PI) / 180;
+    const sA = Math.sin(lRad);
+    const cA = Math.cos(lRad);
+
+    const headCy = by - cA * bR * 0.14;
+    const faceSquashY = 0.28 + 0.72 * sA;
+    const cupDepth = bR * 0.68 * cA;
+
+    c.save();
+
+    // A. 緑の茎＆総苞片（ガク）：0°〜70°で見える
+    if (cA > 0.12) {
+      const calyxBaseY = headCy + cupDepth * 0.78;
+      c.save();
+      c.globalAlpha = Math.min(1, cA * 1.25);
+
+      c.strokeStyle = "#365314";
+      c.lineWidth = Math.max(3, bR * 0.14);
+      c.lineCap = "round";
+      c.beginPath();
+      c.moveTo(bx, calyxBaseY);
+      c.lineTo(bx, calyxBaseY + bR * 0.34 * cA);
+      c.stroke();
+
+      const sepCount = 7;
+      for (let s = 0; s < sepCount; s++) {
+        const st = (s / (sepCount - 1)) * 2 - 1;
+        const sx = bx + st * bR * 0.44;
+        const sy = calyxBaseY - (1 - Math.abs(st)) * bR * 0.06;
+        const sAng = st * 0.65;
+        c.save();
+        c.translate(sx, sy);
+        c.rotate(sAng);
+        const sg = c.createLinearGradient(0, -bR * 0.24, 0, bR * 0.14);
+        sg.addColorStop(0, "#65a30d");
+        sg.addColorStop(0.55, "#4d7c0f");
+        sg.addColorStop(1, "#1a2e05");
+        c.fillStyle = sg;
+        c.beginPath();
+        c.ellipse(0, -bR * 0.06, bR * 0.13, bR * 0.22 * (0.45 + 0.55 * cA), 0, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+      }
+      c.restore();
+    }
+
+    // B. 側面カップ外周（お椀型に立ち上がる花弁の側面）
+    if (cA > 0.08) {
+      c.save();
+      const cupW = bR * 0.96;
+      const cupBottomY = headCy + cupDepth;
+
+      const cupGrad = c.createLinearGradient(bx, headCy - bR * 0.1, bx, cupBottomY);
+      if (flowerId === "kik_white" || flowerId === "spray_mum") {
+        cupGrad.addColorStop(0, "#ffffff");
+        cupGrad.addColorStop(0.55, "#e2e8f0");
+        cupGrad.addColorStop(1, "#94a3b8");
+      } else {
+        cupGrad.addColorStop(0, shadeRgb(rgb, 1.08));
+        cupGrad.addColorStop(0.55, shadeRgb(rgb, 0.86));
+        cupGrad.addColorStop(1, shadeRgb(rgb, 0.52));
+      }
+      c.fillStyle = cupGrad;
+      c.beginPath();
+      c.moveTo(bx - cupW, headCy);
+      c.bezierCurveTo(bx - cupW * 0.92, cupBottomY + bR * 0.08 * cA, bx + cupW * 0.92, cupBottomY + bR * 0.08 * cA, bx + cupW, headCy);
+      c.closePath();
+      c.fill();
+
+      const sidePetals = flowerId === "kik_white" ? 15 : 9;
+      for (let sp = 0; sp < sidePetals; sp++) {
+        const u = (sp / (sidePetals - 1)) * 2 - 1;
+        const pxTop = bx + u * cupW * 0.92;
+        const pxBot = bx + u * cupW * 0.42;
+        const pyTop = headCy + Math.sqrt(Math.max(0, 1 - u * u)) * bR * faceSquashY * 0.45;
+        const pyBot = cupBottomY - (1 - u * u) * bR * 0.04;
+        const pWid = (cupW / sidePetals) * 1.35;
+
+        const pg = c.createLinearGradient(pxBot, pyBot, pxTop, pyTop);
+        if (flowerId === "kik_white" || flowerId === "spray_mum") {
+          pg.addColorStop(0, "#94a3b8");
+          pg.addColorStop(0.45, "#f1f5f9");
+          pg.addColorStop(1, "#ffffff");
+        } else {
+          pg.addColorStop(0, shadeRgb(rgb, 0.55));
+          pg.addColorStop(0.5, shadeRgb(rgb, 0.9));
+          pg.addColorStop(1, shadeRgb(rgb, 1.15));
+        }
+        c.fillStyle = pg;
+        c.strokeStyle = flowerId === "kik_white" ? "rgba(100,116,139,0.32)" : shadeRgb(rgb, 0.55);
+        c.lineWidth = 0.85;
+
+        c.beginPath();
+        c.moveTo(pxBot, pyBot);
+        c.quadraticCurveTo(pxTop - pWid * 0.5, (pyTop + pyBot) * 0.5, pxTop, pyTop - bR * 0.06 * cA);
+        c.quadraticCurveTo(pxTop + pWid * 0.5, (pyTop + pyBot) * 0.5, pxBot, pyBot);
+        c.fill();
+        c.stroke();
+      }
+      c.restore();
+    }
+
+    // C. 花面トップ（0°では細長い楕円口、45°で斜め楕円、90°で真円正面）
+    c.save();
+    c.translate(bx, headCy);
+    c.scale(1, faceSquashY);
+
+    if (flowerId === "kik_white") {
+      const layersCount = 6;
+      for (let l = 0; l < layersCount; l++) {
+        const t = l / (layersCount - 1);
+        const petals = Math.round(32 - t * 14);
+        const pLen = bR * (1.0 - t * 0.56);
+        const pWid = bR * (0.15 - t * 0.04);
+        for (let i = 0; i < petals; i++) {
+          const a = (i / petals) * Math.PI * 2 + l * 0.37 + (rand() - 0.5) * 0.04;
+          c.save();
+          c.rotate(a);
+          const grad = c.createLinearGradient(0, 0, pLen, 0);
+          grad.addColorStop(0, t > 0.62 ? "#d9f99d" : "#cbd5e1");
+          grad.addColorStop(0.45, "#f1f5f9");
+          grad.addColorStop(1, "#ffffff");
+          c.fillStyle = grad;
+          c.strokeStyle = "rgba(148, 163, 184, 0.38)";
+          c.lineWidth = 0.8;
+          c.beginPath();
+          c.moveTo(0, 0);
+          c.quadraticCurveTo(pLen * 0.55, -pWid, pLen, 0);
+          c.quadraticCurveTo(pLen * 0.55, pWid, 0, 0);
+          c.fill();
+          c.stroke();
+          c.restore();
+        }
+      }
+      const coreG = c.createRadialGradient(-2, -2, 1, 0, 0, bR * 0.23);
+      coreG.addColorStop(0, "#fef9c3");
+      coreG.addColorStop(0.65, "#bef264");
+      coreG.addColorStop(1, "rgba(226,232,240,0)");
+      c.fillStyle = coreG;
+      c.beginPath();
+      c.arc(0, 0, bR * 0.23, 0, Math.PI * 2);
+      c.fill();
+
+    } else if (flowerId === "spray_mum") {
+      const count = 20;
+      for (let i = 0; i < count; i++) {
+        const a = (i / count) * Math.PI * 2;
+        c.save();
+        c.rotate(a);
+        const g = c.createLinearGradient(0, 0, bR, 0);
+        g.addColorStop(0, "#cbd5e1");
+        g.addColorStop(0.45, "#f8fafc");
+        g.addColorStop(1, "#ffffff");
+        c.fillStyle = g;
+        c.beginPath();
+        c.ellipse(bR * 0.52, 0, bR * 0.48, bR * 0.16, 0, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+      }
+      const cg = c.createRadialGradient(-1, -1, 1, 0, 0, bR * 0.27);
+      cg.addColorStop(0, "#d9f99d");
+      cg.addColorStop(0.65, "#65a30d");
+      cg.addColorStop(1, "#365314");
+      c.fillStyle = cg;
+      c.beginPath();
+      c.arc(0, 0, bR * 0.26, 0, Math.PI * 2);
+      c.fill();
+
+    } else if (flowerId === "carnation" || flowerId === "sp_carnation") {
+      const rings = 5;
+      for (let rIdx = 0; rIdx < rings; rIdx++) {
+        const t = rIdx / (rings - 1);
+        const radRing = bR * (1.0 - t * 0.62);
+        const segs = Math.round(14 - t * 6);
+        for (let s = 0; s < segs; s++) {
+          const a = (s / segs) * Math.PI * 2 + rIdx * 0.5;
+          c.save();
+          c.rotate(a);
+          const g = c.createLinearGradient(0, 0, radRing, 0);
+          g.addColorStop(0, shadeRgb(rgb, 0.55));
+          g.addColorStop(0.6, shadeRgb(rgb, 0.92));
+          g.addColorStop(1, shadeRgb(rgb, 1.16));
+          c.fillStyle = g;
+          c.strokeStyle = shadeRgb(rgb, 0.65);
+          c.lineWidth = 0.9;
+          c.beginPath();
+          c.moveTo(0, 0);
+          const w = radRing * 0.45;
+          c.lineTo(radRing * 0.78, -w);
+          c.lineTo(radRing * 0.98, -w * 0.55);
+          c.lineTo(radRing * 0.88, -w * 0.15);
+          c.lineTo(radRing * 1.02,  w * 0.15);
+          c.lineTo(radRing * 0.90,  w * 0.55);
+          c.lineTo(radRing * 0.78,  w);
+          c.closePath();
+          c.fill();
+          c.stroke();
+          c.restore();
+        }
+      }
+
+    } else if (flowerId === "rose") {
+      const totalPetals = 22;
+      for (let i = 0; i < totalPetals; i++) {
+        const t = i / (totalPetals - 1);
+        const pR = bR * (0.98 - t * 0.72);
+        const angle = i * 2.39996;
+        c.save();
+        c.rotate(angle);
+        const g = c.createRadialGradient(pR * 0.1, 0, pR * 0.1, pR * 0.35, 0, pR * 1.05);
+        g.addColorStop(0, shadeRgb(rgb, 0.50));
+        g.addColorStop(0.65, shadeRgb(rgb, 0.95));
+        g.addColorStop(0.92, shadeRgb(rgb, 1.18));
+        g.addColorStop(1, shadeRgb(rgb, 0.85));
+        c.fillStyle = g;
+        c.strokeStyle = shadeRgb(rgb, 0.58);
+        c.lineWidth = 1.0;
+
+        c.beginPath();
+        c.moveTo(-pR * 0.15, -pR * 0.45);
+        c.bezierCurveTo(pR * 0.55, -pR * 0.95, pR * 1.08, -pR * 0.45, pR * 1.02, 0);
+        c.bezierCurveTo(pR * 1.08,  pR * 0.45, pR * 0.55,  pR * 0.95, -pR * 0.15, pR * 0.45);
+        c.closePath();
+        c.fill();
+        c.stroke();
+        c.restore();
+      }
+
+    } else if (flowerId === "lisianthus") {
+      const outerCount = 6;
+      for (let i = 0; i < outerCount; i++) {
+        const a = (i / outerCount) * Math.PI * 2;
+        c.save();
+        c.rotate(a);
+        const g = c.createRadialGradient(0, 0, bR * 0.1, 0, 0, bR);
+        g.addColorStop(0, shadeRgb(rgb, 0.60));
+        g.addColorStop(0.55, shadeRgb(rgb, 0.98));
+        g.addColorStop(1, shadeRgb(rgb, 1.15));
+        c.fillStyle = g;
+        c.strokeStyle = shadeRgb(rgb, 0.72);
+        c.lineWidth = 1.1;
+        c.beginPath();
+        c.moveTo(0, 0);
+        c.bezierCurveTo(bR * 0.4, -bR * 0.72, bR * 0.95, -bR * 0.58, bR * 0.98, -bR * 0.15);
+        c.quadraticCurveTo(bR * 0.92, 0, bR * 0.98, bR * 0.15);
+        c.bezierCurveTo(bR * 0.95, bR * 0.58, bR * 0.4, bR * 0.72, 0, 0);
+        c.fill();
+        c.stroke();
+        c.restore();
+      }
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2 + 0.4;
+        c.save();
+        c.rotate(a);
+        c.fillStyle = shadeRgb(rgb, 0.86);
+        c.beginPath();
+        c.ellipse(bR * 0.25, 0, bR * 0.32, bR * 0.26, 0, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+      }
+      c.fillStyle = "#a3e635";
+      c.beginPath();
+      c.arc(0, 0, bR * 0.11, 0, Math.PI * 2);
+      c.fill();
+    }
+
+    c.restore();
+    c.restore();
+  }
+
+  if (flowerId === "spray_mum" || flowerId === "sp_carnation") {
+    renderSingle3DBloom(cx - R * 0.36, cy - R * 0.22, R * 0.48, -6);
+    renderSingle3DBloom(cx + R * 0.36, cy - R * 0.16, R * 0.46, 0);
+    renderSingle3DBloom(cx + R * 0.02, cy + R * 0.30, R * 0.50, 8);
+  } else {
+    renderSingle3DBloom(cx, cy, R, 0);
+  }
+
+  c.restore();
+  spriteCache.set(key, off);
+  return off;
+}
+
+/* ============================================================================
+   5. カーブ追従＆ストロークサンプリング計算（1個目反転防止スムージング付き）
+   ============================================================================ */
+function resamplePolyline(pts) {
+  if (!pts || pts.length === 0) return [];
+  const res = [{ x: pts[0].x, y: pts[0].y, cum: 0 }];
+  let total = 0;
+  const stepCm = 0.8; // 8mm刻みで高密度サンプル
+  for (let i = 1; i < pts.length; i++) {
+    let a = pts[i - 1];
+    const b = pts[i];
+    let seg = Math.hypot(b.x - a.x, b.y - a.y);
+    while (seg >= stepCm) {
+      const f = stepCm / seg;
+      const nx = a.x + (b.x - a.x) * f;
+      const ny = a.y + (b.y - a.y) * f;
+      total += stepCm;
+      res.push({ x: nx, y: ny, cum: total });
+      a = { x: nx, y: ny };
+      seg = Math.hypot(b.x - a.x, b.y - a.y);
+    }
+  }
+  const last = pts[pts.length - 1];
+  const tail = res[res.length - 1];
+  const rem = Math.hypot(last.x - tail.x, last.y - tail.y);
+  if (rem > 0.1) {
+    total += rem;
+    res.push({ x: last.x, y: last.y, cum: total });
+  }
+  return res;
+}
+
+function pointAtDistance(samples, dist) {
+  if (samples.length === 0) return { x: 0, y: 0, tx: 1, ty: 0 };
+  if (samples.length === 1) return { x: samples[0].x, y: samples[0].y, tx: 1, ty: 0 };
+  const total = samples[samples.length - 1].cum;
+  const d = Math.max(0, Math.min(total, dist));
+
+  let lo = 0, hi = samples.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (samples[mid].cum < d) lo = mid + 1;
+    else hi = mid;
+  }
+  const idx = Math.max(1, lo);
+  const a = samples[idx - 1];
+  const b = samples[idx];
+  const seg = Math.max(0.0001, b.cum - a.cum);
+  const f = (d - a.cum) / seg;
+  const x = a.x + (b.x - a.x) * f;
+  const y = a.y + (b.y - a.y) * f;
+
+  // 前後3cm先読み移動平均で接線ベクトルを計算（描き始め1輪目の指ブレ反転を完全防止）
+  const lookBehind = Math.max(0, d - 3.0);
+  const lookAhead = Math.min(total, Math.max(2.2, d + 3.0));
+  const pBack = rawPosOnly(samples, lookBehind);
+  const pFwd = rawPosOnly(samples, lookAhead);
+  let dx = pFwd.x - pBack.x;
+  let dy = pFwd.y - pBack.y;
+  const len = Math.hypot(dx, dy);
+  if (len < 0.05) {
+    dx = b.x - a.x;
+    dy = b.y - a.y;
+  }
+  const norm = Math.max(0.0001, Math.hypot(dx, dy));
+  return { x, y, tx: dx / norm, ty: dy / norm };
+}
+
+function rawPosOnly(samples, dist) {
+  let lo = 0, hi = samples.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (samples[mid].cum < dist) lo = mid + 1;
+    else hi = mid;
+  }
+  const idx = Math.max(1, lo);
+  const a = samples[idx - 1];
+  const b = samples[idx];
+  const seg = Math.max(0.0001, b.cum - a.cum);
+  const f = (dist - a.cum) / seg;
+  return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f };
+}
+
+function computeCurveRollRad(tx, ty) {
+  if (!state.curveFollow) return 0;
+  // カーブの法線（上・外側向き）に花の天頂を合わせる（±75°制限で天地逆転を防止）
+  let ang = Math.atan2(ty, tx);
+  if (ang > Math.PI * 0.5) ang -= Math.PI;
+  if (ang < -Math.PI * 0.5) ang += Math.PI;
+  return Math.max(-1.3, Math.min(1.3, ang));
+}
+
+function generateFlowersFromStroke(rawPts) {
+  const samples = resamplePolyline(rawPts);
+  if (samples.length === 0) return [];
+  const totalLen = samples[samples.length - 1].cum;
+  const color = getActiveFlowerColor();
+  const stamps = [];
+
+  if (totalLen < 0.6) {
+    const sizeMm = state.strokeTool === "brush" ? state.brushSizeStart :
+                   state.strokeTool === "face"  ? state.faceSize : state.penSize;
+    stamps.push({
+      flowerId: state.flowerId,
+      color,
+      xCm: samples[0].x,
+      yCm: samples[0].y,
+      sizeCm: sizeMm / 10,
+      angleDeg: state.commonFaceStart,
+      rollRad: 0
+    });
+    return stamps;
+  }
+
+  let dist = 0;
+  let guard = 0;
+  while (dist <= totalLen && guard < 1200) {
+    guard++;
+    const t = totalLen > 0 ? Math.min(1, dist / totalLen) : 0;
+
+    let sizeMm, spacePct;
+    if (state.strokeTool === "brush") {
+      sizeMm = state.brushSizeStart + (state.brushSizeEnd - state.brushSizeStart) * t;
+      spacePct = state.brushSpaceStart + (state.brushSpaceEnd - state.brushSpaceStart) * t;
+    } else if (state.strokeTool === "face") {
+      sizeMm = state.faceSize;
+      spacePct = state.faceSpacing;
+    } else {
+      sizeMm = state.penSize;
+      spacePct = state.penSpacing;
+    }
+
+    const angleDeg = state.commonFaceStart + (state.commonFaceEnd - state.commonFaceStart) * t;
+    const pt = pointAtDistance(samples, dist);
+    const rollRad = computeCurveRollRad(pt.tx, pt.ty);
+    const sizeCm = sizeMm / 10;
+
+    stamps.push({
+      flowerId: state.flowerId,
+      color,
+      xCm: pt.x,
+      yCm: pt.y,
+      sizeCm,
+      angleDeg,
+      rollRad
+    });
+
+    const step = Math.max(0.8, sizeCm * (spacePct / 100));
+    dist += step;
+  }
+  return stamps;
+}
+
+/* ============================================================================
+   6. ステージ・祭壇・遺影・花材レンダリング
+   ============================================================================ */
+function drawBackground(w, h) {
+  const bg = state.bgId;
+  const grad = ctx.createLinearGradient(0, 0, 0, h);
+  if (bg === "dark_wood") {
+    grad.addColorStop(0, "#1c1410");
+    grad.addColorStop(0.65, "#2b1e16");
+    grad.addColorStop(1, "#120d0a");
+  } else if (bg === "light_wood") {
+    grad.addColorStop(0, "#d6c3a5");
+    grad.addColorStop(0.7, "#e6d7be");
+    grad.addColorStop(1, "#b8a282");
+  } else if (bg === "white_wall") {
+    grad.addColorStop(0, "#e2e8f0");
+    grad.addColorStop(0.75, "#f8fafc");
+    grad.addColorStop(1, "#cbd5e1");
+  } else if (bg === "black_curtain") {
+    grad.addColorStop(0, "#05070b");
+    grad.addColorStop(0.7, "#0f172a");
+    grad.addColorStop(1, "#020408");
+  } else {
+    grad.addColorStop(0, "#0c1428");
+    grad.addColorStop(0.6, "#1e1b4b");
+    grad.addColorStop(1, "#090d1a");
+  }
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  // 壁面縦ライン・プリーツテクスチャ
+  ctx.save();
+  if (bg === "dark_wood" || bg === "light_wood") {
+    ctx.strokeStyle = bg === "dark_wood" ? "rgba(0,0,0,0.35)" : "rgba(120,90,50,0.18)";
+    ctx.lineWidth = 1.5;
+    const panelW = Math.max(28, 45 * state.scale);
+    const startX = (state.panX % panelW) - panelW;
+    for (let x = startX; x < w; x += panelW) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, h);
+      ctx.stroke();
+    }
+  } else if (bg === "black_curtain") {
+    const foldW = Math.max(16, 22 * state.scale);
+    for (let x = 0; x < w; x += foldW) {
+      const fg = ctx.createLinearGradient(x, 0, x + foldW, 0);
+      fg.addColorStop(0, "rgba(255,255,255,0.04)");
+      fg.addColorStop(0.5, "rgba(0,0,0,0.5)");
+      fg.addColorStop(1, "rgba(255,255,255,0.03)");
+      ctx.fillStyle = fg;
+      ctx.fillRect(x, 0, foldW, h);
+    }
+  }
+  ctx.restore();
+
+  // スポットライト効果
+  if (state.spotlight > 0) {
+    const alpha = (state.spotlight / 100) * 0.42;
+    const spot = ctx.createRadialGradient(state.panX, h * 0.25, 20, state.panX, h * 0.45, Math.max(w, h) * 0.65);
+    spot.addColorStop(0, `rgba(255, 250, 230, ${alpha})`);
+    spot.addColorStop(0.55, `rgba(255, 248, 220, ${alpha * 0.35})`);
+    spot.addColorStop(1, "rgba(0, 0, 0, 0.35)");
+    ctx.fillStyle = spot;
+    ctx.fillRect(0, 0, w, h);
+  }
+}
+
+function drawAltarBase() {
+  const { tierHeightCm, skirtHeightCm, totalAltarHeightCm } = getAltarDimensionsCm();
+  const halfW = state.altarWidthCm * 0.5;
+  const cloth = CLOTH_COLORS.find(c => c.id === state.clothId) || CLOTH_COLORS[0];
+
+  const baseTopLeft = worldCmToScreen(-halfW, -skirtHeightCm);
+  const baseW = state.altarWidthCm * state.scale;
+  const skirtH = skirtHeightCm * state.scale;
+
+  // 床面ドロップシャドウ
+  ctx.save();
+  ctx.fillStyle = "rgba(0, 0, 0, 0.48)";
+  ctx.fillRect(baseTopLeft.x - 8, baseTopLeft.y + skirtH - 4, baseW + 16, 12);
+
+  // ひな壇（上段から下段へ描画）
+  for (let t = state.altarTiers; t >= 1; t--) {
+    const tierTopCm = -(skirtHeightCm + t * tierHeightCm);
+    const tierW = state.altarWidthCm * (1 - (t - 1) * 0.08);
+    const tl = worldCmToScreen(-tierW * 0.5, tierTopCm);
+    const tw = tierW * state.scale;
+    const th = tierHeightCm * state.scale;
+
+    const tg = ctx.createLinearGradient(0, tl.y, 0, tl.y + th);
+    tg.addColorStop(0, cloth.hi);
+    tg.addColorStop(0.25, cloth.base);
+    tg.addColorStop(1, cloth.fold);
+    ctx.fillStyle = tg;
+    ctx.fillRect(tl.x, tl.y, tw, th);
+
+    ctx.strokeStyle = "rgba(255,255,255,0.22)";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(tl.x, tl.y, tw, th);
+  }
+
+  // 腰布（プリーツひだ付きドレープ）
+  ctx.fillStyle = cloth.base;
+  ctx.fillRect(baseTopLeft.x, baseTopLeft.y, baseW, skirtH);
+
+  const pleatCount = Math.max(12, Math.round(state.altarWidthCm / 15));
+  const pleatW = baseW / pleatCount;
+  for (let i = 0; i < pleatCount; i++) {
+    const px = baseTopLeft.x + i * pleatW;
+    const pg = ctx.createLinearGradient(px, 0, px + pleatW, 0);
+    pg.addColorStop(0, cloth.fold);
+    pg.addColorStop(0.35, cloth.hi);
+    pg.addColorStop(0.75, cloth.base);
+    pg.addColorStop(1, cloth.fold);
+    ctx.fillStyle = pg;
+    ctx.fillRect(px, baseTopLeft.y, pleatW + 0.5, skirtH);
+  }
+
+  // 上端の水平ドレープ陰影
+  const topShadow = ctx.createLinearGradient(0, baseTopLeft.y, 0, baseTopLeft.y + 14);
+  topShadow.addColorStop(0, "rgba(0,0,0,0.42)");
+  topShadow.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = topShadow;
+  ctx.fillRect(baseTopLeft.x, baseTopLeft.y, baseW, 14);
+
+  // 50cm実寸ガイド線＆中央対称軸線
+  if (state.showGrid) {
+    const topGuide = worldCmToScreen(0, -totalAltarHeightCm - 15);
+    const botGuide = worldCmToScreen(0, 0);
+
+    // 50cm間隔の垂直目盛線
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.24)";
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 4]);
+    for (let cm = 50; cm <= halfW; cm += 50) {
+      [-cm, cm].forEach(gx => {
+        const p = worldCmToScreen(gx, 0);
+        ctx.beginPath();
+        ctx.moveTo(p.x, topGuide.y);
+        ctx.lineTo(p.x, botGuide.y);
+        ctx.stroke();
+      });
+    }
+    ctx.setLineDash([]);
+
+    // 中央対称軸線（ゴールド破線）
+    ctx.strokeStyle = state.mirror ? "rgba(251, 191, 36, 0.72)" : "rgba(148, 163, 184, 0.35)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    ctx.moveTo(topGuide.x, topGuide.y - 10);
+    ctx.lineTo(botGuide.x, botGuide.y + 4);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  ctx.restore();
+}
+
+function drawPortrait() {
+  const p = state.portrait;
+  if (!p.show) return;
+
+  const center = worldCmToScreen(p.xCm, p.yCm);
+  const wPx = p.wCm * state.scale;
+  const hPx = p.hCm * state.scale;
+  const x = center.x - wPx * 0.5;
+  const y = center.y - hPx * 0.5;
+  const frameThick = Math.max(4, Math.min(wPx, hPx) * 0.085);
+
+  ctx.save();
+  ctx.shadowColor = "rgba(0,0,0,0.6)";
+  ctx.shadowBlur = 14;
+  ctx.shadowOffsetY = 6;
+
+  // 額縁フレーム
+  let fCol1 = "#1e293b", fCol2 = "#090d14";
+  if (p.frameColor === "pearl") { fCol1 = "#ffffff"; fCol2 = "#cbd5e1"; }
+  else if (p.frameColor === "wood") { fCol1 = "#78350f"; fCol2 = "#451a03"; }
+  else if (p.frameColor === "gold") { fCol1 = "#fbbf24"; fCol2 = "#92400e"; }
+
+  const fg = ctx.createLinearGradient(x, y, x + wPx, y + hPx);
+  fg.addColorStop(0, fCol1);
+  fg.addColorStop(1, fCol2);
+  ctx.fillStyle = fg;
+  ctx.fillRect(x, y, wPx, hPx);
+
+  ctx.shadowColor = "transparent";
+
+  // 内側マット＆写真表示エリア
+  const ix = x + frameThick;
+  const iy = y + frameThick;
+  const iw = Math.max(4, wPx - frameThick * 2);
+  const ih = Math.max(4, hPx - frameThick * 2);
+
+  ctx.fillStyle = "#334155";
+  ctx.fillRect(ix, iy, iw, ih);
+
+  if (p.image) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(ix, iy, iw, ih);
+    ctx.clip();
+    const imgRatio = p.image.width / p.image.height;
+    const boxRatio = iw / ih;
+    let dw = iw, dh = ih, dx = ix, dy = iy;
+    if (imgRatio > boxRatio) {
+      dw = ih * imgRatio;
+      dx = ix - (dw - iw) * 0.5;
+    } else {
+      dh = iw / imgRatio;
+      dy = iy - (dh - ih) * 0.5;
+    }
+    ctx.drawImage(p.image, dx, dy, dw, dh);
+    ctx.restore();
+  } else {
+    // デフォルトシルエット表示
+    ctx.fillStyle = "#64748b";
+    ctx.beginPath();
+    ctx.arc(center.x, iy + ih * 0.36, Math.min(iw, ih) * 0.16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(center.x, iy + ih * 0.78, iw * 0.28, ih * 0.24, 0, Math.PI, 0);
+    ctx.fill();
+
+    if (iw > 36) {
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = `bold ${Math.max(9, Math.round(iw * 0.13))}px sans-serif`;
+      ctx.textAlign = "center";
+      ctx.fillText("遺影写真", center.x, iy + ih * 0.85);
+      ctx.font = `${Math.max(8, Math.round(iw * 0.09))}px sans-serif`;
+      ctx.fillStyle = "#cbd5e1";
+      ctx.fillText(`${p.wCm}×${p.hCm}cm`, center.x, iy + ih * 0.95);
+    }
+  }
+
+  // リボン装飾（左上・右上の斜めリボン）
+  if (p.ribbon !== "none") {
+    const rCol = p.ribbon === "black" ? "#0f172a" : "#64748b";
+    const rBand = Math.max(3, wPx * 0.08);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, wPx, hPx);
+    ctx.clip();
+    ctx.fillStyle = rCol;
+    // 左上斜め
+    ctx.beginPath();
+    ctx.moveTo(x, y + rBand * 2.4);
+    ctx.lineTo(x + rBand * 2.4, y);
+    ctx.lineTo(x + rBand * 3.5, y);
+    ctx.lineTo(x, y + rBand * 3.5);
+    ctx.closePath();
+    ctx.fill();
+    // 右上斜め
+    ctx.beginPath();
+    ctx.moveTo(x + wPx, y + rBand * 2.4);
+    ctx.lineTo(x + wPx - rBand * 2.4, y);
+    ctx.lineTo(x + wPx - rBand * 3.5, y);
+    ctx.lineTo(x + wPx, y + rBand * 3.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+function drawFlowerStampList(list) {
+  for (let i = 0; i < list.length; i++) {
+    const st = list[i];
+    const scr = worldCmToScreen(st.xCm, st.yCm);
+    const drawSizePx = st.sizeCm * state.scale * 1.32;
+    if (scr.x + drawSizePx < 0 || scr.x - drawSizePx > mainCanvas.width / dpr ||
+        scr.y + drawSizePx < 0 || scr.y - drawSizePx > mainCanvas.height / dpr) {
+      continue;
+    }
+    const spr = getFlowerSprite(st.flowerId, st.color, st.angleDeg);
+    ctx.save();
+    ctx.translate(scr.x, scr.y);
+    if (st.rollRad) ctx.rotate(st.rollRad);
+    ctx.drawImage(spr, -drawSizePx * 0.5, -drawSizePx * 0.5, drawSizePx, drawSizePx);
+    ctx.restore();
+  }
+}
+
+let activeStrokePts = [];
+let activePreviewStamps = [];
+
+function renderMainCanvas() {
+  const w = mainCanvas.width / dpr;
+  const h = mainCanvas.height / dpr;
+  if (w <= 0 || h <= 0) return;
+
+  ctx.save();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+
+  // 1. 式場背景＆照明
+  drawBackground(w, h);
+
+  // 2. 祭壇ベース・腰布・目盛線
+  drawAltarBase();
+
+  // 3. 遺影（奥設定時）
+  if (state.portrait.zOrder === "back") {
+    drawPortrait();
+  }
+
+  // 4. 3階層花材レイヤー
+  drawFlowerStampList(state.layers.foliage);
+  drawFlowerStampList(state.layers.main);
+  drawFlowerStampList(state.layers.front);
+
+  // 5. 現在なぞっているプレビューストローク
+  if (activePreviewStamps.length > 0) {
+    drawFlowerStampList(activePreviewStamps);
+  }
+
+  // 6. 遺影（手前設定時）
+  if (state.portrait.zOrder === "front") {
+    drawPortrait();
+  }
+
+  // 7. 消しゴムカーソル表示
+  if (state.strokeTool === "eraser" && activeStrokePts.length > 0) {
+    const last = activeStrokePts[activeStrokePts.length - 1];
+    const scr = worldCmToScreen(last.x, last.y);
+    const rPx = (state.eraserSize / 10) * state.scale;
+    ctx.strokeStyle = "#fb7185";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(scr.x, scr.y, rPx, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+/* ============================================================================
+   7. ポインター操作（描画・対称ミラー・消しゴム・遺影移動・パン＆ズーム）
+   ============================================================================ */
+let isPointerDown = false;
+let isDraggingPortrait = false;
+let portraitDragOffset = { x: 0, y: 0 };
+let panStartScreen = { x: 0, y: 0 };
+let panStartOffset = { x: 0, y: 0 };
+let pinchStartDist = 0;
+let pinchStartScale = 1;
+const activePointers = new Map();
+
+function pushUndoSnapshot() {
+  state.history.push(JSON.stringify(state.layers));
+  if (state.history.length > 40) state.history.shift();
+  state.redoStack = [];
+  syncUndoRedoButtons();
+}
+
+function undoAction() {
+  if (state.history.length === 0) return;
+  state.redoStack.push(JSON.stringify(state.layers));
+  const prev = JSON.parse(state.history.pop());
+  state.layers = prev;
+  syncUndoRedoButtons();
+  renderMainCanvas();
+  showToast("1手戻しました");
+}
+
+function redoAction() {
+  if (state.redoStack.length === 0) return;
+  state.history.push(JSON.stringify(state.layers));
+  const next = JSON.parse(state.redoStack.pop());
+  state.layers = next;
+  syncUndoRedoButtons();
+  renderMainCanvas();
+  showToast("やり直しました");
+}
+
+function syncUndoRedoButtons() {
+  document.getElementById("btn-undo").disabled = state.history.length === 0;
+  document.getElementById("btn-redo").disabled = state.redoStack.length === 0;
+}
+
+function eraseAtWorldPoint(wx, wy) {
+  const radCm = state.eraserSize / 10;
+  const targets = state.mirror ? [{ x: wx, y: wy }, { x: -wx, y: wy }] : [{ x: wx, y: wy }];
+  const arr = state.layers[state.activeLayer];
+  state.layers[state.activeLayer] = arr.filter(st => {
+    for (const t of targets) {
+      if (Math.hypot(st.xCm - t.x, st.yCm - t.y) <= radCm + st.sizeCm * 0.4) {
+        return false;
+      }
+    }
+    return true;
+  });
+}
+
+function hitTestPortrait(wx, wy) {
+  const p = state.portrait;
+  if (!p.show) return false;
+  return (
+    Math.abs(wx - p.xCm) <= p.wCm * 0.55 &&
+    Math.abs(wy - p.yCm) <= p.hCm * 0.55
+  );
+}
+
+mainCanvas.addEventListener("pointerdown", (ev) => {
+  activePointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+  try { mainCanvas.setPointerCapture(ev.pointerId); } catch (e) {}
+
+  // 2本指ピンチズーム＆パン開始
+  if (activePointers.size === 2) {
+    isPointerDown = false;
+    activeStrokePts = [];
+    activePreviewStamps = [];
+    const pts = Array.from(activePointers.values());
+    pinchStartDist = Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
+    pinchStartScale = state.scale;
+    panStartScreen = { x: (pts[0].x + pts[1].x) * 0.5, y: (pts[0].y + pts[1].y) * 0.5 };
+    panStartOffset = { x: state.panX, y: state.panY };
+    renderMainCanvas();
+    return;
+  }
+
+  const wPt = screenToWorldCm(ev.clientX, ev.clientY);
+
+  // 移動モード中：遺影ドラッグまたはキャンバス全体パン
+  if (state.panMode) {
+    isPointerDown = true;
+    if (hitTestPortrait(wPt.x, wPt.y)) {
+      isDraggingPortrait = true;
+      portraitDragOffset = { x: wPt.x - state.portrait.xCm, y: wPt.y - state.portrait.yCm };
+    } else {
+      isDraggingPortrait = false;
+      panStartScreen = { x: ev.clientX, y: ev.clientY };
+      panStartOffset = { x: state.panX, y: state.panY };
+    }
+    return;
+  }
+
+  // 描画・消しゴム開始
+  isPointerDown = true;
+  pushUndoSnapshot();
+
+  if (state.strokeTool === "eraser") {
+    activeStrokePts = [wPt];
+    eraseAtWorldPoint(wPt.x, wPt.y);
+    renderMainCanvas();
+    return;
+  }
+
+  activeStrokePts = [wPt];
+  updateActivePreviewStamps();
+  renderMainCanvas();
+});
+
+mainCanvas.addEventListener("pointermove", (ev) => {
+  if (activePointers.has(ev.pointerId)) {
+    activePointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+  }
+
+  // 2本指ピンチ操作
+  if (activePointers.size === 2) {
+    const pts = Array.from(activePointers.values());
+    const dist = Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
+    const midX = (pts[0].x + pts[1].x) * 0.5;
+    const midY = (pts[0].y + pts[1].y) * 0.5;
+
+    const newScale = Math.max(0.35, Math.min(6.0, pinchStartScale * (dist / pinchStartDist)));
+    const rect = mainCanvas.getBoundingClientRect();
+    const cx = midX - rect.left;
+    const cy = midY - rect.top;
+
+    const worldFocusX = (panStartScreen.x - rect.left - panStartOffset.x) / pinchStartScale;
+    const worldFocusY = (panStartScreen.y - rect.top - panStartOffset.y) / pinchStartScale;
+
+    state.scale = newScale;
+    state.panX = cx - worldFocusX * newScale;
+    state.panY = cy - worldFocusY * newScale;
+    updateZoomBadge();
+    renderMainCanvas();
+    return;
+  }
+
+  if (!isPointerDown) return;
+
+  if (state.panMode) {
+    if (isDraggingPortrait) {
+      const wPt = screenToWorldCm(ev.clientX, ev.clientY);
+      state.portrait.xCm = Math.round((wPt.x - portraitDragOffset.x) * 10) / 10;
+      state.portrait.yCm = Math.round((wPt.y - portraitDragOffset.y) * 10) / 10;
+    } else {
+      state.panX = panStartOffset.x + (ev.clientX - panStartScreen.x);
+      state.panY = panStartOffset.y + (ev.clientY - panStartScreen.y);
+    }
+    renderMainCanvas();
+    return;
+  }
+
+  const wPt = screenToWorldCm(ev.clientX, ev.clientY);
+  if (state.strokeTool === "eraser") {
+    activeStrokePts = [wPt];
+    eraseAtWorldPoint(wPt.x, wPt.y);
+    renderMainCanvas();
+    return;
+  }
+
+  const last = activeStrokePts[activeStrokePts.length - 1];
+  if (!last || Math.hypot(wPt.x - last.x, wPt.y - last.y) >= 0.4) {
+    activeStrokePts.push(wPt);
+    updateActivePreviewStamps();
+    renderMainCanvas();
+  }
+});
+
+function finishPointer(ev) {
+  activePointers.delete(ev.pointerId);
+  if (!isPointerDown) return;
+  isPointerDown = false;
+  isDraggingPortrait = false;
+
+  if (!state.panMode && state.strokeTool !== "eraser" && activePreviewStamps.length > 0) {
+    state.layers[state.activeLayer].push(...activePreviewStamps);
+  }
+  activeStrokePts = [];
+  activePreviewStamps = [];
+  renderMainCanvas();
+}
+
+mainCanvas.addEventListener("pointerup", finishPointer);
+mainCanvas.addEventListener("pointercancel", finishPointer);
+
+// PCマウスホイールでのズーム操作
+mainCanvas.addEventListener("wheel", (ev) => {
+  ev.preventDefault();
+  const rect = mainCanvas.getBoundingClientRect();
+  const sx = ev.clientX - rect.left;
+  const sy = ev.clientY - rect.top;
+  const wx = (sx - state.panX) / state.scale;
+  const wy = (sy - state.panY) / state.scale;
+
+  const factor = ev.deltaY < 0 ? 1.12 : 0.89;
+  state.scale = Math.max(0.35, Math.min(6.0, state.scale * factor));
+  state.panX = sx - wx * state.scale;
+  state.panY = sy - wy * state.scale;
+  updateZoomBadge();
+  renderMainCanvas();
+}, { passive: false });
+
+function updateActivePreviewStamps() {
+  const primary = generateFlowersFromStroke(activeStrokePts);
+  if (!state.mirror) {
+    activePreviewStamps = primary;
+    return;
+  }
+  const mirroredPts = activeStrokePts.map(p => ({ x: -p.x, y: p.y }));
+  const secondary = generateFlowersFromStroke(mirroredPts);
+  activePreviewStamps = [...primary, ...secondary];
+}
+
+/* ============================================================================
+   8. UI構築・イベント連動
+   ============================================================================ */
+let toastTimer = null;
+function showToast(msg) {
+  const box = document.getElementById("toast-box");
+  const text = document.getElementById("toast-msg");
+  if (!box || !text) return;
+  text.textContent = msg;
+  box.style.opacity = "1";
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    box.style.opacity = "0";
+  }, 1800);
+}
+
+function updateStatusBadge() {
+  const f = FLOWERS.find(item => item.id === state.flowerId);
+  const fName = f ? f.short : "白菊";
+  const toolNames = { pen: "ペン", brush: "筆", face: "花面", eraser: "消しゴム" };
+  const tName = state.panMode ? "移動・遺影ドラッグ" : toolNames[state.strokeTool];
+  const badge = document.getElementById("status-badge");
+  if (badge) badge.textContent = `${fName}｜${tName}`;
+}
+
+function buildFlowerPalette() {
+  const grid = document.getElementById("flower-grid");
+  grid.innerHTML = "";
+  FLOWERS.forEach(f => {
+    const active = f.id === state.flowerId;
+    const btn = document.createElement("button");
+    btn.className = `ui-btn flex flex-col items-center justify-center p-1.5 rounded-xl border ${
+      active
+        ? "bg-blue-900/60 border-blue-400 text-white shadow-sm"
+        : "bg-[#1b2332] hover:bg-slate-800 border-slate-700 text-slate-300"
+    }`;
+
+    const thumbCanvas = document.createElement("canvas");
+    thumbCanvas.width = 64;
+    thumbCanvas.height = 64;
+    thumbCanvas.className = "w-10 h-10 mb-0.5";
+    const tctx = thumbCanvas.getContext("2d");
+    const col = f.colorable ? state.colorHex : f.defaultColor;
+    const spr = getFlowerSprite(f.id, col, 65);
+    tctx.drawImage(spr, 2, 2, 60, 60);
+
+    const lbl = document.createElement("span");
+    lbl.className = "text-[11px] font-bold leading-tight";
+    lbl.textContent = f.short;
+
+    btn.appendChild(thumbCanvas);
+    btn.appendChild(lbl);
+    btn.addEventListener("click", () => selectFlower(f.id));
+    grid.appendChild(btn);
+  });
+}
+
+function selectFlower(flowerId) {
+  state.flowerId = flowerId;
+  const f = FLOWERS.find(item => item.id === flowerId);
+  if (!f) return;
+  document.getElementById("selected-flower-label").textContent = f.name;
+
+  if (flowerId === "foliage" && state.activeLayer !== "foliage") {
+    setActiveLayer("foliage");
+    showToast("階層を「背面葉物」に切替ました");
+  } else if (flowerId !== "foliage" && state.activeLayer === "foliage") {
+    setActiveLayer("main");
+  }
+
+  if (state.strokeTool === "eraser") {
+    setStrokeTool("pen");
+  }
+
+  state.penSize = f.defaultSize;
+  document.getElementById("inp-pen-size").value = f.defaultSize;
+  document.getElementById("val-pen-size").textContent = `${f.defaultSize} mm`;
+
+  const paletteBox = document.getElementById("color-palette-box");
+  paletteBox.style.opacity = f.colorable ? "1" : "0.42";
+  paletteBox.style.pointerEvents = f.colorable ? "auto" : "none";
+
+  buildFlowerPalette();
+  renderFlowerAnglePreview();
+  updateStatusBadge();
+}
+
+function buildColorSwatches() {
+  const wrap = document.getElementById("color-swatches");
+  wrap.innerHTML = "";
+  COLOR_SWATCHES.forEach(swData => {
+    const active = swData.hex.toLowerCase() === state.colorHex.toLowerCase();
+    const sw = document.createElement("button");
+    sw.className = `color-swatch ui-btn h-8 rounded-lg border-2 ${
+      active ? "border-sky-400 scale-105 shadow" : "border-slate-600"
+    }`;
+    sw.style.backgroundColor = swData.hex;
+    sw.title = swData.name;
+    sw.addEventListener("click", () => {
+      state.colorHex = swData.hex;
+      state.colorName = swData.name;
+      document.getElementById("selected-color-name").textContent = swData.name;
+      document.getElementById("custom-color-picker").value = swData.hex;
+      buildColorSwatches();
+      buildFlowerPalette();
+      renderFlowerAnglePreview();
+    });
+    wrap.appendChild(sw);
+  });
+}
+
+document.getElementById("custom-color-picker").addEventListener("input", (ev) => {
+  state.colorHex = ev.target.value;
+  state.colorName = "カスタム色";
+  document.getElementById("selected-color-name").textContent = "カスタム色";
+  document.querySelectorAll(".color-swatch").forEach(el => el.classList.remove("active", "border-sky-400"));
+  buildFlowerPalette();
+  renderFlowerAnglePreview();
+});
+
+function buildClothAndBgControls() {
+  const clothWrap = document.getElementById("cloth-swatches");
+  clothWrap.innerHTML = "";
+  CLOTH_COLORS.forEach(cl => {
+    const active = cl.id === state.clothId;
+    const btn = document.createElement("button");
+    btn.className = `ui-btn py-1.5 px-1 rounded-lg border text-[11px] font-bold ${
+      active ? "border-sky-400 ring-1 ring-sky-400" : "border-slate-600"
+    }`;
+    btn.style.backgroundColor = cl.base;
+    btn.style.color = cl.id === "white" || cl.id === "silver" ? "#0f172a" : "#ffffff";
+    btn.textContent = cl.name;
+    btn.addEventListener("click", () => {
+      state.clothId = cl.id;
+      buildClothAndBgControls();
+      renderMainCanvas();
+    });
+    clothWrap.appendChild(btn);
+  });
+
+  const bgWrap = document.getElementById("bg-presets");
+  bgWrap.innerHTML = "";
+  BG_PRESETS.forEach(bg => {
+    const active = bg.id === state.bgId;
+    const btn = document.createElement("button");
+    btn.className = `ui-btn py-1.5 px-2 rounded-lg border text-[11px] font-bold ${
+      active
+        ? "bg-amber-900/70 border-amber-400 text-amber-100"
+        : "bg-[#232b38] hover:bg-slate-700 border-slate-600 text-slate-200"
+    }`;
+    btn.textContent = bg.name;
+    btn.addEventListener("click", () => {
+      state.bgId = bg.id;
+      buildClothAndBgControls();
+      renderMainCanvas();
+    });
+    bgWrap.appendChild(btn);
+  });
+}
+
+function setActiveLayer(layerKey) {
+  state.activeLayer = layerKey;
+  document.querySelectorAll(".layer-btn").forEach(btn => {
+    const active = btn.dataset.layer === layerKey;
+    btn.classList.toggle("bg-emerald-700", active);
+    btn.classList.toggle("border-emerald-400", active);
+    btn.classList.toggle("text-white", active);
+    btn.classList.toggle("bg-[#1e2636]", !active);
+    btn.classList.toggle("border-slate-700", !active);
+    btn.classList.toggle("text-slate-300", !active);
+  });
+}
+
+function setStrokeTool(toolKey) {
+  state.strokeTool = toolKey;
+  if (state.panMode) setPanMode(false);
+
+  document.querySelectorAll(".stroke-tool-btn").forEach(btn => {
+    const active = btn.dataset.strokeTool === toolKey;
+    btn.classList.toggle("bg-sky-600", active);
+    btn.classList.toggle("border-sky-400", active);
+    btn.classList.toggle("text-white", active);
+    btn.classList.toggle("bg-[#1e2636]", !active);
+    btn.classList.toggle("border-slate-700", !active);
+    btn.classList.toggle("text-slate-200", !active);
+  });
+
+  document.querySelectorAll(".tool-subpanel").forEach(p => p.classList.add("hidden"));
+  const activePanel = document.getElementById(`subpanel-${toolKey}`);
+  if (activePanel) activePanel.classList.remove("hidden");
+
+  const commonFacePanel = document.getElementById("common-face-panel");
+  if (commonFacePanel) {
+    commonFacePanel.classList.toggle("hidden", toolKey === "eraser");
+  }
+  updateStatusBadge();
+}
+
+function setPanMode(on) {
+  state.panMode = !!on;
+  const btn = document.getElementById("btn-pan-mode");
+  btn.classList.toggle("bg-amber-600", state.panMode);
+  btn.classList.toggle("border-amber-300", state.panMode);
+  btn.classList.toggle("text-white", state.panMode);
+  btn.classList.toggle("bg-[#1e2636]", !state.panMode);
+  btn.classList.toggle("border-slate-700", !state.panMode);
+  btn.classList.toggle("text-slate-200", !state.panMode);
+
+  const hint = document.getElementById("portrait-drag-hint");
+  if (hint) hint.classList.toggle("hidden", !(state.panMode && state.portrait.show));
+  updateStatusBadge();
+}
+
+function syncCommonFaceSliders() {
+  document.getElementById("inp-common-face-start").value = state.commonFaceStart;
+  document.getElementById("val-common-face-start").textContent = `${state.commonFaceStart}°`;
+  document.getElementById("inp-common-face-end").value = state.commonFaceEnd;
+  document.getElementById("val-common-face-end").textContent = `${state.commonFaceEnd}°`;
+}
+
+function renderFlowerAnglePreview() {
+  const pvCanvas = document.getElementById("cv-flower-preview");
+  if (!pvCanvas) return;
+  const pctx = pvCanvas.getContext("2d");
+  const w = pvCanvas.width;
+  const h = pvCanvas.height;
+  pctx.clearRect(0, 0, w, h);
+
+  // 基準グリッドガイド
+  pctx.strokeStyle = "rgba(148, 163, 184, 0.16)";
+  pctx.lineWidth = 1;
+  pctx.beginPath();
+  pctx.moveTo(w * 0.5, 8);
+  pctx.lineTo(w * 0.5, h - 8);
+  pctx.moveTo(8, h * 0.5);
+  pctx.lineTo(w - 8, h * 0.5);
+  pctx.stroke();
+
+  const deg = state.previewAngleDeg;
+  const spr = getFlowerSprite(state.flowerId, getActiveFlowerColor(), deg);
+  pctx.drawImage(spr, 6, 6, w - 12, h - 12);
+
+  // 右下チルト図解インジケーター
+  const diagX = w - 22;
+  const diagY = h - 18;
+  const rad = (deg * Math.PI) / 180;
+  pctx.save();
+  pctx.strokeStyle = "#38bdf8";
+  pctx.lineWidth = 2;
+  pctx.beginPath();
+  pctx.moveTo(diagX, diagY + 8);
+  pctx.lineTo(diagX, diagY);
+  pctx.lineTo(diagX + Math.sin(rad) * 11, diagY - Math.cos(rad) * 11);
+  pctx.stroke();
+  pctx.fillStyle = "#fbbf24";
+  pctx.beginPath();
+  pctx.arc(diagX + Math.sin(rad) * 11, diagY - Math.cos(rad) * 11, 2.8, 0, Math.PI * 2);
+  pctx.fill();
+  pctx.restore();
+
+  const sl = document.getElementById("sl-preview-angle");
+  const valEl = document.getElementById("val-preview-angle");
+  const descEl = document.getElementById("val-preview-angle-desc");
+  if (sl) sl.value = deg;
+  if (valEl) valEl.textContent = `${deg}°`;
+  if (descEl) {
+    if (deg <= 15) descEl.textContent = `${deg}° 真上向き（側面カップ・ガク）`;
+    else if (deg <= 35) descEl.textContent = `${deg}° やや上向き（浅い斜め）`;
+    else if (deg <= 60) descEl.textContent = `${deg}° 斜め向き（3/4立体アングル）`;
+    else if (deg <= 80) descEl.textContent = `${deg}° やや前向き（深い正面）`;
+    else descEl.textContent = `${deg}° 真前向き（丸い正面花面）`;
+  }
+}
+
+function setPreviewAngle(deg) {
+  state.previewAngleDeg = Math.round(Math.min(90, Math.max(0, deg)) / 5) * 5;
+  renderFlowerAnglePreview();
+}
+
+function applyFacePreset(presetKey) {
+  if (presetKey === "up_to_front") {
+    state.commonFaceStart = 0;
+    state.commonFaceEnd = 85;
+    setPreviewAngle(0);
+    showToast("上向きスタート (0°→85°) に設定しました");
+  } else if (presetKey === "front_to_up") {
+    state.commonFaceStart = 85;
+    state.commonFaceEnd = 5;
+    setPreviewAngle(85);
+    showToast("前向きスタート (85°→5°) に設定しました");
+  } else if (presetKey === "up_fixed") {
+    state.commonFaceStart = 0;
+    state.commonFaceEnd = 0;
+    setPreviewAngle(0);
+    showToast("上向き均一 (0°) に設定しました");
+  } else if (presetKey === "diag_fixed") {
+    state.commonFaceStart = 45;
+    state.commonFaceEnd = 45;
+    setPreviewAngle(45);
+    showToast("斜め均一 (45°) に設定しました");
+  } else if (presetKey === "front_fixed") {
+    state.commonFaceStart = 90;
+    state.commonFaceEnd = 90;
+    setPreviewAngle(90);
+    showToast("前向き均一 (90°正面) に設定しました");
+  }
+  syncCommonFaceSliders();
+  document.querySelectorAll(".face-preset-btn").forEach(btn => {
+    const active = btn.dataset.facePreset === presetKey;
+    btn.classList.toggle("bg-blue-900/70", active);
+    btn.classList.toggle("border-blue-400", active);
+    btn.classList.toggle("text-blue-100", active);
+  });
+}
+
+function syncDrawerUI() {
+  const body = document.getElementById("drawer-body");
+  const closeBtn = document.getElementById("btn-drawer-close");
+  const isOpen = !!state.activeTab;
+
+  body.classList.toggle("hidden", !isOpen);
+  closeBtn.classList.toggle("hidden", !isOpen);
+
+  document.querySelectorAll(".drawer-tab-btn").forEach(btn => {
+    const active = btn.dataset.tab === state.activeTab;
+    btn.classList.toggle("bg-[#151c28]", active);
+    btn.classList.toggle("text-sky-400", active);
+    btn.classList.toggle("border-t-2", active);
+    btn.classList.toggle("border-t-sky-400", active);
+  });
+
+  document.querySelectorAll(".tab-panel").forEach(panel => {
+    panel.classList.toggle("hidden", panel.id !== `tab-panel-${state.activeTab}`);
+  });
+
+  if (state.activeTab === "tools") {
+    renderFlowerAnglePreview();
+  }
+
+  // ドロワー開閉でキャンバス高さが変わるため即座に全体フィット再計算
+  requestAnimationFrame(() => resizeCanvas(false));
+}
+
+function bindRange(inputId, valueId, stateKey, unit, onChangeCb) {
+  const inp = document.getElementById(inputId);
+  const valEl = document.getElementById(valueId);
+  if (!inp) return;
+  inp.addEventListener("input", () => {
+    const num = Number(inp.value);
+    state[stateKey] = num;
+    if (valEl) valEl.textContent = `${num}${unit}`;
+    if (onChangeCb) onChangeCb(num);
+  });
+}
+
+/* ============================================================================
+   9. 各種ボタン・スライダーのイベント登録
+   ============================================================================ */
+document.getElementById("btn-undo").addEventListener("click", undoAction);
+document.getElementById("btn-redo").addEventListener("click", redoAction);
+
+document.getElementById("btn-mirror").addEventListener("click", () => {
+  state.mirror = !state.mirror;
+  const btn = document.getElementById("btn-mirror");
+  btn.textContent = state.mirror ? "⇄ 対称ON" : "⇄ 対称OFF";
+  btn.classList.toggle("bg-blue-600", state.mirror);
+  btn.classList.toggle("border-blue-400", state.mirror);
+  btn.classList.toggle("text-white", state.mirror);
+  btn.classList.toggle("bg-[#1e2636]", !state.mirror);
+  btn.classList.toggle("border-slate-700", !state.mirror);
+  btn.classList.toggle("text-slate-300", !state.mirror);
+  renderMainCanvas();
+  showToast(state.mirror ? "左右対称ミラー描画 ON" : "左右対称ミラー描画 OFF");
+});
+
+document.getElementById("btn-pan-mode").addEventListener("click", () => {
+  setPanMode(!state.panMode);
+  showToast(state.panMode ? "移動モード（画面移動＆遺影ドラッグ）" : "描画モードに戻りました");
+});
+
+document.getElementById("btn-fit").addEventListener("click", () => {
+  fitAltarToViewport(true);
+});
+
+document.getElementById("btn-clear").addEventListener("click", () => {
+  pushUndoSnapshot();
+  state.layers = { foliage: [], main: [], front: [] };
+  renderMainCanvas();
+  showToast("すべての花材を消去しました（戻すボタンで復元可）");
+});
+
+document.getElementById("btn-save").addEventListener("click", () => {
+  try {
+    const link = document.createElement("a");
+    link.download = `hanasaidan_cg_${Date.now()}.png`;
+    link.href = mainCanvas.toDataURL("image/png");
+    link.click();
+    showToast("祭壇CG画像をPNGで保存しました");
+  } catch (e) {
+    showToast("画像保存に失敗しました");
+  }
+});
+
+document.querySelectorAll(".layer-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    setActiveLayer(btn.dataset.layer);
+  });
+});
+
+document.querySelectorAll(".stroke-tool-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    setStrokeTool(btn.dataset.strokeTool);
+  });
+});
+
+document.getElementById("btn-brush-invert").addEventListener("click", () => {
+  [state.brushSizeStart, state.brushSizeEnd] = [state.brushSizeEnd, state.brushSizeStart];
+  [state.brushSpaceStart, state.brushSpaceEnd] = [state.brushSpaceEnd, state.brushSpaceStart];
+
+  document.getElementById("inp-brush-size-start").value = state.brushSizeStart;
+  document.getElementById("val-brush-size-start").textContent = `${state.brushSizeStart} mm`;
+  document.getElementById("inp-brush-size-end").value = state.brushSizeEnd;
+  document.getElementById("val-brush-size-end").textContent = `${state.brushSizeEnd} mm`;
+  document.getElementById("inp-brush-space-start").value = state.brushSpaceStart;
+  document.getElementById("val-brush-space-start").textContent = `${state.brushSpaceStart} %`;
+  document.getElementById("inp-brush-space-end").value = state.brushSpaceEnd;
+  document.getElementById("val-brush-space-end").textContent = `${state.brushSpaceEnd} %`;
+  showToast("筆の開始・終了設定を反転しました");
+});
+
+document.getElementById("btn-curve-follow").addEventListener("click", () => {
+  state.curveFollow = !state.curveFollow;
+  const btn = document.getElementById("btn-curve-follow");
+  btn.textContent = state.curveFollow ? "↪ カーブ追従 ON" : "↪ カーブ追従 OFF";
+  btn.classList.toggle("bg-blue-600", state.curveFollow);
+  btn.classList.toggle("border-blue-400", state.curveFollow);
+  btn.classList.toggle("text-white", state.curveFollow);
+  btn.classList.toggle("bg-[#232b38]", !state.curveFollow);
+  btn.classList.toggle("border-slate-600", !state.curveFollow);
+  btn.classList.toggle("text-slate-300", !state.curveFollow);
+});
+
+document.querySelectorAll(".face-preset-btn").forEach(btn => {
+  btn.addEventListener("click", () => applyFacePreset(btn.dataset.facePreset));
+});
+
+// ドロワー開閉
+document.querySelectorAll(".drawer-tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const target = btn.dataset.tab;
+    state.activeTab = (state.activeTab === target) ? null : target;
+    syncDrawerUI();
+  });
+});
+
+document.getElementById("btn-drawer-close").addEventListener("click", () => {
+  state.activeTab = null;
+  syncDrawerUI();
+});
+
+// スライダーバインド
+bindRange("inp-pen-size", "val-pen-size", "penSize", " mm");
+bindRange("inp-pen-spacing", "val-pen-spacing", "penSpacing", " %");
+bindRange("inp-brush-size-start", "val-brush-size-start", "brushSizeStart", " mm");
+bindRange("inp-brush-size-end", "val-brush-size-end", "brushSizeEnd", " mm");
+bindRange("inp-brush-space-start", "val-brush-space-start", "brushSpaceStart", " %");
+bindRange("inp-brush-space-end", "val-brush-space-end", "brushSpaceEnd", " %");
+bindRange("inp-face-size", "val-face-size", "faceSize", " mm");
+bindRange("inp-face-spacing", "val-face-spacing", "faceSpacing", " %");
+bindRange("inp-eraser-size", "val-eraser-size", "eraserSize", " mm");
+
+bindRange("sl-preview-angle", "val-preview-angle", "previewAngleDeg", "°", (v) => {
+  setPreviewAngle(v);
+});
+bindRange("inp-common-face-start", "val-common-face-start", "commonFaceStart", "°", (v) => {
+  syncCommonFaceSliders();
+  setPreviewAngle(v);
+});
+bindRange("inp-common-face-end", "val-common-face-end", "commonFaceEnd", "°", (v) => {
+  syncCommonFaceSliders();
+  setPreviewAngle(v);
+});
+
+bindRange("inp-altar-width", "val-altar-width", "altarWidthCm", " cm", () => {
+  fitAltarToViewport(false);
+});
+bindRange("inp-altar-tiers", "val-altar-tiers", "altarTiers", " 段", () => {
+  const { totalAltarHeightCm } = getAltarDimensionsCm();
+  state.portrait.yCm = -(totalAltarHeightCm + state.portrait.hCm * 0.5 - 6);
+  fitAltarToViewport(false);
+});
+bindRange("inp-spotlight", "val-spotlight", "spotlight", " %", () => {
+  renderMainCanvas();
+});
+
+document.getElementById("chk-grid").addEventListener("change", (ev) => {
+  state.showGrid = ev.target.checked;
+  renderMainCanvas();
+});
+
+// 遺影コントロール
+document.getElementById("chk-portrait-show").addEventListener("change", (ev) => {
+  state.portrait.show = ev.target.checked;
+  fitAltarToViewport(false);
+});
+
+document.getElementById("sel-portrait-size").addEventListener("change", (ev) => {
+  const spec = ev.target.value;
+  state.portrait.spec = spec;
+  const customWrap = document.getElementById("portrait-custom-dims");
+  if (spec === "custom") {
+    customWrap.classList.remove("hidden");
+    state.portrait.wCm = Number(document.getElementById("inp-portrait-w").value) || 35;
+    state.portrait.hCm = Number(document.getElementById("inp-portrait-h").value) || 45;
+  } else {
+    customWrap.classList.add("hidden");
+    const info = PORTRAIT_SPECS[spec];
+    if (info) {
+      state.portrait.wCm = info.w;
+      state.portrait.hCm = info.h;
+    }
+  }
+  fitAltarToViewport(false);
+});
+
+document.getElementById("inp-portrait-w").addEventListener("input", (ev) => {
+  state.portrait.wCm = Math.max(10, Math.min(150, Number(ev.target.value) || 35));
+  fitAltarToViewport(false);
+});
+document.getElementById("inp-portrait-h").addEventListener("input", (ev) => {
+  state.portrait.hCm = Math.max(10, Math.min(150, Number(ev.target.value) || 45));
+  fitAltarToViewport(false);
+});
+
+document.getElementById("sel-portrait-z").addEventListener("change", (ev) => {
+  state.portrait.zOrder = ev.target.value;
+  renderMainCanvas();
+});
+document.getElementById("sel-frame-color").addEventListener("change", (ev) => {
+  state.portrait.frameColor = ev.target.value;
+  renderMainCanvas();
+});
+document.getElementById("sel-ribbon").addEventListener("change", (ev) => {
+  state.portrait.ribbon = ev.target.value;
+  renderMainCanvas();
+});
+
+document.getElementById("inp-portrait-file").addEventListener("change", (ev) => {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const img = new Image();
+    img.onload = () => {
+      state.portrait.image = img;
+      state.portrait.show = true;
+      document.getElementById("chk-portrait-show").checked = true;
+      renderMainCanvas();
+      showToast("遺影写真を読み込みました");
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+});
+
+document.getElementById("btn-portrait-center").addEventListener("click", () => {
+  const { totalAltarHeightCm } = getAltarDimensionsCm();
+  state.portrait.xCm = 0;
+  state.portrait.yCm = -(totalAltarHeightCm + state.portrait.hCm * 0.5 - 6);
+  fitAltarToViewport(false);
+  showToast("遺影を祭壇上部中央へ戻しました");
+});
+
+window.addEventListener("resize", () => resizeCanvas(false));
+
+/* ============================================================================
+   10. 初期化シーケンス
+   ============================================================================ */
+function initApp() {
+  try {
+    const { totalAltarHeightCm } = getAltarDimensionsCm();
+    state.portrait.yCm = -(totalAltarHeightCm + state.portrait.hCm * 0.5 - 6);
+
+    buildColorSwatches();
+    buildFlowerPalette();
+    buildClothAndBgControls();
+    selectFlower("kik_white");
+    setStrokeTool("pen");
+    syncCommonFaceSliders();
+    setPreviewAngle(0);
+    syncUndoRedoButtons();
+    syncDrawerUI();
+    resizeCanvas(false);
+    requestAnimationFrame(() => resizeCanvas(false));
+  } catch (err) {
+    console.error("Init error:", err);
+  }
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initApp);
+} else {
+  initApp();
+}
+</script>
+</body>
+</html>

@@ -1,5 +1,5 @@
 // sw.js (テストルーム)
-const CACHE_NAME = 'test-room-v77';
+const CACHE_NAME = 'test-room-v78';
 
 const ASSETS_TO_CACHE = [
   './',
@@ -13,6 +13,7 @@ const ASSETS_TO_CACHE = [
   './mono.html',
   './tool10.html',
   './tool11.html',
+  './altar-designer.html',
   './scrap-factory.html',
   './pet-rocket.html',
   './rebirth-overlord.html',
