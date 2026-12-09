@@ -169,33 +169,58 @@
         </div>
       </section>
 
-      <!-- ================= タブ2: ペン・筆・花面 ================= -->
+      <!-- ================= タブ2: ペン・筆・フィル（v4: プリセット前面＋詳細設定に集約、花面ツール廃止） ================= -->
       <section id="tab-panel-tools" class="tab-panel hidden space-y-3">
-        <!-- 4種の描画モード切替 -->
+        <!-- 描画モード切替（ペン／筆／フィル／消す） -->
         <div>
           <div class="text-xs font-bold text-slate-300 mb-1.5">✏️ 描画ツール選択</div>
-          <div class="grid grid-cols-5 gap-1.5">
-            <button data-stroke-tool="pen" class="stroke-tool-btn ui-btn py-2 px-1 rounded-lg bg-sky-600 border border-sky-400 text-xs font-bold text-white">
+          <div class="grid grid-cols-4 gap-1.5">
+            <button data-stroke-tool="pen" class="stroke-tool-btn ui-btn py-2.5 px-1 rounded-lg bg-sky-600 border border-sky-400 text-[13px] font-bold text-white">
               🖊️ ペン
             </button>
-            <button data-stroke-tool="brush" class="stroke-tool-btn ui-btn py-2 px-1 rounded-lg bg-[#1e2636] border border-slate-700 text-xs font-bold text-slate-200">
+            <button data-stroke-tool="brush" class="stroke-tool-btn ui-btn py-2.5 px-1 rounded-lg bg-[#1e2636] border border-slate-700 text-[13px] font-bold text-slate-200">
               🖌️ 筆
             </button>
-            <button data-stroke-tool="face" class="stroke-tool-btn ui-btn py-2 px-1 rounded-lg bg-[#1e2636] border border-slate-700 text-xs font-bold text-slate-200">
-              🌻 花面
-            </button>
-            <button data-stroke-tool="fill" class="stroke-tool-btn ui-btn py-2 px-1 rounded-lg bg-[#1e2636] border border-slate-700 text-xs font-bold text-slate-200">
+            <button data-stroke-tool="fill" class="stroke-tool-btn ui-btn py-2.5 px-1 rounded-lg bg-[#1e2636] border border-slate-700 text-[13px] font-bold text-slate-200">
               🌸 フィル
             </button>
-            <button data-stroke-tool="eraser" class="stroke-tool-btn ui-btn py-2 px-1 rounded-lg bg-[#1e2636] border border-slate-700 text-xs font-bold text-slate-200">
+            <button data-stroke-tool="eraser" class="stroke-tool-btn ui-btn py-2.5 px-1 rounded-lg bg-[#1e2636] border border-slate-700 text-[13px] font-bold text-slate-200">
               🧽 消す
             </button>
           </div>
         </div>
 
-        <!-- ペン設定（均一） -->
+        <!-- プリセット（前面・大きく） -->
+        <div id="preset-section" class="bg-[#1b2332] p-2.5 rounded-xl border border-sky-700/60 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-sky-300">⭐ プリセット（タップで切替）</span>
+            <span id="active-preset-name" class="text-xs font-bold text-amber-300"></span>
+          </div>
+          <div id="preset-list" class="space-y-1.5"></div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button id="btn-preset-add" class="ui-btn py-2 px-2 rounded-lg bg-emerald-800/80 hover:bg-emerald-700 border border-emerald-500/70 text-xs font-bold text-emerald-100">
+              ＋ 新規プリセット
+            </button>
+            <button id="btn-preset-reset" class="ui-btn py-2 px-2 rounded-lg bg-[#232b38] hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200">
+              ↺ 元プリセットに戻す
+            </button>
+          </div>
+          <div class="text-[11px] text-slate-400 leading-relaxed">
+            今の描き味（詳細設定で調整した内容）をもとに新規プリセットを作れます。プリセットの中身は下の「詳細設定」で変更でき、変更はそのプリセットに自動保存されます。「元プリセットに戻す」で最初の状態にリセットできます。
+          </div>
+        </div>
+
+        <!-- 詳細設定トグル -->
+        <button id="btn-detail-toggle" class="ui-btn w-full py-2.5 px-3 rounded-xl bg-[#232b38] hover:bg-slate-700 border border-slate-600 text-[13px] font-bold text-slate-100 text-left">
+          ⚙ 詳細設定（通常は閉じたまま）<span id="detail-toggle-arrow" class="float-right">▼ 開く</span>
+        </button>
+
+        <!-- 詳細設定（開閉式・通常は見えない） -->
+        <div id="detail-settings" class="hidden space-y-3">
+
+        <!-- ペン詳細設定 -->
         <div id="subpanel-pen" class="tool-subpanel bg-[#1b2332] p-2.5 rounded-xl border border-slate-700/80 space-y-2.5">
-          <div class="text-[11px] font-bold text-sky-300">🖊️ ペン設定（一定の大きさ・間隔でライン描画）</div>
+          <div class="text-[11px] font-bold text-sky-300">🖊️ ペン詳細（一定の大きさ・間隔でライン描画）</div>
           <div>
             <div class="flex justify-between text-xs mb-1">
               <span class="text-slate-300">花サイズ（輪径）</span>
@@ -206,16 +231,16 @@
           <div>
             <div class="flex justify-between text-xs mb-1">
               <span class="text-slate-300">配置間隔（密度）</span>
-              <span id="val-pen-spacing" class="font-bold text-sky-400">85 %</span>
+              <span id="val-pen-spacing" class="font-bold text-sky-400">70 %</span>
             </div>
-            <input type="range" id="inp-pen-spacing" min="45" max="180" step="5" value="85" class="w-full">
+            <input type="range" id="inp-pen-spacing" min="45" max="180" step="5" value="70" class="w-full">
           </div>
         </div>
 
-        <!-- 筆設定（グラデーション変化） -->
+        <!-- 筆詳細設定 -->
         <div id="subpanel-brush" class="tool-subpanel hidden bg-[#1b2332] p-2.5 rounded-xl border border-slate-700/80 space-y-2.5">
           <div class="flex items-center justify-between">
-            <span class="text-[11px] font-bold text-amber-300">🖌️ 筆設定（描き始め→終わりでサイズ・間隔変化）</span>
+            <span class="text-[11px] font-bold text-amber-300">🖌️ 筆詳細（描き始め→終わりでサイズ・間隔変化）</span>
             <button id="btn-brush-invert" class="ui-btn px-2 py-1 rounded bg-amber-900/80 border border-amber-500/70 text-[11px] font-bold text-amber-100">
               ⇄ 開始/終了反転
             </button>
@@ -245,37 +270,16 @@
             <div>
               <div class="flex justify-between text-[11px] mb-1">
                 <span class="text-slate-400">終了間隔</span>
-                <span id="val-brush-space-end" class="font-bold text-emerald-400">135 %</span>
+                <span id="val-brush-space-end" class="font-bold text-emerald-400">130 %</span>
               </div>
-              <input type="range" id="inp-brush-space-end" min="45" max="180" step="5" value="135" class="w-full">
+              <input type="range" id="inp-brush-space-end" min="45" max="180" step="5" value="130" class="w-full">
             </div>
           </div>
         </div>
 
-        <!-- 花面モード専用サイズ・間隔設定 -->
-        <div id="subpanel-face" class="tool-subpanel hidden bg-[#1b2332] p-2.5 rounded-xl border border-slate-700/80 space-y-2.5">
-          <div class="text-[11px] font-bold text-emerald-300">🌻 花面ツール設定（角度変化特化ライン）</div>
-          <div class="grid grid-cols-2 gap-2.5">
-            <div>
-              <div class="flex justify-between text-[11px] mb-1">
-                <span class="text-slate-400">花サイズ</span>
-                <span id="val-face-size" class="font-bold text-sky-400">95 mm</span>
-              </div>
-              <input type="range" id="inp-face-size" min="35" max="180" step="5" value="95" class="w-full">
-            </div>
-            <div>
-              <div class="flex justify-between text-[11px] mb-1">
-                <span class="text-slate-400">配置間隔</span>
-                <span id="val-face-spacing" class="font-bold text-sky-400">85 %</span>
-              </div>
-              <input type="range" id="inp-face-spacing" min="45" max="180" step="5" value="85" class="w-full">
-            </div>
-          </div>
-        </div>
-
-        <!-- 消しゴム設定 -->
+        <!-- 消しゴム詳細設定 -->
         <div id="subpanel-eraser" class="tool-subpanel hidden bg-[#1b2332] p-2.5 rounded-xl border border-slate-700/80 space-y-2">
-          <div class="text-[11px] font-bold text-rose-300">🧽 消しゴム設定（なぞった範囲の花を削除）</div>
+          <div class="text-[11px] font-bold text-rose-300">🧽 消しゴム詳細（なぞった範囲の花を削除）</div>
           <div>
             <div class="flex justify-between text-xs mb-1">
               <span class="text-slate-300">消しゴム半径</span>
@@ -285,9 +289,9 @@
           </div>
         </div>
 
-        <!-- 花面フィル設定 -->
+        <!-- フィル詳細設定 -->
         <div id="subpanel-fill" class="tool-subpanel hidden bg-[#1b2332] p-2.5 rounded-xl border border-slate-700/80 space-y-2.5">
-          <div class="text-[11px] font-bold text-pink-300">🌸 花面フィル設定（範囲内を花で自動充填）</div>
+          <div class="text-[11px] font-bold text-pink-300">🌸 フィル詳細（範囲内を花で自動充填）</div>
           <div>
             <div class="text-[11px] text-slate-400 mb-1.5">範囲の指定方法</div>
             <div class="grid grid-cols-2 gap-1.5">
@@ -307,23 +311,68 @@
             <input type="range" id="inp-fill-size" min="35" max="180" step="5" value="95" class="w-full">
           </div>
           <div>
-            <div class="flex justify-between text-xs mb-1">
-              <span class="text-slate-300">花と花のすき間</span>
-              <span id="val-fill-gap" class="font-bold text-sky-400">ぴったり（間隔 95mm）</span>
+            <div class="text-[11px] font-bold text-slate-200 mb-1">変化の方向</div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button data-fill-grad="vertical" class="fill-grad-btn ui-btn py-2 px-2 rounded-lg bg-pink-900/70 border border-pink-400 text-xs font-bold text-pink-100">
+                ↕ 上 → 下
+              </button>
+              <button data-fill-grad="edge" class="fill-grad-btn ui-btn py-2 px-2 rounded-lg bg-[#232b38] hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200">
+                ◎ 縁 → 中心
+              </button>
             </div>
-            <input type="range" id="inp-fill-gap" min="-30" max="60" step="5" value="0" class="w-full">
-            <div class="grid grid-cols-3 gap-1.5 mt-1.5">
-              <button data-fill-gap="-15" class="fill-gap-btn ui-btn py-1.5 px-1 rounded-lg bg-[#232b38] hover:bg-slate-700 border border-slate-600 text-[11px] font-bold text-slate-200">ぎっしり</button>
-              <button data-fill-gap="0" class="fill-gap-btn ui-btn py-1.5 px-1 rounded-lg bg-pink-900/70 border border-pink-400 text-[11px] font-bold text-pink-100">ぴったり</button>
-              <button data-fill-gap="25" class="fill-gap-btn ui-btn py-1.5 px-1 rounded-lg bg-[#232b38] hover:bg-slate-700 border border-slate-600 text-[11px] font-bold text-slate-200">ゆったり</button>
-            </div>
-            <div id="fill-gap-note" class="text-[11px] text-slate-400 mt-1.5">花サイズ 95mm ＋ すき間 0mm ＝ 間隔 95mm（花同士がちょうど接します）</div>
+            <div class="text-[11px] text-slate-400 mt-1">「上→下」は範囲の上端→下端、「縁→中心」は輪郭→中心で、向きと密度が少しずつ変わります。</div>
           </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <div class="flex justify-between text-[11px] mb-1">
+                <span class="text-slate-400">はじめの すき間</span>
+                <span id="val-fill-gap-start" class="font-bold text-sky-400">ぴったり</span>
+              </div>
+              <input type="range" id="inp-fill-gap-start" min="-30" max="60" step="5" value="0" class="w-full">
+            </div>
+            <div>
+              <div class="flex justify-between text-[11px] mb-1">
+                <span class="text-slate-400">おわりの すき間</span>
+                <span id="val-fill-gap-end" class="font-bold text-emerald-400">ぴったり</span>
+              </div>
+              <input type="range" id="inp-fill-gap-end" min="-30" max="60" step="5" value="0" class="w-full">
+            </div>
+          </div>
+          <div id="fill-gap-note" class="text-[11px] text-slate-400">すき間 0mm = 花同士がぴったり接します。マイナスは重なり、プラスは間が空きます。</div>
+
+          <!-- フィル専用：花面の向き（はじめ→おわり、絵プレビュー付き） -->
+          <div class="grid grid-cols-2 gap-2">
+            <div class="bg-[#121722] p-2 rounded-xl border border-slate-600/90 space-y-1.5">
+              <div class="text-[11px] font-bold text-blue-300">はじめの向き</div>
+              <div class="relative w-full aspect-square rounded-lg bg-[#0b0f17] border border-slate-700 overflow-hidden">
+                <canvas id="cv-fill-face-start" width="144" height="144" class="w-full h-full"></canvas>
+              </div>
+              <div id="val-fill-face-start-desc" class="text-[11px] font-bold text-blue-200">90° 前向き（正面）</div>
+              <div class="flex justify-between text-[11px] mb-0.5">
+                <span class="text-slate-400">向き</span>
+                <span id="val-fill-face-start" class="font-bold text-blue-400">90°</span>
+              </div>
+              <input type="range" id="inp-fill-face-start" min="0" max="90" step="5" value="90" class="w-full">
+            </div>
+            <div class="bg-[#121722] p-2 rounded-xl border border-slate-600/90 space-y-1.5">
+              <div class="text-[11px] font-bold text-emerald-300">おわりの向き</div>
+              <div class="relative w-full aspect-square rounded-lg bg-[#0b0f17] border border-slate-700 overflow-hidden">
+                <canvas id="cv-fill-face-end" width="144" height="144" class="w-full h-full"></canvas>
+              </div>
+              <div id="val-fill-face-end-desc" class="text-[11px] font-bold text-emerald-200">90° 前向き（正面）</div>
+              <div class="flex justify-between text-[11px] mb-0.5">
+                <span class="text-slate-400">向き</span>
+                <span id="val-fill-face-end" class="font-bold text-emerald-400">90°</span>
+              </div>
+              <input type="range" id="inp-fill-face-end" min="0" max="90" step="5" value="90" class="w-full">
+            </div>
+          </div>
+
           <button id="btn-kamaboko" class="ui-btn w-full h-12 rounded-lg bg-pink-700 hover:bg-pink-600 border border-pink-400 text-sm font-bold text-white shadow">
             🍞 かまぼこ祭壇プリセットを置く
           </button>
           <div class="text-[11px] text-slate-400 leading-relaxed">
-            かまぼこは上面=上向き・大きめ → 前面=前向き・少し小さめ へ自動でグラデーションします（下の「花面の向き」設定は使いません）。通常のフィルは 縁=はじめの向き → 中心=おわりの向き で変化します。フィルは対称ミラーの対象外です。
+            かまぼこは上面=上向き・大きめ → 前面=前向き・少し小さめ へ自動でグラデーションします（上の向き設定は使いません）。フィルは対称ミラーの対象外です。
           </div>
         </div>
 
@@ -339,7 +388,7 @@
           </div>
         </div>
 
-        <!-- 全描画モード共通：花面の向きグラデーション＆カーブ追従 -->
+        <!-- ペン・筆共通：花面の向きグラデーション＆カーブ追従 -->
         <div id="common-face-panel" class="bg-[#1b2332] p-2.5 rounded-xl border border-slate-700/90 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <span class="text-xs font-bold text-amber-300">🌻 花面の向き（グラデーション）</span>
@@ -348,32 +397,13 @@
             </button>
           </div>
           <div class="text-[11px] text-slate-300 leading-relaxed">
-            ペン・筆は「描き始め → 描き終わり」、フィルは「縁 → 中心」で、花の向きが少しずつ変わります。下の2つの絵が、そのまま効き方です。
-          </div>
-
-          <!-- ワンタッププリセット -->
-          <div class="grid grid-cols-2 gap-1.5">
-            <button data-face-preset="up_to_front" class="face-preset-btn ui-btn py-1.5 px-2 rounded-lg bg-blue-900/70 border border-blue-400 text-[11px] font-bold text-blue-100 text-center">
-              🌸 上向き → 前向き (0°→85°)
-            </button>
-            <button data-face-preset="front_to_up" class="face-preset-btn ui-btn py-1.5 px-2 rounded-lg bg-[#232b38] hover:bg-slate-700 border border-slate-600 text-[11px] font-bold text-slate-200 text-center">
-              🔄 前向き → 上向き (85°→5°)
-            </button>
-            <button data-face-preset="up_fixed" class="face-preset-btn ui-btn py-1.5 px-2 rounded-lg bg-[#232b38] hover:bg-slate-700 border border-slate-600 text-[11px] font-bold text-slate-200 text-center">
-              ⬆️ ずっと上向き (0°)
-            </button>
-            <button data-face-preset="diag_fixed" class="face-preset-btn ui-btn py-1.5 px-2 rounded-lg bg-[#232b38] hover:bg-slate-700 border border-slate-600 text-[11px] font-bold text-slate-200 text-center">
-              📐 ずっと斜め (45°)
-            </button>
-            <button data-face-preset="front_fixed" class="face-preset-btn col-span-2 ui-btn py-1.5 px-2 rounded-lg bg-[#232b38] hover:bg-slate-700 border border-slate-600 text-[11px] font-bold text-slate-200 text-center">
-              ⏺️ ずっと前向き (90°正面)
-            </button>
+            ペン・筆は「描き始め → 描き終わり」で、花の向きが少しずつ変わります。下の2つの絵が、そのまま効き方です。
           </div>
 
           <!-- はじめ／おわり プレビュー（絵で効き方を示す） -->
           <div class="grid grid-cols-2 gap-2">
             <div class="bg-[#121722] p-2 rounded-xl border border-slate-600/90 space-y-1.5">
-              <div class="text-[11px] font-bold text-blue-300">はじめ（描き始め・縁）</div>
+              <div class="text-[11px] font-bold text-blue-300">はじめ（描き始め）</div>
               <div class="relative w-full aspect-square rounded-lg bg-[#0b0f17] border border-slate-700 overflow-hidden">
                 <canvas id="cv-face-start" width="144" height="144" class="w-full h-full"></canvas>
               </div>
@@ -385,16 +415,16 @@
               <input type="range" id="inp-common-face-start" min="0" max="90" step="5" value="0" class="w-full">
             </div>
             <div class="bg-[#121722] p-2 rounded-xl border border-slate-600/90 space-y-1.5">
-              <div class="text-[11px] font-bold text-emerald-300">おわり（描き終わり・中心）</div>
+              <div class="text-[11px] font-bold text-emerald-300">おわり（描き終わり）</div>
               <div class="relative w-full aspect-square rounded-lg bg-[#0b0f17] border border-slate-700 overflow-hidden">
                 <canvas id="cv-face-end" width="144" height="144" class="w-full h-full"></canvas>
               </div>
-              <div id="val-face-end-desc" class="text-[11px] font-bold text-emerald-200">85° ほぼ前向き</div>
+              <div id="val-face-end-desc" class="text-[11px] font-bold text-emerald-200">90° 前向き（正面）</div>
               <div class="flex justify-between text-[11px] mb-0.5">
                 <span class="text-slate-400">向き</span>
-                <span id="val-common-face-end" class="font-bold text-emerald-400">85°</span>
+                <span id="val-common-face-end" class="font-bold text-emerald-400">90°</span>
               </div>
-              <input type="range" id="inp-common-face-end" min="0" max="90" step="5" value="85" class="w-full">
+              <input type="range" id="inp-common-face-end" min="0" max="90" step="5" value="90" class="w-full">
             </div>
           </div>
           <div class="flex justify-between text-[10px] text-slate-400">
@@ -402,6 +432,8 @@
             <span>90° = 真前向き（丸い正面）</span>
           </div>
         </div>
+
+        </div><!-- /detail-settings -->
       </section>
 
       <!-- ================= タブ3: レイヤー管理 ================= -->
@@ -548,7 +580,7 @@
         🌸 花材・色
       </button>
       <button data-tab="tools" class="drawer-tab-btn ui-btn flex-1 py-2.5 px-1 text-xs font-bold text-slate-200 hover:bg-slate-800/70 border-r border-slate-800 border-t-2 border-t-transparent flex items-center justify-center gap-1">
-        🖌️ ペン・筆・花面
+        🖌️ ペン・筆・フィル
       </button>
       <button data-tab="layers" class="drawer-tab-btn ui-btn flex-1 py-2.5 px-1 text-xs font-bold text-slate-200 hover:bg-slate-800/70 border-r border-slate-800 border-t-2 border-t-transparent flex items-center justify-center gap-1">
         🗂️ レイヤー
@@ -665,6 +697,28 @@ const PORTRAIT_SPECS = {
 /* ============================================================================
    2. アプリケーション状態（State）
    ============================================================================ */
+/* ============================================================================
+   1.5 プリセット工場出荷値（ペン・筆・フィル共通基盤の初期値）
+   ============================================================================ */
+const FACTORY_PRESETS = {
+  pen: [
+    { id: "pen_up",      name: "花面ずっと上",   builtin: true, params: { size: 95, spacing: 70, faceStart: 0,  faceEnd: 0 } },
+    { id: "pen_upfront", name: "花面上→正面",    builtin: true, params: { size: 95, spacing: 70, faceStart: 0,  faceEnd: 90 } },
+    { id: "pen_front",   name: "花面ずっと正面", builtin: true, params: { size: 95, spacing: 70, faceStart: 90, faceEnd: 90 } }
+  ],
+  brush: [
+    { id: "brush_wing",  name: "ウィング", builtin: true, params: { sizeStart: 120, sizeEnd: 45, spaceStart: 70, spaceEnd: 130, faceStart: 0, faceEnd: 85 } }
+  ],
+  fill: [
+    { id: "fill_full", name: "全面ぴったり",         builtin: true, params: { size: 95, gapStart: 0,  gapEnd: 0,  faceStart: 90, faceEnd: 90, gradDir: "vertical" } },
+    { id: "fill_grad", name: "上→正面・密→疎",       builtin: true, params: { size: 95, gapStart: -5, gapEnd: 35, faceStart: 0,  faceEnd: 90, gradDir: "vertical" } },
+    { id: "fill_edge", name: "縁→中心グラデーション", builtin: true, params: { size: 95, gapStart: 0,  gapEnd: 25, faceStart: 0,  faceEnd: 90, gradDir: "edge" } }
+  ]
+};
+function factoryPresets() {
+  return JSON.parse(JSON.stringify(FACTORY_PRESETS));
+}
+
 const state = {
   // ビューポート（ワールド座標系: 原点 (0, 0) = 祭壇最下段の中央床接地面、単位: cm、Y上向き負）
   scale: 1.5,          // px per cm
@@ -682,18 +736,23 @@ const state = {
 
   // ペン・筆・花面パラメータ
   penSize: 95,         // mm
-  penSpacing: 85,      // %
+  penSpacing: 70,      // %
   brushSizeStart: 120, // mm
   brushSizeEnd: 45,    // mm
   brushSpaceStart: 70, // %
-  brushSpaceEnd: 135,  // %
+  brushSpaceEnd: 130,  // %
   faceSize: 95,        // mm
   faceSpacing: 85,     // %
   eraserSize: 120,     // mm
 
   // 花面フィル
   fillSize: 95,        // mm
-  fillGap: 0,          // mm（花と花のすき間。0=ぴったり隣接、負=重なる）
+  fillGap: 0,          // mm（旧互換: fillGapStart のミラー）
+  fillGapStart: 0,     // mm（はじめの すき間。0=ぴったり隣接、負=重なる）
+  fillGapEnd: 0,       // mm（おわりの すき間）
+  fillFaceStart: 90,   // フィル専用: はじめの向き（°）
+  fillFaceEnd: 90,     // フィル専用: おわりの向き（°）
+  fillGradDir: "vertical", // 'vertical'（上→下） | 'edge'（縁→中心）
   fillShape: "rect",   // 'rect' | 'free'
 
   // 線の平滑化（0=OFF・描いたまま〜100。v3既定は0）
@@ -702,7 +761,7 @@ const state = {
   // 全モード共通：カーブ追従＆開始→終了花面角度（0°上向き〜90°前向き）
   curveFollow: true,
   commonFaceStart: 0,
-  commonFaceEnd: 85,
+  commonFaceEnd: 90,
   previewAngleDeg: 0,
 
   // 祭壇・背景・照明
@@ -741,6 +800,10 @@ const state = {
   // 案件名（名前付き保存のカレント名。空=無題）
   projectName: "",
 
+  // プリセット基盤（ペン・筆・フィル共通）
+  presets: factoryPresets(),
+  activePresetId: { pen: "pen_upfront", brush: "brush_wing", fill: "fill_full" },
+
   // ドロワー開閉状態（初期は閉じてキャンバス最大化）
   activeTab: null
 };
@@ -761,6 +824,233 @@ function getActiveLayerObj() {
 }
 function totalStampCount() {
   return state.layers.reduce((sum, l) => sum + l.stamps.length, 0);
+}
+
+/* ============================================================================
+   2.6 プリセット基盤（ペン・筆・フィル共通: 選択→詳細設定で編集→新規作成→リセット）
+   ============================================================================ */
+function getActivePreset(tool) {
+  const list = (state.presets && state.presets[tool]) || [];
+  return list.find(p => p.id === state.activePresetId[tool]) || list[0] || null;
+}
+
+function presetSummary(tool, pr) {
+  if (tool === "pen") return `${pr.size}mm ・ 間隔${pr.spacing}% ・ 向き ${pr.faceStart}°→${pr.faceEnd}°`;
+  if (tool === "brush") return `サイズ ${pr.sizeStart}→${pr.sizeEnd}mm ・ 間隔 ${pr.spaceStart}→${pr.spaceEnd}% ・ 向き ${pr.faceStart}°→${pr.faceEnd}°`;
+  return `${pr.size}mm ・ すき間 ${pr.gapStart}→${pr.gapEnd}mm ・ 向き ${pr.faceStart}°→${pr.faceEnd}°（${pr.gradDir === "edge" ? "縁→中心" : "上→下"}）`;
+}
+
+function gapWord(gapMm) {
+  if (gapMm <= -10) return "ぎっしり";
+  if (gapMm < -2) return "少し重なる";
+  if (gapMm <= 2) return "ぴったり";
+  if (gapMm <= 15) return "少しすき間";
+  return "すき間広め";
+}
+
+// プリセットの値を state の実効パラメータへ反映し、UIも同期する
+function applyActivePreset(tool) {
+  const p = getActivePreset(tool);
+  if (!p) return;
+  const pr = p.params;
+  if (tool === "pen") {
+    state.penSize = pr.size;
+    state.penSpacing = pr.spacing;
+    state.commonFaceStart = pr.faceStart;
+    state.commonFaceEnd = pr.faceEnd;
+    setRangeUI("inp-pen-size", "val-pen-size", state.penSize, " mm");
+    setRangeUI("inp-pen-spacing", "val-pen-spacing", state.penSpacing, " %");
+    syncCommonFaceSliders();
+  } else if (tool === "brush") {
+    state.brushSizeStart = pr.sizeStart;
+    state.brushSizeEnd = pr.sizeEnd;
+    state.brushSpaceStart = pr.spaceStart;
+    state.brushSpaceEnd = pr.spaceEnd;
+    state.commonFaceStart = pr.faceStart;
+    state.commonFaceEnd = pr.faceEnd;
+    setRangeUI("inp-brush-size-start", "val-brush-size-start", state.brushSizeStart, " mm");
+    setRangeUI("inp-brush-size-end", "val-brush-size-end", state.brushSizeEnd, " mm");
+    setRangeUI("inp-brush-space-start", "val-brush-space-start", state.brushSpaceStart, " %");
+    setRangeUI("inp-brush-space-end", "val-brush-space-end", state.brushSpaceEnd, " %");
+    syncCommonFaceSliders();
+  } else if (tool === "fill") {
+    state.fillSize = pr.size;
+    state.fillGapStart = pr.gapStart;
+    state.fillGapEnd = pr.gapEnd;
+    state.fillGap = pr.gapStart;
+    state.fillFaceStart = pr.faceStart;
+    state.fillFaceEnd = pr.faceEnd;
+    state.fillGradDir = pr.gradDir === "edge" ? "edge" : "vertical";
+    syncFillPresetUI();
+  }
+  const nameEl = document.getElementById("active-preset-name");
+  if (nameEl) nameEl.textContent = p.name;
+}
+
+// 詳細設定スライダーの現在値を、選択中プリセットへ書き戻す（編集の永続化）
+function capturePresetParams(tool) {
+  const p = getActivePreset(tool);
+  if (!p) return;
+  if (tool === "pen") {
+    p.params.size = state.penSize;
+    p.params.spacing = state.penSpacing;
+    p.params.faceStart = state.commonFaceStart;
+    p.params.faceEnd = state.commonFaceEnd;
+  } else if (tool === "brush") {
+    p.params.sizeStart = state.brushSizeStart;
+    p.params.sizeEnd = state.brushSizeEnd;
+    p.params.spaceStart = state.brushSpaceStart;
+    p.params.spaceEnd = state.brushSpaceEnd;
+    p.params.faceStart = state.commonFaceStart;
+    p.params.faceEnd = state.commonFaceEnd;
+  } else if (tool === "fill") {
+    p.params.size = state.fillSize;
+    p.params.gapStart = state.fillGapStart;
+    p.params.gapEnd = state.fillGapEnd;
+    p.params.faceStart = state.fillFaceStart;
+    p.params.faceEnd = state.fillFaceEnd;
+    p.params.gradDir = state.fillGradDir;
+  }
+  buildPresetList();
+}
+
+function buildPresetList() {
+  const list = document.getElementById("preset-list");
+  if (!list) return;
+  const tool = state.strokeTool;
+  list.innerHTML = "";
+  if (!["pen", "brush", "fill"].includes(tool)) return;
+  (state.presets[tool] || []).forEach(p => {
+    const active = state.activePresetId[tool] === p.id;
+    const btn = document.createElement("button");
+    btn.className = `ui-btn w-full py-3 px-3 rounded-lg border text-left ${
+      active ? "bg-sky-700 border-sky-300 text-white shadow" : "bg-[#232b38] hover:bg-slate-700 border-slate-600 text-slate-100"
+    }`;
+    const name = document.createElement("div");
+    name.className = "text-sm font-bold";
+    name.textContent = (active ? "✔ " : "") + p.name;
+    const sum = document.createElement("div");
+    sum.className = `text-[11px] ${active ? "text-sky-100" : "text-slate-400"}`;
+    sum.textContent = presetSummary(tool, p.params);
+    btn.appendChild(name);
+    btn.appendChild(sum);
+    btn.addEventListener("click", () => selectPreset(tool, p.id));
+    list.appendChild(btn);
+  });
+  const nameEl = document.getElementById("active-preset-name");
+  const ap = getActivePreset(tool);
+  if (nameEl) nameEl.textContent = ap ? ap.name : "";
+}
+
+function selectPreset(tool, id) {
+  if (!(state.presets[tool] || []).some(p => p.id === id)) return;
+  state.activePresetId[tool] = id;
+  applyActivePreset(tool);
+  buildPresetList();
+  scheduleAutoSave();
+  const p = getActivePreset(tool);
+  showToast(`プリセット「${p ? p.name : ""}」に切り替えました`);
+}
+
+function createPreset() {
+  const tool = state.strokeTool;
+  if (!["pen", "brush", "fill"].includes(tool)) return;
+  capturePresetParams(tool);
+  const name = window.prompt("新しいプリセットの名前", "マイプリセット");
+  if (name === null) return;
+  const trimmed = name.trim();
+  if (!trimmed) {
+    showToast("名前が空です");
+    return;
+  }
+  const active = getActivePreset(tool);
+  const np = {
+    id: `u_${Date.now().toString(36)}`,
+    name: trimmed.slice(0, 24),
+    builtin: false,
+    params: JSON.parse(JSON.stringify(active ? active.params : {}))
+  };
+  state.presets[tool].push(np);
+  state.activePresetId[tool] = np.id;
+  applyActivePreset(tool);
+  buildPresetList();
+  scheduleAutoSave();
+  showToast(`プリセット「${np.name}」を作成しました`);
+}
+
+function resetPresets() {
+  if (!window.confirm("プリセットを最初の状態に戻しますか？（自作プリセットは消えます）")) return;
+  state.presets = factoryPresets();
+  state.activePresetId = { pen: "pen_upfront", brush: "brush_wing", fill: "fill_full" };
+  ["pen", "brush", "fill"].forEach(t => applyActivePreset(t));
+  if (["pen", "brush", "fill"].includes(state.strokeTool)) applyActivePreset(state.strokeTool);
+  buildPresetList();
+  scheduleAutoSave();
+  showToast("プリセットを初期状態に戻しました");
+}
+
+// 保存データのプリセット検証（壊れたデータでも工場出荷値で補完する）
+function normalizePresets(raw) {
+  const out = factoryPresets();
+  if (!raw || typeof raw !== "object") return out;
+  ["pen", "brush", "fill"].forEach(tool => {
+    const list = raw[tool];
+    if (!Array.isArray(list) || list.length === 0) return;
+    const baseParams = (out[tool][0] || {}).params || {};
+    const cleaned = [];
+    list.forEach((item, i) => {
+      if (!item || typeof item !== "object" || typeof item.name !== "string") return;
+      const params = Object.assign({}, baseParams, (item.params && typeof item.params === "object") ? item.params : {});
+      cleaned.push({
+        id: typeof item.id === "string" ? item.id : `${tool}_u${i}`,
+        name: item.name.slice(0, 24),
+        builtin: !!item.builtin,
+        params
+      });
+    });
+    if (cleaned.length > 0) out[tool] = cleaned;
+  });
+  return out;
+}
+
+// フィル詳細UIの同期（サイズ・すき間・向き・方向）
+function syncFillPresetUI() {
+  setRangeUI("inp-fill-size", "val-fill-size", state.fillSize, " mm");
+  const gs = document.getElementById("inp-fill-gap-start");
+  if (gs) gs.value = state.fillGapStart;
+  const ge = document.getElementById("inp-fill-gap-end");
+  if (ge) ge.value = state.fillGapEnd;
+  const vs = document.getElementById("val-fill-gap-start");
+  if (vs) vs.textContent = gapWord(state.fillGapStart);
+  const ve = document.getElementById("val-fill-gap-end");
+  if (ve) ve.textContent = gapWord(state.fillGapEnd);
+  const fs = document.getElementById("inp-fill-face-start");
+  if (fs) fs.value = state.fillFaceStart;
+  const fe = document.getElementById("inp-fill-face-end");
+  if (fe) fe.value = state.fillFaceEnd;
+  const vfs = document.getElementById("val-fill-face-start");
+  if (vfs) vfs.textContent = `${state.fillFaceStart}°`;
+  const vfe = document.getElementById("val-fill-face-end");
+  if (vfe) vfe.textContent = `${state.fillFaceEnd}°`;
+  const dfs = document.getElementById("val-fill-face-start-desc");
+  if (dfs) dfs.textContent = angleDescText(state.fillFaceStart);
+  const dfe = document.getElementById("val-fill-face-end-desc");
+  if (dfe) dfe.textContent = angleDescText(state.fillFaceEnd);
+  drawFacePreviewCanvas("cv-fill-face-start", state.fillFaceStart);
+  drawFacePreviewCanvas("cv-fill-face-end", state.fillFaceEnd);
+  document.querySelectorAll(".fill-grad-btn").forEach(btn => {
+    const active = btn.dataset.fillGrad === state.fillGradDir;
+    btn.classList.toggle("bg-pink-900/70", active);
+    btn.classList.toggle("border-pink-400", active);
+    btn.classList.toggle("text-pink-100", active);
+    btn.classList.toggle("bg-[#232b38]", !active);
+    btn.classList.toggle("border-slate-600", !active);
+    btn.classList.toggle("text-slate-200", !active);
+  });
+  const note = document.getElementById("fill-gap-note");
+  if (note) {
+    note.textContent = `花サイズ ${state.fillSize}mm／はじめ すき間 ${state.fillGapStart}mm（${gapWord(state.fillGapStart)}）→ おわり すき間 ${state.fillGapEnd}mm（${gapWord(state.fillGapEnd)}）。すき間0=ぴったり、マイナスは重なり、プラスは間が空きます。`;
+  }
 }
 
 /* ============================================================================
@@ -1260,19 +1550,25 @@ function resamplePolyline(pts) {
   const res = [{ x: pts[0].x, y: pts[0].y, cum: 0 }];
   let total = 0;
   const stepCm = 0.8; // 8mm刻みで高密度サンプル
+  // 前セグメントの余り（最後のサンプル点から現在点までの距離）を持ち越して
+  // 実距離を落とさない。入力点が疎でも cum が縮まず、配置間隔が正確になる。
+  let carry = 0;
+  let prev = pts[0];
   for (let i = 1; i < pts.length; i++) {
-    let a = pts[i - 1];
     const b = pts[i];
-    let seg = Math.hypot(b.x - a.x, b.y - a.y);
-    while (seg >= stepCm) {
-      const f = stepCm / seg;
-      const nx = a.x + (b.x - a.x) * f;
-      const ny = a.y + (b.y - a.y) * f;
+    const segLen = Math.hypot(b.x - prev.x, b.y - prev.y);
+    if (segLen < 0.0001) continue;
+    let consumed = 0;
+    let need = stepCm - carry;
+    while (segLen - consumed >= need) {
+      consumed += need;
+      const f = consumed / segLen;
       total += stepCm;
-      res.push({ x: nx, y: ny, cum: total });
-      a = { x: nx, y: ny };
-      seg = Math.hypot(b.x - a.x, b.y - a.y);
+      res.push({ x: prev.x + (b.x - prev.x) * f, y: prev.y + (b.y - prev.y) * f, cum: total });
+      need = stepCm;
     }
+    carry = segLen - consumed;
+    prev = b;
   }
   const last = pts[pts.length - 1];
   const tail = res[res.length - 1];
@@ -1405,8 +1701,7 @@ function generateFlowersFromStroke(rawPts) {
   const stamps = [];
 
   if (totalLen < 0.6) {
-    const sizeMm = state.strokeTool === "brush" ? state.brushSizeStart :
-                   state.strokeTool === "face"  ? state.faceSize : state.penSize;
+    const sizeMm = state.strokeTool === "brush" ? state.brushSizeStart : state.penSize;
     stamps.push({
       flowerId: state.flowerId,
       color,
@@ -1430,9 +1725,6 @@ function generateFlowersFromStroke(rawPts) {
     if (state.strokeTool === "brush") {
       sizeMm = state.brushSizeStart + (state.brushSizeEnd - state.brushSizeStart) * t;
       spacePct = state.brushSpaceStart + (state.brushSpaceEnd - state.brushSpaceStart) * t;
-    } else if (state.strokeTool === "face") {
-      sizeMm = state.faceSize;
-      spacePct = state.faceSpacing;
     } else {
       sizeMm = state.penSize;
       spacePct = state.penSpacing;
@@ -1569,30 +1861,23 @@ function kamabokoField(region, x, y) {
 
 function generateFillStamps(region) {
   const sizeCm = state.fillSize / 10;
-  // 間隔 = 花サイズ + すき間（既定すき間0 = 花同士がぴったり接する）
-  const spacing = Math.max(1.2, sizeCm + state.fillGap / 10);
   const color = getActiveFlowerColor();
-  const a0 = state.commonFaceStart;
-  const a1 = state.commonFaceEnd;
   const bb = regionBBox(region);
 
-  // 千鳥格子（六方格子: 縦ピッチ=間隔×√3/2 で斜め隣とも同じ距離になる）
-  const cands = [];
-  let row = 0;
-  for (let y = bb.yTop + spacing * 0.45; y <= bb.yBottom - spacing * 0.2; y += spacing * 0.87, row++) {
-    const xOff = (row % 2 === 1) ? spacing * 0.5 : 0;
-    for (let x = bb.xMin + spacing * 0.45 + xOff; x <= bb.xMax - spacing * 0.2; x += spacing) {
-      if (regionContains(region, x, y)) cands.push({ x, y });
-    }
-  }
-  if (cands.length === 0) return [];
-
-  const stamps = [];
   if (region.type === "kamaboko") {
     // かまぼこ専用の物理グラデーション（固定）: 頂点=0°上向き・1.15倍 → 前面=90°前向き・0.80倍
-    cands.forEach(p => {
+    const spacing = Math.max(1.2, sizeCm + state.fillGapStart / 10);
+    const cands = [];
+    let kRow = 0;
+    for (let y = bb.yTop + spacing * 0.45; y <= bb.yBottom - spacing * 0.2; y += spacing * 0.87, kRow++) {
+      const xOff = (kRow % 2 === 1) ? spacing * 0.5 : 0;
+      for (let x = bb.xMin + spacing * 0.45 + xOff; x <= bb.xMax - spacing * 0.2; x += spacing) {
+        if (regionContains(region, x, y)) cands.push({ x, y });
+      }
+    }
+    return cands.map(p => {
       const f = kamabokoField(region, p.x, p.y);
-      stamps.push({
+      return {
         flowerId: state.flowerId,
         color,
         xCm: Math.round(p.x * 10) / 10,
@@ -1600,29 +1885,53 @@ function generateFillStamps(region) {
         sizeCm: Math.round(sizeCm * (1.15 - 0.35 * f.s) * 10) / 10,
         angleDeg: Math.round(lerpAngleDeg(0, 90, f.s)),
         rollRad: Math.round(f.roll * 100) / 100
-      });
-    });
-  } else {
-    let dMax = 0.0001;
-    const dists = cands.map(p => {
-      const d = regionEdgeDistance(region, p.x, p.y);
-      if (d > dMax) dMax = d;
-      return d;
-    });
-    cands.forEach((p, i) => {
-      const t = Math.max(0, Math.min(1, dists[i] / dMax));
-      stamps.push({
-        flowerId: state.flowerId,
-        color,
-        xCm: Math.round(p.x * 10) / 10,
-        yCm: Math.round(p.y * 10) / 10,
-        sizeCm: Math.round(sizeCm * (0.80 + 0.35 * t) * 10) / 10,
-        angleDeg: Math.round(lerpAngleDeg(a0, a1, t)),
-        rollRad: 0
-      });
+      };
     });
   }
-  return stamps;
+
+  // 通常フィル: 行ごとに間隔（密度）が変わる千鳥格子で全面を埋める
+  // t（変化の進み具合）は方向設定で決まる: vertical=上端0→下端1 / edge=縁0→中心1
+  const height = Math.max(1, bb.yBottom - bb.yTop);
+  const cands = [];
+  let row = 0;
+  let y = bb.yTop;
+  while (row < 600) {
+    const tRow = Math.max(0, Math.min(1, (y - bb.yTop) / height));
+    const gapMmRow = state.fillGapStart + (state.fillGapEnd - state.fillGapStart) * tRow;
+    const spacing = Math.max(1.2, sizeCm + gapMmRow / 10);
+    if (row === 0) y = bb.yTop + spacing * 0.45;
+    if (row > 0 && y > bb.yBottom - spacing * 0.15) break;
+    const xOff = (row % 2 === 1) ? spacing * 0.5 : 0;
+    for (let x = bb.xMin + spacing * 0.45 + xOff; x <= bb.xMax - spacing * 0.15; x += spacing) {
+      if (regionContains(region, x, y)) cands.push({ x, y });
+    }
+    y += spacing * 0.87;
+    row++;
+  }
+  if (cands.length === 0) return [];
+
+  // 縁→中心モード用に最大縁距離を求める
+  let dMax = 0.0001;
+  const dists = cands.map(p => {
+    const d = regionEdgeDistance(region, p.x, p.y);
+    if (d > dMax) dMax = d;
+    return d;
+  });
+
+  return cands.map((p, i) => {
+    const t = state.fillGradDir === "edge"
+      ? Math.max(0, Math.min(1, dists[i] / dMax))
+      : Math.max(0, Math.min(1, (p.y - bb.yTop) / height));
+    return {
+      flowerId: state.flowerId,
+      color,
+      xCm: Math.round(p.x * 10) / 10,
+      yCm: Math.round(p.y * 10) / 10,
+      sizeCm: Math.round(sizeCm * 10) / 10,
+      angleDeg: Math.round(lerpAngleDeg(state.fillFaceStart, state.fillFaceEnd, t)),
+      rollRad: 0
+    };
+  });
 }
 
 function commitFillRegion(region) {
@@ -2071,7 +2380,7 @@ function scheduleAutoSave() {
 function serializeWork() {
   const p = state.portrait;
   return {
-    v: 3,
+    v: 4,
     savedAt: Date.now(),
     projectName: state.projectName,
     layers: state.layers,
@@ -2091,8 +2400,15 @@ function serializeWork() {
     faceSpacing: state.faceSpacing,
     eraserSize: state.eraserSize,
     fillSize: state.fillSize,
-    fillGap: state.fillGap,
+    fillGap: state.fillGapStart,
+    fillGapStart: state.fillGapStart,
+    fillGapEnd: state.fillGapEnd,
+    fillFaceStart: state.fillFaceStart,
+    fillFaceEnd: state.fillFaceEnd,
+    fillGradDir: state.fillGradDir,
     fillShape: state.fillShape,
+    presets: state.presets,
+    activePresetId: state.activePresetId,
     smoothLevel: state.smoothLevel,
     curveFollow: state.curveFollow,
     commonFaceStart: state.commonFaceStart,
@@ -2166,6 +2482,7 @@ function applyWorkData(data) {
 
   const numKeys = ["penSize", "penSpacing", "brushSizeStart", "brushSizeEnd", "brushSpaceStart",
     "brushSpaceEnd", "faceSize", "faceSpacing", "eraserSize", "fillSize", "fillGap",
+    "fillGapStart", "fillGapEnd", "fillFaceStart", "fillFaceEnd",
     "commonFaceStart", "commonFaceEnd", "altarWidthCm", "altarTiers", "spotlight"];
   numKeys.forEach(k => {
     if (typeof data[k] === "number" && isFinite(data[k])) state[k] = data[k];
@@ -2177,9 +2494,27 @@ function applyWorkData(data) {
     state.smoothLevel = 0;
   }
 
+  // 旧データ互換: fillGap しか無い場合は両端へ展開
+  if (typeof data.fillGap === "number" && typeof data.fillGapStart !== "number") {
+    state.fillGapStart = data.fillGap;
+    state.fillGapEnd = data.fillGap;
+  }
+  state.fillGap = state.fillGapStart;
+  if (data.fillGradDir === "edge" || data.fillGradDir === "vertical") state.fillGradDir = data.fillGradDir;
+  if (data.presets) state.presets = normalizePresets(data.presets);
+  if (data.activePresetId && typeof data.activePresetId === "object") {
+    ["pen", "brush", "fill"].forEach(t => {
+      const id = data.activePresetId[t];
+      if (typeof id === "string" && state.presets[t].some(p => p.id === id)) {
+        state.activePresetId[t] = id;
+      }
+    });
+  }
+
   if (typeof data.projectName === "string") state.projectName = data.projectName;
   if (typeof data.activeLayer === "string") state.activeLayer = data.activeLayer;
-  if (["pen", "brush", "face", "fill", "eraser"].includes(data.strokeTool)) state.strokeTool = data.strokeTool;
+  if (["pen", "brush", "fill", "eraser"].includes(data.strokeTool)) state.strokeTool = data.strokeTool;
+  else if (data.strokeTool === "face") state.strokeTool = "pen"; // 花面ツールは廃止しペンへ統合
   if (typeof data.mirror === "boolean") state.mirror = data.mirror;
   if (typeof data.flowerId === "string" && FLOWERS.some(f => f.id === data.flowerId)) state.flowerId = data.flowerId;
   if (typeof data.colorHex === "string") state.colorHex = data.colorHex;
@@ -2548,7 +2883,7 @@ function showToast(msg) {
 function updateStatusBadge() {
   const f = FLOWERS.find(item => item.id === state.flowerId);
   const fName = f ? f.short : "白菊";
-  const toolNames = { pen: "ペン", brush: "筆", face: "花面", fill: "フィル", eraser: "消しゴム" };
+  const toolNames = { pen: "ペン", brush: "筆", fill: "フィル", eraser: "消しゴム" };
   const tName = state.panMode ? "移動・遺影ドラッグ" : toolNames[state.strokeTool];
   const layer = getActiveLayerObj();
   const badge = document.getElementById("status-badge");
@@ -2608,8 +2943,10 @@ function selectFlower(flowerId) {
   state.penSize = f.defaultSize;
   document.getElementById("inp-pen-size").value = f.defaultSize;
   document.getElementById("val-pen-size").textContent = `${f.defaultSize} mm`;
+  capturePresetParams("pen");
 
   state.fillSize = f.defaultSize;
+  capturePresetParams("fill");
   const fillSizeInp = document.getElementById("inp-fill-size");
   if (fillSizeInp) fillSizeInp.value = f.defaultSize;
   const fillSizeVal = document.getElementById("val-fill-size");
@@ -2707,6 +3044,7 @@ function setActiveLayer(layerKey) {
 }
 
 function setStrokeTool(toolKey) {
+  if (!["pen", "brush", "fill", "eraser"].includes(toolKey)) toolKey = "pen";
   state.strokeTool = toolKey;
   if (state.panMode) setPanMode(false);
 
@@ -2726,7 +3064,14 @@ function setStrokeTool(toolKey) {
 
   const commonFacePanel = document.getElementById("common-face-panel");
   if (commonFacePanel) {
-    commonFacePanel.classList.toggle("hidden", toolKey === "eraser");
+    commonFacePanel.classList.toggle("hidden", toolKey !== "pen" && toolKey !== "brush");
+  }
+  const presetSection = document.getElementById("preset-section");
+  if (presetSection) presetSection.classList.toggle("hidden", toolKey === "eraser");
+
+  if (toolKey === "pen" || toolKey === "brush" || toolKey === "fill") {
+    applyActivePreset(toolKey);
+    buildPresetList();
   }
   updateStatusBadge();
 }
@@ -2857,6 +3202,8 @@ function syncDrawerUI() {
 
   if (state.activeTab === "tools") {
     renderFlowerAnglePreview();
+    syncFillPresetUI();
+    buildPresetList();
   }
 
   // ドロワー開閉では表示倍率・位置を維持する（監査【高-5】対応: フィットし直さない）
@@ -2900,28 +3247,7 @@ function fillGapRelationText() {
 }
 
 function updateFillGapUI() {
-  const sizeMm = state.fillSize;
-  const gapMm = state.fillGap;
-  const spacingMm = Math.max(12, sizeMm + gapMm);
-  const inp = document.getElementById("inp-fill-gap");
-  if (inp) inp.value = gapMm;
-  const val = document.getElementById("val-fill-gap");
-  if (val) val.textContent = `${fillGapRelationText()}（間隔 ${spacingMm}mm）`;
-  const note = document.getElementById("fill-gap-note");
-  if (note) {
-    note.textContent = gapMm === 0
-      ? `花サイズ ${sizeMm}mm ＋ すき間 0mm ＝ 間隔 ${spacingMm}mm（花同士がちょうど接します）`
-      : `花サイズ ${sizeMm}mm ＋ すき間 ${gapMm}mm ＝ 間隔 ${spacingMm}mm`;
-  }
-  document.querySelectorAll(".fill-gap-btn").forEach(btn => {
-    const active = Number(btn.dataset.fillGap) === gapMm;
-    btn.classList.toggle("bg-pink-900/70", active);
-    btn.classList.toggle("border-pink-400", active);
-    btn.classList.toggle("text-pink-100", active);
-    btn.classList.toggle("bg-[#232b38]", !active);
-    btn.classList.toggle("border-slate-600", !active);
-    btn.classList.toggle("text-slate-200", !active);
-  });
+  syncFillPresetUI();
 }
 
 function buildLayerPanel() {
@@ -3256,17 +3582,10 @@ function syncFillShapeButtons() {
 }
 
 function syncAllControls() {
-  setRangeUI("inp-pen-size", "val-pen-size", state.penSize, " mm");
-  setRangeUI("inp-pen-spacing", "val-pen-spacing", state.penSpacing, " %");
-  setRangeUI("inp-brush-size-start", "val-brush-size-start", state.brushSizeStart, " mm");
-  setRangeUI("inp-brush-size-end", "val-brush-size-end", state.brushSizeEnd, " mm");
-  setRangeUI("inp-brush-space-start", "val-brush-space-start", state.brushSpaceStart, " %");
-  setRangeUI("inp-brush-space-end", "val-brush-space-end", state.brushSpaceEnd, " %");
-  setRangeUI("inp-face-size", "val-face-size", state.faceSize, " mm");
-  setRangeUI("inp-face-spacing", "val-face-spacing", state.faceSpacing, " %");
+  applyActivePreset("pen");
+  applyActivePreset("brush");
+  applyActivePreset("fill");
   setRangeUI("inp-eraser-size", "val-eraser-size", state.eraserSize, " mm");
-  setRangeUI("inp-fill-size", "val-fill-size", state.fillSize, " mm");
-  updateFillGapUI();
   setRangeUI("inp-smooth", "val-smooth", state.smoothLevel, "");
   const smoothVal = document.getElementById("val-smooth");
   if (smoothVal) smoothVal.textContent = state.smoothLevel === 0 ? "0（OFF）" : `${state.smoothLevel}`;
@@ -3398,13 +3717,6 @@ document.querySelectorAll(".fill-shape-btn").forEach(btn => {
     scheduleAutoSave();
   });
 });
-document.querySelectorAll(".fill-gap-btn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    state.fillGap = Number(btn.dataset.fillGap);
-    updateFillGapUI();
-    scheduleAutoSave();
-  });
-});
 document.getElementById("btn-kamaboko").addEventListener("click", () => {
   placeKamabokoPreset();
 });
@@ -3459,6 +3771,7 @@ document.getElementById("btn-brush-invert").addEventListener("click", () => {
   document.getElementById("val-brush-space-start").textContent = `${state.brushSpaceStart} %`;
   document.getElementById("inp-brush-space-end").value = state.brushSpaceEnd;
   document.getElementById("val-brush-space-end").textContent = `${state.brushSpaceEnd} %`;
+  capturePresetParams("brush");
   showToast("筆の開始・終了設定を反転しました");
 });
 
@@ -3472,10 +3785,6 @@ document.getElementById("btn-curve-follow").addEventListener("click", () => {
   btn.classList.toggle("bg-[#232b38]", !state.curveFollow);
   btn.classList.toggle("border-slate-600", !state.curveFollow);
   btn.classList.toggle("text-slate-300", !state.curveFollow);
-});
-
-document.querySelectorAll(".face-preset-btn").forEach(btn => {
-  btn.addEventListener("click", () => applyFacePreset(btn.dataset.facePreset));
 });
 
 // ドロワー開閉
@@ -3492,21 +3801,34 @@ document.getElementById("btn-drawer-close").addEventListener("click", () => {
   syncDrawerUI();
 });
 
-// スライダーバインド
-bindRange("inp-pen-size", "val-pen-size", "penSize", " mm");
-bindRange("inp-pen-spacing", "val-pen-spacing", "penSpacing", " %");
-bindRange("inp-brush-size-start", "val-brush-size-start", "brushSizeStart", " mm");
-bindRange("inp-brush-size-end", "val-brush-size-end", "brushSizeEnd", " mm");
-bindRange("inp-brush-space-start", "val-brush-space-start", "brushSpaceStart", " %");
-bindRange("inp-brush-space-end", "val-brush-space-end", "brushSpaceEnd", " %");
-bindRange("inp-face-size", "val-face-size", "faceSize", " mm");
-bindRange("inp-face-spacing", "val-face-spacing", "faceSpacing", " %");
+// スライダーバインド（変更は選択中プリセットへ自動で書き戻される）
+bindRange("inp-pen-size", "val-pen-size", "penSize", " mm", () => capturePresetParams("pen"));
+bindRange("inp-pen-spacing", "val-pen-spacing", "penSpacing", " %", () => capturePresetParams("pen"));
+bindRange("inp-brush-size-start", "val-brush-size-start", "brushSizeStart", " mm", () => capturePresetParams("brush"));
+bindRange("inp-brush-size-end", "val-brush-size-end", "brushSizeEnd", " mm", () => capturePresetParams("brush"));
+bindRange("inp-brush-space-start", "val-brush-space-start", "brushSpaceStart", " %", () => capturePresetParams("brush"));
+bindRange("inp-brush-space-end", "val-brush-space-end", "brushSpaceEnd", " %", () => capturePresetParams("brush"));
 bindRange("inp-eraser-size", "val-eraser-size", "eraserSize", " mm");
 bindRange("inp-fill-size", "val-fill-size", "fillSize", " mm", () => {
-  updateFillGapUI();
+  capturePresetParams("fill");
+  syncFillPresetUI();
 });
-bindRange("inp-fill-gap", "val-fill-gap", "fillGap", "", () => {
-  updateFillGapUI();
+bindRange("inp-fill-gap-start", "val-fill-gap-start", "fillGapStart", "", () => {
+  state.fillGap = state.fillGapStart;
+  capturePresetParams("fill");
+  syncFillPresetUI();
+});
+bindRange("inp-fill-gap-end", "val-fill-gap-end", "fillGapEnd", "", () => {
+  capturePresetParams("fill");
+  syncFillPresetUI();
+});
+bindRange("inp-fill-face-start", "val-fill-face-start", "fillFaceStart", "°", () => {
+  capturePresetParams("fill");
+  syncFillPresetUI();
+});
+bindRange("inp-fill-face-end", "val-fill-face-end", "fillFaceEnd", "°", () => {
+  capturePresetParams("fill");
+  syncFillPresetUI();
 });
 bindRange("inp-smooth", "val-smooth", "smoothLevel", "", (v) => {
   const valEl = document.getElementById("val-smooth");
@@ -3515,9 +3837,38 @@ bindRange("inp-smooth", "val-smooth", "smoothLevel", "", (v) => {
 
 bindRange("inp-common-face-start", "val-common-face-start", "commonFaceStart", "°", () => {
   syncCommonFaceSliders();
+  if (state.strokeTool === "pen" || state.strokeTool === "brush") capturePresetParams(state.strokeTool);
 });
 bindRange("inp-common-face-end", "val-common-face-end", "commonFaceEnd", "°", () => {
   syncCommonFaceSliders();
+  if (state.strokeTool === "pen" || state.strokeTool === "brush") capturePresetParams(state.strokeTool);
+});
+
+// プリセット操作ボタン
+document.getElementById("btn-preset-add").addEventListener("click", createPreset);
+document.getElementById("btn-preset-reset").addEventListener("click", resetPresets);
+
+// フィル: 変化の方向トグル
+document.querySelectorAll(".fill-grad-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    state.fillGradDir = btn.dataset.fillGrad === "edge" ? "edge" : "vertical";
+    capturePresetParams("fill");
+    syncFillPresetUI();
+    scheduleAutoSave();
+  });
+});
+
+// 詳細設定の開閉
+document.getElementById("btn-detail-toggle").addEventListener("click", () => {
+  const box = document.getElementById("detail-settings");
+  const arrow = document.getElementById("detail-toggle-arrow");
+  const nowHidden = box.classList.toggle("hidden");
+  if (arrow) arrow.textContent = nowHidden ? "▼ 開く" : "▲ 閉じる";
+  if (!nowHidden) {
+    renderFlowerAnglePreview();
+    syncFillPresetUI();
+    requestAnimationFrame(() => resizeCanvas(true));
+  }
 });
 
 bindRange("inp-altar-width", "val-altar-width", "altarWidthCm", " cm", () => {
