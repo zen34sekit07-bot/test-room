@@ -510,6 +510,13 @@
             </div>
           </div>
           <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <div class="text-[11px] text-slate-400">段ごとの幅（オアシスベース）</div>
+              <button id="btn-tier-width-reset" class="ui-btn px-2 py-1 rounded-md bg-[#232b38] border border-slate-600 text-[11px] font-bold text-slate-200">自動に戻す</button>
+            </div>
+            <div id="tier-width-rows" class="space-y-2"></div>
+          </div>
+          <div>
             <div class="text-[11px] text-slate-400 mb-1.5">腰布（ドレープ）カラー</div>
             <div id="cloth-swatches" class="grid grid-cols-6 gap-1.5"></div>
           </div>
@@ -542,10 +549,10 @@
             <div>
               <div class="text-[11px] text-slate-400 mb-1">写真サイズ規格</div>
               <select id="sel-portrait-size" class="w-full bg-[#121722] border border-slate-600 rounded-lg px-2 py-1.5 text-xs font-bold text-slate-100">
-                <option value="yotsugiri">四切 (25.4×30.5cm)</option>
-                <option value="daiyotsu" selected>大四切 (27.9×35.6cm)</option>
-                <option value="hansetsu">半切 (35.6×43.2cm)</option>
-                <option value="monitor">モニター (45.0×60.0cm)</option>
+                <option value="yotsugiri">四切・額付き (33.8×42.9cm)</option>
+                <option value="daiyotsu" selected>大四切・額付き (36.3×48.0cm)</option>
+                <option value="hansetsu">半切・額付き (44.0×55.6cm)</option>
+                <option value="monitor">モニター・額付き (53.4×72.4cm)</option>
                 <option value="custom">自由サイズ指定 (cm)</option>
               </select>
             </div>
@@ -683,11 +690,12 @@
 
       <div class="space-y-1.5">
         <div class="text-xs font-bold text-slate-400">間隔</div>
-        <div class="grid grid-cols-4 gap-1.5">
+        <div class="grid grid-cols-5 gap-1.5">
           <button data-grid-interval="10" class="grid-interval-btn ui-btn py-2.5 rounded-lg bg-[#232b38] border border-slate-600 text-sm font-bold text-slate-200">10cm</button>
-          <button data-grid-interval="25" class="grid-interval-btn ui-btn py-2.5 rounded-lg bg-[#232b38] border border-slate-600 text-sm font-bold text-slate-200">25cm</button>
-          <button data-grid-interval="50" class="grid-interval-btn ui-btn py-2.5 rounded-lg bg-[#232b38] border border-slate-600 text-sm font-bold text-slate-200">50cm</button>
-          <button data-grid-interval="100" class="grid-interval-btn ui-btn py-2.5 rounded-lg bg-[#232b38] border border-slate-600 text-sm font-bold text-slate-200">100cm</button>
+          <button data-grid-interval="15" class="grid-interval-btn ui-btn py-2.5 rounded-lg bg-[#232b38] border border-slate-600 text-sm font-bold text-slate-200">15cm</button>
+          <button data-grid-interval="30" class="grid-interval-btn ui-btn py-2.5 rounded-lg bg-[#232b38] border border-slate-600 text-sm font-bold text-slate-200">30cm</button>
+          <button data-grid-interval="45" class="grid-interval-btn ui-btn py-2.5 rounded-lg bg-[#232b38] border border-slate-600 text-sm font-bold text-slate-200">45cm</button>
+          <button data-grid-interval="60" class="grid-interval-btn ui-btn py-2.5 rounded-lg bg-[#232b38] border border-slate-600 text-sm font-bold text-slate-200">60cm</button>
         </div>
       </div>
 
@@ -785,12 +793,29 @@ const BG_PRESETS = [
   { id: "light_up",   name: "幻想ライト" }
 ];
 
+// v7: 遺影は額付きが前提。寸法は全て「額付き寸法」で統一する。
+// 基準: 四切プリント 254×305mm → 額付き 338×429mm（額の余白 = 幅+84mm / 高さ+124mm）。
+// 各規格 = プリント寸法に同じ額余白を加えた額付き寸法。四切は必ず 33.8×42.9cm になる。
 const PORTRAIT_SPECS = {
-  yotsugiri: { w: 25.4, h: 30.5, label: "四切" },
-  daiyotsu:  { w: 27.9, h: 35.6, label: "大四切" },
-  hansetsu:  { w: 35.6, h: 43.2, label: "半切" },
-  monitor:   { w: 45.0, h: 60.0, label: "モニター" }
+  yotsugiri: { w: 33.8, h: 42.9, label: "四切" },
+  daiyotsu:  { w: 36.3, h: 48.0, label: "大四切" },
+  hansetsu:  { w: 44.0, h: 55.6, label: "半切" },
+  monitor:   { w: 53.4, h: 72.4, label: "モニター" }
 };
+
+// オアシスベース（ひな壇）専用色: 腰布カラーの影響を受けず、常に少し暗い緑で統一する
+const OASIS_BASE_COLORS = { base: "#2f4d2e", fold: "#20361f", hi: "#42683f" };
+
+// グリッド間隔の選択肢（v7: 10/15/30/45/60cm）。旧データの値は最も近い選択肢へ丸める
+const GRID_INTERVALS_CM = [10, 15, 30, 45, 60];
+function nearestGridIntervalCm(v) {
+  if (typeof v !== "number" || !isFinite(v)) return 30;
+  let best = GRID_INTERVALS_CM[0];
+  for (const c of GRID_INTERVALS_CM) {
+    if (Math.abs(c - v) < Math.abs(best - v)) best = c;
+  }
+  return best;
+}
 
 /* ============================================================================
    2. アプリケーション状態（State）
@@ -868,8 +893,9 @@ const state = {
   // 祭壇・背景・照明
   altarWidthCm: 360,
   altarTiers: 3,
+  altarTierWidthsCm: [], // v7: 段ごとの幅(cm)。index 0 = 下から1段目。未設定(null/欠落)の段は自動幅
   showGrid: true,
-  gridIntervalCm: 50,  // 10 | 25 | 50 | 100
+  gridIntervalCm: 30,  // 10 | 15 | 30 | 45 | 60
   gridSnap: false,
   gridColor: "#38bdf8",      // グリッド線の色（v6: グリッド設定で変更可）
   gridLineWidth: 1,          // グリッド線の太さ(px): 1 | 2 | 3
@@ -884,8 +910,8 @@ const state = {
   portrait: {
     show: true,
     spec: "daiyotsu",
-    wCm: 27.9,
-    hCm: 35.6,
+    wCm: 36.3,
+    hCm: 48.0,
     xCm: 0,
     yCm: -115, // 祭壇上部中央に配置
     zOrder: "back", // 'back' | 'front'
@@ -1239,6 +1265,17 @@ function getAltarDimensionsCm() {
   const skirtHeightCm = 68;
   const totalAltarHeightCm = skirtHeightCm + state.altarTiers * tierHeightCm;
   return { tierHeightCm, skirtHeightCm, totalAltarHeightCm };
+}
+
+// v7: 段ごとの幅。t は下から数えた段番号（1=最下段）。
+// 個別設定があればそれを使い（祭壇全幅を超えないよう制限）、無ければ従来の自動幅。
+function getTierWidthCm(t) {
+  const arr = Array.isArray(state.altarTierWidthsCm) ? state.altarTierWidthsCm : [];
+  const v = arr[t - 1];
+  if (typeof v === "number" && isFinite(v) && v > 0) {
+    return Math.max(40, Math.min(state.altarWidthCm, v));
+  }
+  return state.altarWidthCm * (1 - (t - 1) * 0.08);
 }
 
 function screenToWorldCm(clientX, clientY) {
@@ -1966,7 +2003,7 @@ let fillDrag = null; // { shape:'rect'|'free', start:{x,y}, cur:{x,y}, pts:[{x,y
 
 function snapWorldValue(v) {
   if (!state.gridSnap) return v;
-  const iv = state.gridIntervalCm || 50;
+  const iv = state.gridIntervalCm || 30;
   return Math.round(v / iv) * iv;
 }
 function snapWorldPoint(p) {
@@ -2304,23 +2341,21 @@ function drawAltarBase() {
   const baseW = state.altarWidthCm * state.scale;
   const skirtH = skirtHeightCm * state.scale;
 
-  // 床面ドロップシャドウ
   ctx.save();
-  ctx.fillStyle = "rgba(0, 0, 0, 0.48)";
-  ctx.fillRect(baseTopLeft.x - 8, baseTopLeft.y + skirtH - 4, baseW + 16, 12);
 
-  // ひな壇（上段から下段へ描画）
+  // ひな壇＝オアシスベース（上段から下段へ描画）
+  // v7: 色は腰布カラーと切り離し、常に少し暗い緑で統一。幅は段ごとの設定を使う。
   for (let t = state.altarTiers; t >= 1; t--) {
     const tierTopCm = -(skirtHeightCm + t * tierHeightCm);
-    const tierW = state.altarWidthCm * (1 - (t - 1) * 0.08);
+    const tierW = getTierWidthCm(t);
     const tl = worldCmToScreen(-tierW * 0.5, tierTopCm);
     const tw = tierW * state.scale;
     const th = tierHeightCm * state.scale;
 
     const tg = ctx.createLinearGradient(0, tl.y, 0, tl.y + th);
-    tg.addColorStop(0, cloth.hi);
-    tg.addColorStop(0.25, cloth.base);
-    tg.addColorStop(1, cloth.fold);
+    tg.addColorStop(0, OASIS_BASE_COLORS.hi);
+    tg.addColorStop(0.25, OASIS_BASE_COLORS.base);
+    tg.addColorStop(1, OASIS_BASE_COLORS.fold);
     ctx.fillStyle = tg;
     ctx.fillRect(tl.x, tl.y, tw, th);
 
@@ -2353,10 +2388,18 @@ function drawAltarBase() {
   ctx.fillStyle = topShadow;
   ctx.fillRect(baseTopLeft.x, baseTopLeft.y, baseW, 14);
 
+  // 床際の接地陰影（v7: 下端はグリッド原点 y=0 にぴたり一致させ、それより下には一切出さない。
+  // 以前は影が下端より下へはみ出し、グリッドが上にズレて見える原因になっていた）
+  const groundShade = ctx.createLinearGradient(0, baseTopLeft.y + skirtH - 12, 0, baseTopLeft.y + skirtH);
+  groundShade.addColorStop(0, "rgba(0,0,0,0)");
+  groundShade.addColorStop(1, "rgba(0,0,0,0.5)");
+  ctx.fillStyle = groundShade;
+  ctx.fillRect(baseTopLeft.x - 8, baseTopLeft.y + skirtH - 12, baseW + 16, 12);
+
   // 実寸グリッド（縦横・可変間隔・目盛数字）＆中央対称軸線
   // v6: 線の色・太さ・中心線のON/OFFと色・寸法表示のON/OFFはグリッド設定で変更できる
   if (state.showGrid) {
-    const interval = state.gridIntervalCm || 50;
+    const interval = state.gridIntervalCm || 30;
     const topGuide = worldCmToScreen(0, -totalAltarHeightCm - 15);
     const botGuide = worldCmToScreen(0, 0);
     const leftEdge = worldCmToScreen(-halfW, 0);
@@ -2388,6 +2431,14 @@ function drawAltarBase() {
     }
     ctx.setLineDash([]);
 
+    // 原点ライン（v7: オアシスベース下端 = 高さ0cm を必ず明示する。グリッドの基準は常にここ）
+    ctx.strokeStyle = `rgba(${gRgb.r}, ${gRgb.g}, ${gRgb.b}, 0.6)`;
+    ctx.lineWidth = Math.max(1.5, state.gridLineWidth || 1);
+    ctx.beginPath();
+    ctx.moveTo(leftEdge.x, botGuide.y);
+    ctx.lineTo(rightEdge.x, botGuide.y);
+    ctx.stroke();
+
     // 目盛数字（上端=横位置cm、左端=高さcm）※寸法表示ONの時だけ
     if (state.gridLabels) {
       ctx.fillStyle = `rgba(${gRgb.r}, ${gRgb.g}, ${gRgb.b}, 0.8)`;
@@ -2400,6 +2451,9 @@ function drawAltarBase() {
         });
       }
       ctx.textAlign = "left";
+      // 原点の「0」ラベル（オアシスベース下端）
+      const zeroP = worldCmToScreen(-halfW, 0);
+      ctx.fillText("0", zeroP.x + 3, zeroP.y - 3);
       for (let cm = interval; cm <= maxUp; cm += interval) {
         const p = worldCmToScreen(-halfW, -cm);
         ctx.fillText(`${cm}`, p.x + 3, p.y - 3);
@@ -2414,7 +2468,7 @@ function drawAltarBase() {
       ctx.setLineDash([6, 4]);
       ctx.beginPath();
       ctx.moveTo(topGuide.x, topGuide.y - 10);
-      ctx.lineTo(botGuide.x, botGuide.y + 4);
+      ctx.lineTo(botGuide.x, botGuide.y);
       ctx.stroke();
       ctx.setLineDash([]);
     }
@@ -2660,6 +2714,7 @@ function serializeWork() {
     commonFaceEnd: state.commonFaceEnd,
     altarWidthCm: state.altarWidthCm,
     altarTiers: state.altarTiers,
+    altarTierWidthsCm: state.altarTierWidthsCm,
     showGrid: state.showGrid,
     gridIntervalCm: state.gridIntervalCm,
     gridSnap: state.gridSnap,
@@ -2772,7 +2827,13 @@ function applyWorkData(data) {
   state.fillShape = "rect"; // v6: 「自由形なぞる」は廃止し四角ドラッグに固定
   if (typeof data.curveFollow === "boolean") state.curveFollow = data.curveFollow;
   if (typeof data.showGrid === "boolean") state.showGrid = data.showGrid;
-  if ([10, 25, 50, 100].includes(data.gridIntervalCm)) state.gridIntervalCm = data.gridIntervalCm;
+  // v7: 間隔の選択肢は 10/15/30/45/60。旧データの値（25/50/100等）は最も近い選択肢へ丸める
+  if (typeof data.gridIntervalCm === "number") state.gridIntervalCm = nearestGridIntervalCm(data.gridIntervalCm);
+  // v7: 段ごとの幅（配列でない・数値でない要素は無効として捨てる）
+  if (Array.isArray(data.altarTierWidthsCm)) {
+    state.altarTierWidthsCm = data.altarTierWidthsCm.slice(0, 5).map(v =>
+      (typeof v === "number" && isFinite(v) && v > 0) ? v : null);
+  }
   if (typeof data.gridSnap === "boolean") state.gridSnap = data.gridSnap;
   if (typeof data.gridColor === "string" && /^#[0-9a-fA-F]{6}$/.test(data.gridColor)) state.gridColor = data.gridColor;
   if ([1, 2, 3].includes(data.gridLineWidth)) state.gridLineWidth = data.gridLineWidth;
@@ -2793,6 +2854,12 @@ function applyWorkData(data) {
     if (typeof dp.zOrder === "string") state.portrait.zOrder = dp.zOrder;
     if (typeof dp.frameColor === "string") state.portrait.frameColor = dp.frameColor;
     if (typeof dp.ribbon === "string") state.portrait.ribbon = dp.ribbon;
+    // v7: 遺影の寸法は額付き寸法が正本。規格選択時は保存された旧寸法（プリント寸法）より
+    // スペック表を優先し、新しい額付き寸法へ自動で補正する
+    if (state.portrait.spec !== "custom" && PORTRAIT_SPECS[state.portrait.spec]) {
+      state.portrait.wCm = PORTRAIT_SPECS[state.portrait.spec].w;
+      state.portrait.hCm = PORTRAIT_SPECS[state.portrait.spec].h;
+    }
   }
 
   portraitImageDataUrl = (typeof data.portraitImage === "string" && data.portraitImage.indexOf("data:image") === 0)
@@ -3970,6 +4037,35 @@ function syncFlowerUI() {
   }
 }
 
+// v7: 段ごとの幅スライダー（段数ぶんを動的生成。下から1段目→最上段の順）
+function renderTierWidthControls() {
+  const box = document.getElementById("tier-width-rows");
+  if (!box) return;
+  box.innerHTML = "";
+  for (let t = 1; t <= state.altarTiers; t++) {
+    const w = Math.round(getTierWidthCm(t));
+    const row = document.createElement("div");
+    row.innerHTML = `
+      <div class="flex justify-between text-[11px] mb-1">
+        <span class="text-slate-400">下から${t}段目</span>
+        <span class="font-bold text-sky-400" id="val-tier-width-${t}">${w} cm</span>
+      </div>
+      <input type="range" min="60" max="${state.altarWidthCm}" step="5" value="${w}" data-tier-width="${t}" class="w-full">`;
+    box.appendChild(row);
+  }
+  box.querySelectorAll("input[data-tier-width]").forEach(inp => {
+    inp.addEventListener("input", (ev) => {
+      const t = Number(ev.target.dataset.tierWidth);
+      if (!Array.isArray(state.altarTierWidthsCm)) state.altarTierWidthsCm = [];
+      state.altarTierWidthsCm[t - 1] = Number(ev.target.value);
+      const val = document.getElementById(`val-tier-width-${t}`);
+      if (val) val.textContent = `${ev.target.value} cm`;
+      scheduleAutoSave();
+      renderMainCanvas();
+    });
+  });
+}
+
 function syncAllControls() {
   applyActivePreset("pen");
   applyActivePreset("brush");
@@ -3977,6 +4073,7 @@ function syncAllControls() {
   setRangeUI("inp-eraser-size", "val-eraser-size", state.eraserSize, " mm");
   setRangeUI("inp-altar-width", "val-altar-width", state.altarWidthCm, " cm");
   setRangeUI("inp-altar-tiers", "val-altar-tiers", state.altarTiers, " 段");
+  renderTierWidthControls();
   setRangeUI("inp-spotlight", "val-spotlight", state.spotlight, " %");
 
   const chkGrid = document.getElementById("chk-grid");
@@ -4133,7 +4230,7 @@ document.getElementById("quick-popup-backdrop").addEventListener("click", closeQ
 document.getElementById("btn-grid-visible").addEventListener("click", () => setGridVisible(!state.showGrid));
 document.querySelectorAll(".grid-interval-btn").forEach(btn => {
   btn.addEventListener("click", () => {
-    state.gridIntervalCm = Number(btn.dataset.gridInterval) || 50;
+    state.gridIntervalCm = Number(btn.dataset.gridInterval) || 30;
     syncGridUI();
     scheduleAutoSave();
     renderMainCanvas();
@@ -4300,12 +4397,23 @@ document.getElementById("btn-detail-toggle").addEventListener("click", () => {
 });
 
 bindRange("inp-altar-width", "val-altar-width", "altarWidthCm", " cm", () => {
+  renderTierWidthControls();
   fitAltarToViewport(false);
 });
 bindRange("inp-altar-tiers", "val-altar-tiers", "altarTiers", " 段", () => {
   const { totalAltarHeightCm } = getAltarDimensionsCm();
   state.portrait.yCm = -(totalAltarHeightCm + state.portrait.hCm * 0.5 - 6);
+  renderTierWidthControls();
   fitAltarToViewport(false);
+});
+
+// v7: 段ごとの幅を自動（従来の段々縮小）へ戻す
+document.getElementById("btn-tier-width-reset").addEventListener("click", () => {
+  state.altarTierWidthsCm = [];
+  renderTierWidthControls();
+  scheduleAutoSave();
+  renderMainCanvas();
+  showToast("段ごとの幅を自動に戻しました");
 });
 bindRange("inp-spotlight", "val-spotlight", "spotlight", " %", () => {
   renderMainCanvas();
