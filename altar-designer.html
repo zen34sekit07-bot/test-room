@@ -853,7 +853,7 @@ const FLOWERS = [
   { id: "spray_mum",    name: "SPマム", short: "SPマム", defaultSize: 85,  colorable: false, defaultColor: "#ffffff" },
   { id: "kasumi",       name: "カスミ", short: "カスミ", defaultSize: 90,  colorable: false, defaultColor: "#ffffff" },
   { id: "carnation",    name: "カーネ", short: "カーネ", defaultSize: 75,  colorable: true,  defaultColor: "#f472b6" },
-  { id: "sp_carnation", name: "SPカーネ", short: "SPカーネ", defaultSize: 70, colorable: true, defaultColor: "#f9a8d4" },
+  { id: "sp_carnation", name: "SPカーネ", short: "SPカーネ", defaultSize: 60, colorable: true, defaultColor: "#f9a8d4" },
   { id: "rose",         name: "バラ",   short: "バラ",   defaultSize: 80,  colorable: true,  defaultColor: "#ec4899" },
   { id: "lisianthus",   name: "トルコ", short: "トルコ", defaultSize: 85,  colorable: true,  defaultColor: "#e9d5ff" },
   { id: "phalaenopsis", name: "胡蝶蘭", short: "胡蝶蘭", defaultSize: 100, colorable: true,  defaultColor: "#ffffff" },
@@ -1951,85 +1951,110 @@ function getFlowerSprite(flowerId, colorHex, angleDeg) {
     return off;
   }
 
-  // 2d. ストック（v12: ラインフラワーらしく長細い穂に作り直し）
-  // 実物の要点: 太く直立した茎に総状花序。下から上へ開花し、先端は蕾の集まり。
-  // 八重咲きの小花が密に連なって円錐形の穂になる。葉は灰緑色で長い楕円形。
+  // 2d. ストック（v12.1: 「ドリルみたい」を解消し、花の塊として描き直し）
+  // 実物の要点: 太い茎の上部に八重の小花が密集して咲き上がる穂。小花はフリル状の
+  // 花弁が重なるロゼットで、下部ほど大きく開いて幅を持ち、上部は蕾が集まる。
+  // 輪郭は花の凹凸で作り、等間隔の螺旋や滑らかな円錐にはしない。
+  // 基部には細長い灰緑色の葉が数枚つく。
   if (flowerId === "stock") {
     c.save();
     c.translate(cx, cy);
-    // 正面に近いほど少しだけ幅広に（穂の立体感）
-    c.scale(0.88 + 0.12 * sinA, 1);
-    const topY = -R * 1.02;
-    const botY = R * 0.86;
-    // 茎（中心の軸）
-    c.strokeStyle = "#4a6741";
-    c.lineWidth = 3;
+    c.scale(0.90 + 0.10 * sinA, 1);
+    const topY = -R * 1.06;
+    const botY = R * 0.90;
+    const spikeTop = topY + R * 0.30; // 開花部の上端（この上が蕾ゾーン）
+    const spikeBot = botY - R * 0.06; // 開花部の下端
+    // 茎（太め）
+    c.strokeStyle = "#55703f";
+    c.lineWidth = 4.5;
     c.beginPath();
     c.moveTo(0, botY + R * 0.10);
-    c.lineTo(0, topY + R * 0.10);
+    c.quadraticCurveTo(R * 0.04, (topY + botY) / 2, R * 0.01, topY + R * 0.10);
     c.stroke();
-    // 基部の葉（灰緑色・長楕円形を左右に）
-    [-1, 1].forEach(sgn => {
-      const g = c.createLinearGradient(0, botY, sgn * R * 0.42, botY - R * 0.30);
-      g.addColorStop(0, "#42563c");
-      g.addColorStop(1, "#71896a");
+    // 基部の葉（灰緑・細長い帯状、左右非対称に4枚）
+    const baseLeaves = [
+      { sgn: -1, len: 0.66, lift: 0.30, col: "#5b7263" },
+      { sgn: 1, len: 0.74, lift: 0.22, col: "#4c6653" },
+      { sgn: -1, len: 0.46, lift: 0.55, col: "#687d6d" },
+      { sgn: 1, len: 0.40, lift: 0.66, col: "#546c58" }
+    ];
+    baseLeaves.forEach(lf => {
+      const ex = lf.sgn * R * lf.len;
+      const ey = botY - R * lf.lift + R * 0.18;
+      const g = c.createLinearGradient(0, botY, ex, ey);
+      g.addColorStop(0, "#3d4f42");
+      g.addColorStop(1, lf.col);
       c.fillStyle = g;
       c.beginPath();
-      c.moveTo(0, botY + R * 0.06);
-      c.quadraticCurveTo(sgn * R * 0.34, botY + R * 0.02, sgn * R * 0.44, botY - R * 0.26);
-      c.quadraticCurveTo(sgn * R * 0.20, botY - R * 0.16, 0, botY - R * 0.10);
+      c.moveTo(0, botY + R * 0.08);
+      c.quadraticCurveTo(lf.sgn * R * lf.len * 0.45, botY - R * lf.lift * 0.55, ex, ey);
+      c.quadraticCurveTo(lf.sgn * R * lf.len * 0.40, botY + R * 0.02, 0, botY - R * 0.06);
       c.closePath();
       c.fill();
     });
-    // 小花の穂: 下ほど大きく開き、上ほど小さい。下→上へ密に並べる
-    const rows = 11;
-    for (let rIdx = 0; rIdx < rows; rIdx++) {
-      const t = rIdx / (rows - 1); // 0=下, 1=上
-      const y = botY - t * (botY - topY);
-      const fr = R * (0.235 - t * 0.115); // 小花の半径
-      const spread = R * 0.20 * (1 - t * 0.75); // 穂の横幅（上が細い円錐形）
-      const positions = t > 0.86
-        ? [{ x: 0, bud: true }]
-        : (rIdx % 2 === 0
-          ? [{ x: -spread * 0.62, bud: false }, { x: spread * 0.62, bud: false }, { x: 0, bud: false }]
-          : [{ x: -spread * 0.30, bud: false }, { x: spread * 0.30, bud: false }]);
-      positions.forEach(({ x, bud }) => {
-        if (bud) {
-          // 先端の蕾: 緑がかった小さな球が集まる
-          const bg = c.createRadialGradient(x - 1, y - 1, 0.5, x, y, fr * 0.62);
-          bg.addColorStop(0, shadeRgb(rgb, 0.95));
-          bg.addColorStop(1, "#5c7350");
-          c.fillStyle = bg;
-          c.beginPath();
-          c.arc(x, y, fr * 0.58, 0, Math.PI * 2);
-          c.fill();
-          return;
-        }
-        // 八重の小花: 重なる花弁の房（4弁＋内側の房）
-        for (let pIdx = 0; pIdx < 5; pIdx++) {
-          const a = (pIdx / 5) * Math.PI * 2 + rIdx * 0.7;
-          const px = x + Math.cos(a) * fr * 0.42;
-          const py = y + Math.sin(a) * fr * 0.34;
-          const g = c.createRadialGradient(px, py, 0.5, px, py, fr * 0.62);
-          g.addColorStop(0, shadeRgb(rgb, 1.12));
-          g.addColorStop(1, shadeRgb(rgb, 0.86));
-          c.fillStyle = g;
-          c.beginPath();
-          c.arc(px, py, fr * 0.55, 0, Math.PI * 2);
-          c.fill();
-        }
-        const cg = c.createRadialGradient(x, y, 0.5, x, y, fr * 0.5);
-        cg.addColorStop(0, shadeRgb(rgb, 1.06));
-        cg.addColorStop(1, shadeRgb(rgb, 0.90));
-        c.fillStyle = cg;
+    // 小花ロゼット（フリル状の八重）: 外側の波打つ花弁＋中心の房
+    const drawFloret = (fx, fy, fr, rot) => {
+      for (let p = 0; p < 6; p++) {
+        const a = rot + (p / 6) * Math.PI * 2;
+        const px = fx + Math.cos(a) * fr * 0.46;
+        const py = fy + Math.sin(a) * fr * 0.38;
+        const g = c.createRadialGradient(px - fr * 0.12, py - fr * 0.14, fr * 0.06, px, py, fr * 0.68);
+        g.addColorStop(0, shadeRgb(rgb, 1.15));
+        g.addColorStop(0.7, shadeRgb(rgb, 1.0));
+        g.addColorStop(1, shadeRgb(rgb, 0.83));
+        c.fillStyle = g;
+        c.strokeStyle = shadeRgb(rgb, 0.68);
+        c.globalAlpha = 0.45;
+        c.lineWidth = 1;
         c.beginPath();
-        c.arc(x, y, fr * 0.46, 0, Math.PI * 2);
+        c.arc(px, py, fr * 0.52, 0, Math.PI * 2);
         c.fill();
-        c.fillStyle = "rgba(254,249,195,0.85)";
+        c.stroke();
+        c.globalAlpha = 1;
         c.beginPath();
-        c.arc(x, y, fr * 0.16, 0, Math.PI * 2);
+        c.arc(px + Math.cos(a + 0.8) * fr * 0.30, py + Math.sin(a + 0.8) * fr * 0.25, fr * 0.30, 0, Math.PI * 2);
         c.fill();
-      });
+      }
+      const cg = c.createRadialGradient(fx - fr * 0.08, fy - fr * 0.10, fr * 0.05, fx, fy, fr * 0.52);
+      cg.addColorStop(0, shadeRgb(rgb, 1.12));
+      cg.addColorStop(1, shadeRgb(rgb, 0.90));
+      c.fillStyle = cg;
+      c.beginPath();
+      c.arc(fx, fy, fr * 0.46, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = "rgba(254,249,195,0.85)";
+      c.beginPath();
+      c.arc(fx, fy, fr * 0.13, 0, Math.PI * 2);
+      c.fill();
+    };
+    // 穂の配置: 上の段から描き、下の大きな花が手前に重なるようにする。
+    // 段ごとの輪郭幅・花数・位置にばらつきを持たせ、花の塊として凹凸のある輪郭にする。
+    const levels = 7;
+    for (let li = levels - 1; li >= 0; li--) {
+      const t = li / (levels - 1); // 0=下, 1=上
+      const y = spikeBot - t * (spikeBot - spikeTop) + (rand() - 0.5) * R * 0.05;
+      const fr = R * (0.375 - t * 0.145); // 小花: 下 0.375R → 上 0.23R
+      const hw = fr * (1.00 + 0.50 * Math.sin(t * 8.2 + 1.1) + (rand() - 0.5) * 0.36) * (1 - t * 0.15);
+      const n = li % 3 === 2 ? 2 : 3;
+      for (let k = 0; k < n; k++) {
+        const fx = (k / (n - 1) - 0.5) * 2 * hw + (rand() - 0.5) * fr * 0.35;
+        drawFloret(fx, y + (rand() - 0.5) * fr * 0.30, fr * (0.92 + rand() * 0.18), rand() * Math.PI * 2);
+      }
+    }
+    // 先端の蕾ゾーン: 緑〜花色の小さな蕾が不規則に集まる
+    for (let bi = 0; bi < 7; bi++) {
+      const bt = bi / 6;
+      const bx = (rand() - 0.5) * R * 0.20 * (1 - bt * 0.5);
+      const by = spikeTop - bt * (spikeTop - topY) + (rand() - 0.5) * R * 0.04;
+      const br = R * (0.105 - bt * 0.035);
+      const bg = c.createRadialGradient(bx - br * 0.3, by - br * 0.3, br * 0.15, bx, by, br * 1.15);
+      bg.addColorStop(0, shadeRgb(rgb, 1.02));
+      bg.addColorStop(0.55, shadeRgb(rgb, 0.88));
+      bg.addColorStop(1, "#5c7350");
+      c.fillStyle = bg;
+      c.beginPath();
+      c.arc(bx, by, br, 0, Math.PI * 2);
+      c.fill();
     }
     c.restore();
     c.restore();
@@ -2037,174 +2062,191 @@ function getFlowerSprite(flowerId, colorHex, angleDeg) {
     return off;
   }
 
-  // 2e. アレカヤシ（v12: 実物の姿に合わせて作り直し）
-  // 実物の要点: 羽状複葉が基部から噴水のように広がり、葉全体がゆるやかな弧を描いて先端が垂れる。
-  // 葉軸は黄緑色。細長い小葉が葉軸の両側に多数（対生〜互生）つき、先端方向へ斜めに流れ、
-  // 小葉自体も少し垂れる。色は明るい黄緑〜緑。
+  // 2e. アレカヤシ（v12.1: 参考写真に合わせ「1枚の大きな羽状葉」に描き直し）
+  // 実物の要点: 1本の葉軸が基部から立ち上がって弧を描き、先端が垂れる。
+  // 細長い帯状の小葉が葉軸の両側に多数つき、先端方向へ斜めに流れ（V字気味）、
+  // 小葉の先は少し垂れる。葉軸は黄緑、小葉は緑〜明るい緑。
   if (flowerId === "areca") {
     c.save();
-    c.translate(cx, cy + R * 0.45);
-    c.scale(1, 0.82 + 0.18 * sinA);
-    // 奥の葉（濃い）→ 手前の葉（明るい）の順に描く
-    const fronds = [
-      { ang: -1.30, len: 1.02, tone: 0.80 },
-      { ang: 1.28,  len: 1.00, tone: 0.84 },
-      { ang: -0.88, len: 1.10, tone: 0.92 },
-      { ang: 0.86,  len: 1.12, tone: 0.96 },
-      { ang: -0.42, len: 1.16, tone: 1.0 },
-      { ang: 0.40,  len: 1.14, tone: 1.04 },
-      { ang: -0.02, len: 1.08, tone: 1.08 }
-    ];
-    fronds.forEach(fd => {
-      const len = R * fd.len * 1.28;
-      // 葉軸の弧: 立ち上がってから先端が垂れる（3次ベジェ）
-      const dirX = Math.sin(fd.ang);
-      const dirY = -Math.cos(fd.ang);
-      const p0 = { x: 0, y: 0 };
-      const p1 = { x: dirX * len * 0.34, y: dirY * len * 0.42 };
-      const p2 = { x: dirX * len * 0.78, y: dirY * len * 0.60 + len * 0.10 };
-      const p3 = { x: dirX * len * 0.98, y: dirY * len * 0.52 + len * 0.34 };
-      const ptAt = (t) => {
-        const u = 1 - t;
-        return {
-          x: u * u * u * p0.x + 3 * u * u * t * p1.x + 3 * u * t * t * p2.x + t * t * t * p3.x,
-          y: u * u * u * p0.y + 3 * u * u * t * p1.y + 3 * u * t * t * p2.y + t * t * t * p3.y
-        };
+    c.translate(cx - R * 0.34, cy + R * 0.98);
+    c.scale(1, 0.86 + 0.14 * sinA);
+    // 葉軸の弧（3次ベジェ）: 立ち上がり→右へ張り出し→先端が垂れる
+    const p0 = { x: 0, y: 0 };
+    const p1 = { x: R * 0.02, y: -R * 1.05 };
+    const p2 = { x: R * 0.62, y: -R * 1.52 };
+    const p3 = { x: R * 1.18, y: -R * 1.18 };
+    const ptAt = (t) => {
+      const u = 1 - t;
+      return {
+        x: u * u * u * p0.x + 3 * u * u * t * p1.x + 3 * u * t * t * p2.x + t * t * t * p3.x,
+        y: u * u * u * p0.y + 3 * u * u * t * p1.y + 3 * u * t * t * p2.y + t * t * t * p3.y
       };
-      const tanAt = (t) => {
-        const a = ptAt(Math.max(0, t - 0.02));
-        const b = ptAt(Math.min(1, t + 0.02));
-        const dx = b.x - a.x;
-        const dy = b.y - a.y;
-        const m = Math.hypot(dx, dy) || 1;
-        return { x: dx / m, y: dy / m };
-      };
-      // 小葉: 基部は短く、中ほどが最長、先端で短く。葉軸から先端方向へ約40°で流れ、少し垂れる
-      const leaflets = 15;
-      for (let li = 1; li <= leaflets; li++) {
-        const t = li / (leaflets + 1);
+    };
+    const tanAt = (t) => {
+      const a = ptAt(Math.max(0, t - 0.02));
+      const b = ptAt(Math.min(1, t + 0.02));
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const m = Math.hypot(dx, dy) || 1;
+      return { x: dx / m, y: dy / m };
+    };
+    // 小葉: 基部は短く、中ほどが最長、先端で短く。左右で半歩ずらして互生っぽく。
+    // 先端側から描いて基部側が手前に重なるようにする
+    const pairs = 18;
+    for (let li = pairs; li >= 1; li--) {
+      const tBase = li / (pairs + 1);
+      [-1, 1].forEach(sgn => {
+        const t = Math.min(0.985, Math.max(0.03, tBase + (sgn > 0 ? 0.012 : -0.012)));
         const p = ptAt(t);
         const tan = tanAt(t);
-        const ll = R * 0.40 * Math.sin(Math.PI * (0.18 + 0.82 * t)) * (1 - t * 0.25) + R * 0.03;
-        [-1, 1].forEach(sgn => {
-          // 小葉の方向 = 葉軸の接線を sgn 側へ約50°開き、下向きに少し垂らす
-          const baseAng = Math.atan2(tan.y, tan.x) + sgn * 0.88;
-          const ex = p.x + Math.cos(baseAng) * ll;
-          const ey = p.y + Math.sin(baseAng) * ll + ll * 0.22;
-          const mx = p.x + Math.cos(baseAng) * ll * 0.5;
-          const my = p.y + Math.sin(baseAng) * ll * 0.5 + ll * 0.05;
-          const g = c.createLinearGradient(p.x, p.y, ex, ey);
-          const light = `rgba(${Math.round(122 * fd.tone)},${Math.round(178 * fd.tone)},${Math.round(70 * fd.tone)},1)`;
-          const dark = `rgba(${Math.round(46 * fd.tone)},${Math.round(96 * fd.tone)},${Math.round(38 * fd.tone)},1)`;
-          g.addColorStop(0, dark);
-          g.addColorStop(1, light);
-          c.fillStyle = g;
-          // 細長い小葉を面で描く（幅は基部で最大、先端で点に）
-          const nx = Math.cos(baseAng + Math.PI / 2);
-          const ny = Math.sin(baseAng + Math.PI / 2);
-          const wHalf = Math.max(0.8, ll * 0.055);
-          c.beginPath();
-          c.moveTo(p.x + nx * wHalf, p.y + ny * wHalf);
-          c.quadraticCurveTo(mx + nx * wHalf * 0.7, my + ny * wHalf * 0.7, ex, ey);
-          c.quadraticCurveTo(mx - nx * wHalf * 0.7, my - ny * wHalf * 0.7, p.x - nx * wHalf, p.y - ny * wHalf);
-          c.closePath();
-          c.fill();
-        });
-      }
-      // 葉軸（黄緑）: 小葉の上から細く引く
-      const rg = c.createLinearGradient(0, 0, p3.x, p3.y);
-      rg.addColorStop(0, "#a3b846");
-      rg.addColorStop(1, "#7d9b3a");
-      c.strokeStyle = rg;
-      c.lineWidth = 1.8;
-      c.beginPath();
-      c.moveTo(p0.x, p0.y);
-      c.bezierCurveTo(p1.x, p1.y, p2.x, p2.y, p3.x, p3.y);
-      c.stroke();
-    });
+        const ll = R * (0.32 + 0.56 * Math.sin(Math.PI * Math.pow(t, 0.8))) * (1 - Math.max(0, t - 0.75) * 0.9);
+        // 小葉の向き: 葉軸の接線から sgn 側へ約48°開き、先端方向へ流れる
+        const a0 = Math.atan2(tan.y, tan.x) + sgn * 0.84;
+        // 先端は重力で少し垂れる（終点方向を下へ傾ける）
+        const a1 = a0 + 0.38;
+        const ex = p.x + (Math.cos(a0) * 0.55 + Math.cos(a1) * 0.45) * ll;
+        const ey = p.y + (Math.sin(a0) * 0.55 + Math.sin(a1) * 0.45) * ll;
+        const mx = p.x + Math.cos(a0) * ll * 0.5;
+        const my = p.y + Math.sin(a0) * ll * 0.5;
+        const g = c.createLinearGradient(p.x, p.y, ex, ey);
+        g.addColorStop(0, "#2f6b23");
+        g.addColorStop(0.6, "#4c8a34");
+        g.addColorStop(1, "#79b34a");
+        c.fillStyle = g;
+        const nx = Math.cos(a0 + Math.PI / 2);
+        const ny = Math.sin(a0 + Math.PI / 2);
+        const wHalf = Math.max(1.1, ll * 0.075);
+        c.beginPath();
+        c.moveTo(p.x + nx * wHalf, p.y + ny * wHalf);
+        c.quadraticCurveTo(mx + nx * wHalf * 0.6, my + ny * wHalf * 0.6, ex, ey);
+        c.quadraticCurveTo(mx - nx * wHalf * 0.6, my - ny * wHalf * 0.6, p.x - nx * wHalf, p.y - ny * wHalf);
+        c.closePath();
+        c.fill();
+        // 中肋のハイライト
+        c.strokeStyle = "rgba(210,235,160,0.35)";
+        c.lineWidth = 0.8;
+        c.beginPath();
+        c.moveTo(p.x, p.y);
+        c.quadraticCurveTo(mx, my, ex, ey);
+        c.stroke();
+      });
+    }
+    // 葉軸（黄緑）: 基部は太く、先端へ細く（2段描き）
+    c.strokeStyle = "#8fa843";
+    c.lineCap = "round";
+    c.lineWidth = 3;
+    c.beginPath();
+    c.moveTo(p0.x, p0.y);
+    c.bezierCurveTo(p1.x, p1.y, p2.x, p2.y, p3.x, p3.y);
+    c.stroke();
+    c.strokeStyle = "#a5bc58";
+    c.lineWidth = 1.5;
+    c.beginPath();
+    for (let si = 0; si <= 12; si++) {
+      const p = ptAt(0.5 + (si / 12) * 0.5);
+      if (si === 0) c.moveTo(p.x, p.y); else c.lineTo(p.x, p.y);
+    }
+    c.stroke();
     c.restore();
     c.restore();
     spriteCache.set(key, off);
     return off;
   }
 
-  // 2f. レザーファン（v12: 実物の姿に合わせて作り直し）
-  // 実物の要点: ルモーラの葉は三角形の輪郭で、2〜3回羽状複葉。主軸から羽片が対に出て、
-  // 羽片には小さな楕円形の小羽片が瓦状に重なる。葉は厚く革質で、濃緑色に強い光沢がある。
+  // 2f. レザーファン（v12.1: 参考写真に合わせ「1枚の葉」に描き直し）
+  // 実物の要点: 1枚の葉が三角形の輪郭。主軸から羽片が左右に出て（下〜中ほどが最長、
+  // 先端と基部では短い）、各羽片には鋸歯のある小羽片が密に並ぶ。色は濃緑〜明緑で、
+  // 先端寄りの若い部分ほど明るい。左右は完全対称にせず、長さにばらつきを持たせる。
   if (flowerId === "leather_fern") {
     c.save();
-    c.translate(cx, cy + R * 0.58);
-    c.scale(1, 0.84 + 0.16 * sinA);
-    const drawFrond = (ang, len, tone) => {
-      const dirX = Math.sin(ang);
-      const dirY = -Math.cos(ang);
-      const tipX = dirX * len;
-      const tipY = dirY * len;
-      // 羽片（一次枝）: 基部寄りが最長、先端へ向けて短くなり三角形の輪郭を作る
-      const pinnae = 9;
-      for (let pi = 0; pi < pinnae; pi++) {
-        const t = 0.14 + (pi / pinnae) * 0.82; // 基部→先端
-        const bx = tipX * t;
-        const by = tipY * t;
-        const plen = len * 0.52 * Math.sin(Math.PI * (0.25 + 0.75 * (1 - t))) * (1 - t * 0.30);
-        if (plen < 2) continue;
-        [-1, 1].forEach(sgn => {
-          // 羽片の方向: 主軸から sgn 側へ開き、先端方向へ約55°傾く
-          const pa = Math.atan2(dirY, dirX) + sgn * 0.98;
-          const ex = bx + Math.cos(pa) * plen;
-          const ey = by + Math.sin(pa) * plen;
-          // 小羽片: 羽片に沿って楕円が瓦状に重なる（革質の光沢グラデーション）
-          const pinnules = 5;
-          for (let qi = 0; qi < pinnules; qi++) {
-            const qt = (qi + 0.5) / pinnules;
-            const qx = bx + (ex - bx) * qt;
-            const qy = by + (ey - by) * qt;
-            const qr = (plen / pinnules) * 0.95 * (1 - qt * 0.25);
-            const g = c.createRadialGradient(qx - qr * 0.3, qy - qr * 0.3, qr * 0.15, qx, qy, qr * 1.25);
-            g.addColorStop(0, `rgb(${Math.round(74 * tone)},${Math.round(148 * tone)},${Math.round(84 * tone)})`);
-            g.addColorStop(0.65, `rgb(${Math.round(34 * tone)},${Math.round(104 * tone)},${Math.round(50 * tone)})`);
-            g.addColorStop(1, `rgb(${Math.round(18 * tone)},${Math.round(66 * tone)},${Math.round(32 * tone)})`);
-            c.fillStyle = g;
-            c.beginPath();
-            c.ellipse(qx, qy, qr, qr * 0.68, pa, 0, Math.PI * 2);
-            c.fill();
-            // 革質の光沢（左上の細いハイライト）
-            c.fillStyle = "rgba(220,255,225,0.16)";
-            c.beginPath();
-            c.ellipse(qx - qr * 0.25, qy - qr * 0.28, qr * 0.5, qr * 0.22, pa, 0, Math.PI * 2);
-            c.fill();
-          }
-          // 羽片の軸
-          c.strokeStyle = "rgba(16,52,24,0.8)";
-          c.lineWidth = 1;
-          c.beginPath();
-          c.moveTo(bx, by);
-          c.lineTo(ex, ey);
-          c.stroke();
-        });
-      }
-      // 主軸（濃い褐緑）
-      c.strokeStyle = "#1d3a1a";
-      c.lineWidth = 2;
-      c.beginPath();
-      c.moveTo(0, 0);
-      c.lineTo(tipX, tipY);
-      c.stroke();
-      // 先端の小羽片
-      const g2 = c.createRadialGradient(tipX, tipY, 0.5, tipX, tipY, R * 0.09);
-      g2.addColorStop(0, `rgb(${Math.round(46 * tone)},${Math.round(110 * tone)},${Math.round(56 * tone)})`);
-      g2.addColorStop(1, `rgb(${Math.round(15 * tone)},${Math.round(58 * tone)},${Math.round(27 * tone)})`);
-      c.fillStyle = g2;
-      c.beginPath();
-      c.ellipse(tipX, tipY, R * 0.075, R * 0.05, Math.atan2(dirY, dirX), 0, Math.PI * 2);
-      c.fill();
+    c.translate(cx, cy + R * 1.04);
+    c.scale(1, 0.86 + 0.14 * sinA);
+    const H = R * 2.02;
+    // 主軸（わずかに右へ反る曲線）
+    const axisAt = (t) => ({ x: R * 0.10 * t * t, y: -H * t });
+    const axisTan = (t) => {
+      const a = axisAt(Math.max(0, t - 0.02));
+      const b = axisAt(Math.min(1, t + 0.02));
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const m = Math.hypot(dx, dy) || 1;
+      return { x: dx / m, y: dy / m };
     };
-    // 奥→手前: 左右の短い葉、中央の主葉
-    drawFrond(-0.66, R * 1.08, 0.82);
-    drawFrond(0.66, R * 1.08, 0.86);
-    drawFrond(-0.28, R * 1.26, 0.96);
-    drawFrond(0.29, R * 1.24, 1.0);
-    drawFrond(0, R * 1.38, 1.08);
+    // 羽片: 鋸歯の輪郭を持つ帯として描く（小羽片の歯並びを輪郭で表現する）
+    const drawPinna = (bx, by, ang, plen, tone) => {
+      const dirx = Math.cos(ang);
+      const diry = Math.sin(ang);
+      const nx = Math.cos(ang + Math.PI / 2);
+      const ny = Math.sin(ang + Math.PI / 2);
+      const halfW = (u) => Math.max(0.4, plen * 0.31 * Math.sin(Math.PI * Math.min(1, 0.15 + u * 0.95)) * (1 - u * 0.25));
+      const steps = Math.max(6, Math.round(plen / 2.6));
+      c.beginPath();
+      for (let si = 0; si <= steps; si++) {
+        const u = si / steps;
+        const wob = si % 2 === 0 ? 1 : 0.55; // 歯の出入り
+        const px = bx + dirx * plen * u + nx * halfW(u) * wob;
+        const py = by + diry * plen * u + ny * halfW(u) * wob;
+        if (si === 0) c.moveTo(px, py); else c.lineTo(px, py);
+      }
+      for (let si = steps; si >= 0; si--) {
+        const u = si / steps;
+        const wob = si % 2 === 0 ? 1 : 0.55;
+        c.lineTo(bx + dirx * plen * u - nx * halfW(u) * wob, by + diry * plen * u - ny * halfW(u) * wob);
+      }
+      c.closePath();
+      const g = c.createLinearGradient(bx, by, bx + dirx * plen, by + diry * plen);
+      g.addColorStop(0, `rgb(${Math.round(24 * tone)},${Math.round(74 * tone)},${Math.round(36 * tone)})`);
+      g.addColorStop(0.55, `rgb(${Math.round(46 * tone)},${Math.round(126 * tone)},${Math.round(62 * tone)})`);
+      g.addColorStop(1, `rgb(${Math.round(66 * tone)},${Math.round(152 * tone)},${Math.round(84 * tone)})`);
+      c.fillStyle = g;
+      c.fill();
+      // 羽片の中軸
+      c.strokeStyle = "rgba(18,48,22,0.75)";
+      c.lineWidth = 1;
+      c.beginPath();
+      c.moveTo(bx, by);
+      c.lineTo(bx + dirx * plen, by + diry * plen);
+      c.stroke();
+      // 小羽片の境目（歯ごとの淡い線）
+      c.strokeStyle = "rgba(10,38,16,0.5)";
+      c.lineWidth = 0.7;
+      for (let si = 1; si < steps; si += 2) {
+        const u = si / steps;
+        const cxp = bx + dirx * plen * u;
+        const cyp = by + diry * plen * u;
+        c.beginPath();
+        c.moveTo(cxp - nx * halfW(u), cyp - ny * halfW(u));
+        c.lineTo(cxp + nx * halfW(u), cyp + ny * halfW(u));
+        c.stroke();
+      }
+    };
+    // 羽片の配置: 先端側から描き、基部側が手前に重なるようにする
+    const nodes = 11;
+    for (let ni = nodes - 1; ni >= 0; ni--) {
+      const t = 0.10 + (ni / (nodes - 1)) * 0.88;
+      const base = axisAt(t);
+      const tan = axisTan(t);
+      const prof = Math.pow(Math.max(0.04, Math.sin(Math.PI * (0.05 + 0.90 * t))), 1.1);
+      const plenBase = R * 1.12 * prof;
+      const tone = 0.82 + t * 0.38; // 先端ほど明るい緑
+      [-1, 1].forEach(sgn => {
+        const plen = plenBase * (0.90 + rand() * 0.20) * (sgn < 0 ? 0.96 : 1.0);
+        if (plen < 3) return;
+        const ang = Math.atan2(tan.y, tan.x) + sgn * (0.88 + (rand() - 0.5) * 0.10);
+        drawPinna(base.x, base.y, ang, plen, tone * (0.94 + rand() * 0.12));
+      });
+    }
+    // 主軸（濃い褐緑）: 裸の茎から先端まで
+    c.strokeStyle = "#2c4a20";
+    c.lineWidth = 2.4;
+    c.lineCap = "round";
+    c.beginPath();
+    c.moveTo(0, R * 0.16);
+    for (let si = 0; si <= 10; si++) {
+      const p = axisAt(si / 10);
+      c.lineTo(p.x, p.y);
+    }
+    c.stroke();
     c.restore();
     c.restore();
     spriteCache.set(key, off);
@@ -2541,16 +2583,22 @@ function getFlowerSprite(flowerId, colorHex, angleDeg) {
   }
 
   if (flowerId === "spray_mum" || flowerId === "sp_carnation") {
-    // v12: 小輪×3＋つぼみ×3 の構成。SPカーネはSPマムよりさらに一回り小さくする
     const isCar = flowerId === "sp_carnation";
-    const sb = isCar ? 0.30 : 0.37; // 小輪の半径係数
-    const bb2 = isCar ? 0.155 : 0.19; // つぼみの半径係数
-    renderSingle3DBloom(cx - R * 0.36, cy - R * 0.24, R * sb, -6);
-    renderSingle3DBloom(cx + R * 0.37, cy - R * 0.18, R * sb * 0.94, 0);
-    renderSingle3DBloom(cx + R * 0.02, cy + R * 0.32, R * sb * 1.06, 8);
-    renderBudBloom(cx - R * 0.06, cy - R * 0.56, R * bb2);
-    renderBudBloom(cx + R * 0.55, cy + R * 0.24, R * bb2 * 0.9);
-    renderBudBloom(cx - R * 0.56, cy + R * 0.20, R * bb2 * 0.95);
+    if (isCar) {
+      // v12.1: SPカーネは豆粒（蕾サイズ）のみ4輪に。小粒は廃止し、全体も小さく
+      renderBudBloom(cx - R * 0.30, cy - R * 0.26, R * 0.165);
+      renderBudBloom(cx + R * 0.32, cy - R * 0.18, R * 0.15);
+      renderBudBloom(cx - R * 0.02, cy + R * 0.30, R * 0.175);
+      renderBudBloom(cx + R * 0.40, cy + R * 0.32, R * 0.135);
+    } else {
+      // v12: SPマムは小輪×3＋つぼみ×3 の構成
+      renderSingle3DBloom(cx - R * 0.36, cy - R * 0.24, R * 0.37, -6);
+      renderSingle3DBloom(cx + R * 0.37, cy - R * 0.18, R * 0.37 * 0.94, 0);
+      renderSingle3DBloom(cx + R * 0.02, cy + R * 0.32, R * 0.37 * 1.06, 8);
+      renderBudBloom(cx - R * 0.06, cy - R * 0.56, R * 0.19);
+      renderBudBloom(cx + R * 0.55, cy + R * 0.24, R * 0.19 * 0.9);
+      renderBudBloom(cx - R * 0.56, cy + R * 0.20, R * 0.19 * 0.95);
+    }
   } else {
     renderSingle3DBloom(cx, cy, R, 0);
   }
