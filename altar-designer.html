@@ -96,19 +96,16 @@
 </head>
 <body class="flex flex-col h-full w-full bg-[#0b0f17] text-slate-100">
 
-  <!-- 上部バー（v3: 対称・現在レイヤー・≡メニューのみ。戻す/進むは下部フローティングへ、保存/案件/設定は≡メニューへ統合） -->
+  <!-- 上部バー（v13.2: 対称・全消去・≡メニュー。レイヤーは下部タブから開く一覧に一本化し上部ボタンは削除。戻す/進むは下部フローティングへ、保存/案件/設定は≡メニューへ統合） -->
   <header class="shrink-0 bg-[#131924] border-b border-slate-800 px-2 py-1.5 z-20">
     <div class="flex items-center gap-1.5">
       <button id="btn-mirror" class="ui-btn h-11 px-3 rounded-lg bg-blue-600 border border-blue-400 text-sm font-bold text-white shadow-sm shrink-0">
         ⇄ 対称ON
       </button>
-      <button id="btn-layer-open" class="ui-btn flex-1 min-w-0 h-11 px-2 rounded-lg bg-[#1e2636] hover:bg-slate-700 border border-slate-700 text-sm font-bold text-slate-100 truncate" title="タップでレイヤー一覧を開く">
-        🗂 レイヤー
-      </button>
       <button id="btn-clear-top" class="ui-btn h-11 px-3 rounded-lg bg-rose-950/80 hover:bg-rose-900 border border-rose-700/70 text-sm font-bold text-rose-200 shadow-sm shrink-0" title="花をすべて消す（確認あり）">
         🗑️ 全消去
       </button>
-      <button id="btn-main-menu" class="ui-btn h-11 px-4 rounded-lg bg-blue-700 hover:bg-blue-600 border border-blue-400 text-sm font-bold text-white shadow-sm shrink-0">
+      <button id="btn-main-menu" class="ui-btn ml-auto h-11 px-4 rounded-lg bg-blue-700 hover:bg-blue-600 border border-blue-400 text-sm font-bold text-white shadow-sm shrink-0">
         ≡ メニュー
       </button>
     </div>
@@ -5871,10 +5868,6 @@ document.querySelectorAll("[data-sheet-close]").forEach(el => {
   el.addEventListener("click", () => closeSheet(el.dataset.sheetClose));
 });
 document.getElementById("btn-main-menu").addEventListener("click", () => openSheet("main"));
-document.getElementById("btn-layer-open").addEventListener("click", () => {
-  state.activeTab = "layers";
-  syncDrawerUI();
-});
 document.getElementById("btn-save").addEventListener("click", () => closeSheet("main"));
 document.getElementById("btn-save-alpha").addEventListener("click", () => closeSheet("main"));
 document.getElementById("btn-pan-mode").addEventListener("click", () => closeSheet("main"));
