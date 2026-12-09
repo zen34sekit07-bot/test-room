@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>花祭壇CGデザイナー</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -76,53 +76,34 @@
 </head>
 <body class="flex flex-col h-full w-full bg-[#0b0f17] text-slate-100">
 
-  <!-- 上部メインツールバー -->
+  <!-- 上部メインツールバー（横スクロール廃止・頻出操作は常時表示） -->
   <header class="shrink-0 bg-[#131924] border-b border-slate-800 px-2 py-1.5 z-20">
-    <div class="flex items-center justify-between gap-1.5 overflow-x-auto no-scrollbar">
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button id="btn-undo" class="ui-btn px-2.5 py-2 rounded-lg bg-[#1e2636] hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 disabled:opacity-40" title="1手戻す">
-          ↩ 戻す
-        </button>
-        <button id="btn-redo" class="ui-btn px-2.5 py-2 rounded-lg bg-[#1e2636] hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 disabled:opacity-40" title="やり直す">
-          ↪ 進む
-        </button>
-        <button id="btn-mirror" class="ui-btn px-2.5 py-2 rounded-lg bg-blue-600 border border-blue-400 text-xs font-bold text-white shadow-sm">
-          ⇄ 対称ON
-        </button>
-        <button id="btn-pan-mode" class="ui-btn px-2.5 py-2 rounded-lg bg-[#1e2636] hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200">
-          ✋ 移動
-        </button>
-        <button id="btn-fit" class="ui-btn px-2.5 py-2 rounded-lg bg-[#1e2636] hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200">
-          ⌖ 全体
-        </button>
-      </div>
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button id="btn-clear" class="ui-btn px-2.5 py-2 rounded-lg bg-rose-950/80 hover:bg-rose-900 border border-rose-700/70 text-xs font-bold text-rose-200">
-          🗑️ 全消去
-        </button>
-        <button id="btn-save" class="ui-btn px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 border border-emerald-400 text-xs font-bold text-white shadow-sm">
-          📷 保存
-        </button>
-      </div>
+    <!-- 1段目: 頻出操作（戻す/進む/対称/画像保存）44px以上・文字14px -->
+    <div class="grid grid-cols-4 gap-1.5">
+      <button id="btn-undo" class="ui-btn h-12 px-1 rounded-lg bg-blue-700 hover:bg-blue-600 border border-blue-400 text-sm font-bold text-white disabled:opacity-40 disabled:bg-[#1e2636] disabled:border-slate-700" title="1手戻す">
+        ↩ 戻す
+      </button>
+      <button id="btn-redo" class="ui-btn h-12 px-1 rounded-lg bg-blue-700 hover:bg-blue-600 border border-blue-400 text-sm font-bold text-white disabled:opacity-40 disabled:bg-[#1e2636] disabled:border-slate-700" title="やり直す">
+        ↪ 進む
+      </button>
+      <button id="btn-mirror" class="ui-btn h-12 px-1 rounded-lg bg-blue-600 border border-blue-400 text-sm font-bold text-white shadow-sm">
+        ⇄ 対称ON
+      </button>
+      <button id="btn-save" class="ui-btn h-12 px-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 border border-emerald-400 text-sm font-bold text-white shadow-sm">
+        📷 保存
+      </button>
     </div>
 
-    <!-- 3階層レイヤー切替バー -->
-    <div class="flex items-center justify-between gap-2 mt-1.5 pt-1.5 border-t border-slate-800/80 overflow-x-auto no-scrollbar">
-      <div class="flex items-center gap-1.5 shrink-0">
-        <span class="text-[11px] font-bold text-slate-400 px-1">階層:</span>
-        <button data-layer="foliage" class="layer-btn ui-btn px-2.5 py-1.5 rounded-lg bg-[#1e2636] border border-slate-700 text-xs font-bold text-slate-300">
-          🌿 背面葉物
-        </button>
-        <button data-layer="main" class="layer-btn ui-btn px-2.5 py-1.5 rounded-lg bg-emerald-700 border border-emerald-400 text-xs font-bold text-white">
-          🌼 メイン花材
-        </button>
-        <button data-layer="front" class="layer-btn ui-btn px-2.5 py-1.5 rounded-lg bg-[#1e2636] border border-slate-700 text-xs font-bold text-slate-300">
-          ✨ 前面装飾
-        </button>
-      </div>
-      <div id="status-badge" class="text-[11px] font-bold text-sky-300 bg-sky-950/70 border border-sky-800/70 px-2 py-1 rounded-md shrink-0">
-        白菊｜ペン
-      </div>
+    <!-- 2段目: レイヤーチップ（動的生成）＋案件・メニュー -->
+    <div class="flex items-center gap-1.5 mt-1.5 pt-1.5 border-t border-slate-800/80">
+      <span class="text-[11px] font-bold text-slate-400 shrink-0">階層:</span>
+      <div id="layer-chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar flex-1 min-w-0 py-0.5"></div>
+      <button id="btn-projects" class="ui-btn h-10 px-2.5 rounded-lg bg-[#1e2636] hover:bg-slate-700 border border-slate-700 text-[13px] font-bold text-slate-100 shrink-0">
+        📂 案件
+      </button>
+      <button id="btn-menu" class="ui-btn h-10 px-2.5 rounded-lg bg-[#1e2636] hover:bg-slate-700 border border-slate-700 text-[13px] font-bold text-slate-100 shrink-0">
+        ⋯ メニュー
+      </button>
     </div>
   </header>
 
@@ -138,6 +119,22 @@
       <div id="portrait-drag-hint" class="hidden px-2.5 py-1 rounded bg-amber-950/90 border border-amber-500/80 text-[11px] font-bold text-amber-200 shadow">
         🖼️ 遺影フレームをドラッグで移動できます
       </div>
+      <div id="status-badge" class="px-2 py-0.5 rounded bg-sky-950/80 border border-sky-800/80 text-[10px] font-bold text-sky-300">
+        白菊｜ペン
+      </div>
+    </div>
+
+    <!-- 画面左上：グリッド即時設定チップ -->
+    <div class="absolute top-2 left-2 flex items-center gap-1.5 z-10">
+      <button id="chip-grid" class="ui-btn h-9 px-2.5 rounded-lg bg-slate-900/90 border border-sky-500 text-xs font-bold text-sky-200 shadow">
+        📐 グリッドON
+      </button>
+      <button id="chip-snap" class="ui-btn h-9 px-2.5 rounded-lg bg-slate-900/90 border border-slate-600 text-xs font-bold text-slate-300 shadow">
+        🧲 スナップOFF
+      </button>
+      <button id="chip-grid-interval" class="ui-btn h-9 px-2.5 rounded-lg bg-slate-900/90 border border-slate-600 text-xs font-bold text-slate-200 shadow">
+        間隔:50cm
+      </button>
     </div>
 
     <!-- トースト通知 -->
@@ -157,6 +154,9 @@
       </button>
       <button data-tab="tools" class="drawer-tab-btn ui-btn flex-1 py-2.5 px-1 text-xs font-bold text-slate-200 hover:bg-slate-800/70 border-r border-slate-800 flex items-center justify-center gap-1">
         🖌️ ペン・筆・花面
+      </button>
+      <button data-tab="layers" class="drawer-tab-btn ui-btn flex-1 py-2.5 px-1 text-xs font-bold text-slate-200 hover:bg-slate-800/70 border-r border-slate-800 flex items-center justify-center gap-1">
+        🗂️ レイヤー
       </button>
       <button data-tab="stage" class="drawer-tab-btn ui-btn flex-1 py-2.5 px-1 text-xs font-bold text-slate-200 hover:bg-slate-800/70 flex items-center justify-center gap-1">
         ⛩️ 祭壇・遺影・背景
@@ -197,7 +197,7 @@
         <!-- 4種の描画モード切替 -->
         <div>
           <div class="text-xs font-bold text-slate-300 mb-1.5">✏️ 描画ツール選択</div>
-          <div class="grid grid-cols-4 gap-1.5">
+          <div class="grid grid-cols-5 gap-1.5">
             <button data-stroke-tool="pen" class="stroke-tool-btn ui-btn py-2 px-1 rounded-lg bg-sky-600 border border-sky-400 text-xs font-bold text-white">
               🖊️ ペン
             </button>
@@ -206,6 +206,9 @@
             </button>
             <button data-stroke-tool="face" class="stroke-tool-btn ui-btn py-2 px-1 rounded-lg bg-[#1e2636] border border-slate-700 text-xs font-bold text-slate-200">
               🌻 花面
+            </button>
+            <button data-stroke-tool="fill" class="stroke-tool-btn ui-btn py-2 px-1 rounded-lg bg-[#1e2636] border border-slate-700 text-xs font-bold text-slate-200">
+              🌸 フィル
             </button>
             <button data-stroke-tool="eraser" class="stroke-tool-btn ui-btn py-2 px-1 rounded-lg bg-[#1e2636] border border-slate-700 text-xs font-bold text-slate-200">
               🧽 消す
@@ -305,6 +308,57 @@
           </div>
         </div>
 
+        <!-- 花面フィル設定 -->
+        <div id="subpanel-fill" class="tool-subpanel hidden bg-[#1b2332] p-2.5 rounded-xl border border-slate-700/80 space-y-2.5">
+          <div class="text-[11px] font-bold text-pink-300">🌸 花面フィル設定（範囲内を花で自動充填）</div>
+          <div>
+            <div class="text-[11px] text-slate-400 mb-1.5">範囲の指定方法</div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button data-fill-shape="rect" class="fill-shape-btn ui-btn py-2 px-2 rounded-lg bg-pink-900/70 border border-pink-400 text-xs font-bold text-pink-100">
+                🔲 四角ドラッグ
+              </button>
+              <button data-fill-shape="free" class="fill-shape-btn ui-btn py-2 px-2 rounded-lg bg-[#232b38] hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200">
+                ✏️ 自由形なぞる
+              </button>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <div class="flex justify-between text-[11px] mb-1">
+                <span class="text-slate-400">花サイズ</span>
+                <span id="val-fill-size" class="font-bold text-sky-400">95 mm</span>
+              </div>
+              <input type="range" id="inp-fill-size" min="35" max="180" step="5" value="95" class="w-full">
+            </div>
+            <div>
+              <div class="flex justify-between text-[11px] mb-1">
+                <span class="text-slate-400">充填密度（間隔）</span>
+                <span id="val-fill-density" class="font-bold text-sky-400">85 %</span>
+              </div>
+              <input type="range" id="inp-fill-density" min="50" max="150" step="5" value="85" class="w-full">
+            </div>
+          </div>
+          <button id="btn-kamaboko" class="ui-btn w-full h-12 rounded-lg bg-pink-700 hover:bg-pink-600 border border-pink-400 text-sm font-bold text-white shadow">
+            🍞 かまぼこ祭壇プリセットを置く
+          </button>
+          <div class="text-[11px] text-slate-400 leading-relaxed">
+            角度は下の「花面の向き（開始→終了）」が効きます（縁=開始角度、中心=終了角度）。フィルは指定した範囲そのままを充填します（対称ミラーの対象外）。
+          </div>
+        </div>
+
+        <!-- 描画アシスト：線の平滑化 -->
+        <div id="smooth-panel" class="bg-[#1b2332] p-2.5 rounded-xl border border-slate-700/80 space-y-2">
+          <div class="flex justify-between text-xs">
+            <span class="font-bold text-slate-200">✨ 線のなめらかさ（ベクター整形）</span>
+            <span id="val-smooth" class="font-bold text-sky-400">50</span>
+          </div>
+          <input type="range" id="inp-smooth" min="0" max="100" step="5" value="50" class="w-full">
+          <div class="flex justify-between text-[10px] text-slate-400">
+            <span>0 = そのまま</span>
+            <span>大きいほど丸くキレイに</span>
+          </div>
+        </div>
+
         <!-- 全描画モード共通：花面の向き・カーブ追従＆1輪リアルタイムCGプレビュー -->
         <div id="common-face-panel" class="bg-[#1b2332] p-2.5 rounded-xl border border-slate-700/90 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
@@ -378,7 +432,22 @@
         </div>
       </section>
 
-      <!-- ================= タブ3: 祭壇・遺影・背景 ================= -->
+      <!-- ================= タブ3: レイヤー管理 ================= -->
+      <section id="tab-panel-layers" class="tab-panel hidden space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-300">🗂️ レイヤー管理（上が手前・下が奥）</span>
+          <span class="text-[11px] text-slate-400">行タップで描画先に切替</span>
+        </div>
+        <div id="layer-list" class="space-y-1.5"></div>
+        <button id="btn-layer-add" class="ui-btn w-full h-11 rounded-lg bg-blue-700 hover:bg-blue-600 border border-blue-400 text-sm font-bold text-white">
+          ＋ レイヤーを追加
+        </button>
+        <div class="text-[11px] text-slate-400 leading-relaxed">
+          👁表示/非表示、名前タップで名前変更、↑↓で前後入替、⧉複製、🗑削除ができます。消しゴムと描画は選択中のレイヤーにだけ効きます。
+        </div>
+      </section>
+
+      <!-- ================= タブ4: 祭壇・遺影・背景 ================= -->
       <section id="tab-panel-stage" class="tab-panel hidden space-y-3">
         <!-- 1. 祭壇土台＆腰布設定 -->
         <div class="bg-[#1b2332] p-2.5 rounded-xl border border-slate-700/80 space-y-2.5">
@@ -386,7 +455,7 @@
             <span class="text-xs font-bold text-sky-300">⛩️ 祭壇ベース・腰布（ドレープ）</span>
             <label class="flex items-center gap-1.5 text-[11px] font-bold text-slate-300 cursor-pointer">
               <input type="checkbox" id="chk-grid" checked class="accent-sky-400 w-4 h-4">
-              50cm目盛線
+              グリッド表示
             </label>
           </div>
           <div class="grid grid-cols-2 gap-2.5">
@@ -499,6 +568,53 @@
     </div>
   </footer>
 
+  <!-- ===== メニューシート ===== -->
+  <div id="sheet-menu" class="hidden fixed inset-0 z-40">
+    <div class="absolute inset-0 bg-black/60" data-sheet-close="menu"></div>
+    <div class="absolute left-0 right-0 bottom-0 bg-[#151c28] border-t border-slate-600 rounded-t-2xl p-3 space-y-2 max-h-[94dvh] overflow-y-auto safe-bottom">
+      <div class="text-sm font-bold text-slate-100 pb-1">⋯ メニュー</div>
+      <button id="btn-pan-mode" class="ui-btn w-full h-12 px-3 rounded-lg bg-[#1e2636] hover:bg-slate-700 border border-slate-700 text-sm font-bold text-slate-200 text-left">
+        ✋ 移動モード（画面移動＆遺影ドラッグ）
+      </button>
+      <button id="btn-fit" class="ui-btn w-full h-12 px-3 rounded-lg bg-[#1e2636] hover:bg-slate-700 border border-slate-700 text-sm font-bold text-slate-200 text-left">
+        ⌖ 全体表示にフィット
+      </button>
+      <button id="btn-menu-layers" class="ui-btn w-full h-12 px-3 rounded-lg bg-[#1e2636] hover:bg-slate-700 border border-slate-700 text-sm font-bold text-slate-200 text-left">
+        🗂️ レイヤー管理を開く
+      </button>
+      <button id="btn-menu-projects" class="ui-btn w-full h-12 px-3 rounded-lg bg-[#1e2636] hover:bg-slate-700 border border-slate-700 text-sm font-bold text-slate-200 text-left">
+        📂 案件管理（名前を付けて保存・読込）
+      </button>
+      <button id="btn-clear" class="ui-btn w-full h-12 px-3 rounded-lg bg-rose-950/80 hover:bg-rose-900 border border-rose-700/70 text-sm font-bold text-rose-200 text-left">
+        🗑️ 全消去（花をすべて消す）
+      </button>
+      <button class="ui-btn w-full h-11 rounded-lg bg-slate-800 text-sm font-bold text-slate-300" data-sheet-close="menu">閉じる</button>
+    </div>
+  </div>
+
+  <!-- ===== 案件管理シート ===== -->
+  <div id="sheet-projects" class="hidden fixed inset-0 z-40">
+    <div class="absolute inset-0 bg-black/60" data-sheet-close="projects"></div>
+    <div class="absolute left-0 right-0 bottom-0 bg-[#151c28] border-t border-slate-600 rounded-t-2xl p-3 space-y-3 max-h-[94dvh] overflow-y-auto safe-bottom">
+      <div class="text-sm font-bold text-slate-100">📂 案件管理</div>
+      <div class="text-xs text-slate-300">
+        現在の作品: <span id="current-project-name" class="font-bold text-sky-300">（無題・自動保存中）</span><br>
+        <span class="text-slate-400">作業内容は自動で保存され、次回開いた時に復元されます。</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <input type="text" id="inp-project-name" placeholder="案件名（例：○○家 白菊メイン）" class="flex-1 min-w-0 h-12 bg-[#121722] border border-slate-600 rounded-lg px-3 text-sm font-bold text-white">
+        <button id="btn-project-save" class="ui-btn h-12 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-500 border border-emerald-400 text-sm font-bold text-white shrink-0">
+          名前を付けて保存
+        </button>
+      </div>
+      <div id="project-list" class="space-y-1.5"></div>
+      <button id="btn-project-new" class="ui-btn w-full h-12 rounded-lg bg-[#1e2636] hover:bg-slate-700 border border-slate-700 text-sm font-bold text-slate-100">
+        🆕 新規作成（花をすべて消して始める）
+      </button>
+      <button class="ui-btn w-full h-11 rounded-lg bg-slate-800 text-sm font-bold text-slate-300" data-sheet-close="projects">閉じる</button>
+    </div>
+  </div>
+
 <script>
 "use strict";
 
@@ -565,7 +681,7 @@ const state = {
 
   // 描画ツール＆花材
   activeLayer: "main", // 'foliage' | 'main' | 'front'
-  strokeTool: "pen",   // 'pen' | 'brush' | 'face' | 'eraser'
+  strokeTool: "pen",   // 'pen' | 'brush' | 'face' | 'fill' | 'eraser'
   mirror: true,
   flowerId: "kik_white",
   colorHex: "#ffffff",
@@ -582,6 +698,14 @@ const state = {
   faceSpacing: 85,     // %
   eraserSize: 120,     // mm
 
+  // 花面フィル
+  fillSize: 95,        // mm
+  fillDensity: 85,     // %
+  fillShape: "rect",   // 'rect' | 'free'
+
+  // 線の平滑化（0=無効〜100）
+  smoothLevel: 50,
+
   // 全モード共通：カーブ追従＆開始→終了花面角度（0°上向き〜90°前向き）
   curveFollow: true,
   commonFaceStart: 0,
@@ -592,6 +716,8 @@ const state = {
   altarWidthCm: 360,
   altarTiers: 3,
   showGrid: true,
+  gridIntervalCm: 50,  // 10 | 25 | 50 | 100
+  gridSnap: false,
   clothId: "white",
   bgId: "dark_wood",
   spotlight: 55,
@@ -610,18 +736,39 @@ const state = {
     image: null
   },
 
-  // レイヤー別確定スタンプ配列
-  layers: {
-    foliage: [],
-    main: [],
-    front: []
-  },
+  // レイヤー配列（配列の先頭=最も奥、末尾=最も手前。初期3層は従来の固定3層を移行）
+  layers: [
+    { id: "foliage", name: "背面葉物",   visible: true, stamps: [] },
+    { id: "main",    name: "メイン花材", visible: true, stamps: [] },
+    { id: "front",   name: "前面装飾",   visible: true, stamps: [] }
+  ],
   history: [],
   redoStack: [],
+
+  // 案件名（名前付き保存のカレント名。空=無題）
+  projectName: "",
 
   // ドロワー開閉状態（初期は閉じてキャンバス最大化）
   activeTab: null
 };
+
+/* ============================================================================
+   2.5 レイヤー参照ヘルパー
+   ============================================================================ */
+let layerUidCounter = 0;
+function newLayerId() {
+  layerUidCounter++;
+  return `layer_${Date.now().toString(36)}_${layerUidCounter}`;
+}
+function getLayerById(id) {
+  return state.layers.find(l => l.id === id) || null;
+}
+function getActiveLayerObj() {
+  return getLayerById(state.activeLayer) || state.layers[state.layers.length - 1] || null;
+}
+function totalStampCount() {
+  return state.layers.reduce((sum, l) => sum + l.stamps.length, 0);
+}
 
 /* ============================================================================
    3. キャンバス・座標変換（1対1完全一致・反転バグゼロ保証）
@@ -1204,8 +1351,33 @@ function computeCurveRollRad(tx, ty) {
   return Math.max(-1.3, Math.min(1.3, ang));
 }
 
+function chaikinSmooth(pts, passes) {
+  // Chaikinコーナーカット: 折れ線の角を1/4・3/4点で切り落として曲線化（端点は保持）
+  let cur = pts.map(p => ({ x: p.x, y: p.y }));
+  for (let pass = 0; pass < passes && cur.length >= 2 && cur.length < 4000; pass++) {
+    const next = [cur[0]];
+    for (let i = 0; i < cur.length - 1; i++) {
+      const a = cur[i];
+      const b = cur[i + 1];
+      next.push({ x: a.x + (b.x - a.x) * 0.25, y: a.y + (b.y - a.y) * 0.25 });
+      next.push({ x: a.x + (b.x - a.x) * 0.75, y: a.y + (b.y - a.y) * 0.75 });
+    }
+    next.push(cur[cur.length - 1]);
+    cur = next;
+  }
+  return cur;
+}
+
+function smoothStrokeInput(rawPts) {
+  const level = state.smoothLevel || 0;
+  if (!rawPts || rawPts.length < 3 || level <= 0) return rawPts;
+  const passes = Math.max(0, Math.min(4, Math.round(level / 25)));
+  if (passes === 0) return rawPts;
+  return chaikinSmooth(rawPts, passes);
+}
+
 function generateFlowersFromStroke(rawPts) {
-  const samples = resamplePolyline(rawPts);
+  const samples = resamplePolyline(smoothStrokeInput(rawPts));
   if (samples.length === 0) return [];
   const totalLen = samples[samples.length - 1].cum;
   const color = getActiveFlowerColor();
@@ -1263,6 +1435,227 @@ function generateFlowersFromStroke(rawPts) {
     dist += step;
   }
   return stamps;
+}
+
+
+/* ============================================================================
+   5.5 花面フィル（範囲充填＆かまぼこ祭壇プリセット）
+   ============================================================================ */
+let fillDrag = null; // { shape:'rect'|'free', start:{x,y}, cur:{x,y}, pts:[{x,y}] }
+
+function snapWorldValue(v) {
+  if (!state.gridSnap) return v;
+  const iv = state.gridIntervalCm || 50;
+  return Math.round(v / iv) * iv;
+}
+function snapWorldPoint(p) {
+  return { x: snapWorldValue(p.x), y: snapWorldValue(p.y) };
+}
+
+function distToSegment(px, py, ax, ay, bx, by) {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const lenSq = dx * dx + dy * dy;
+  let t = lenSq > 0 ? ((px - ax) * dx + (py - ay) * dy) / lenSq : 0;
+  t = Math.max(0, Math.min(1, t));
+  const qx = ax + dx * t;
+  const qy = ay + dy * t;
+  return Math.hypot(px - qx, py - qy);
+}
+
+function pointInPolygon(px, py, pts) {
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const xi = pts[i].x, yi = pts[i].y;
+    const xj = pts[j].x, yj = pts[j].y;
+    if (((yi > py) !== (yj > py)) && (px < ((xj - xi) * (py - yi)) / (yj - yi) + xi)) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
+function regionBBox(region) {
+  if (region.type === "rect") {
+    return { xMin: region.xMin, xMax: region.xMax, yTop: region.yTop, yBottom: region.yBottom };
+  }
+  if (region.type === "poly") {
+    let xMin = Infinity, xMax = -Infinity, yTop = Infinity, yBottom = -Infinity;
+    region.pts.forEach(p => {
+      xMin = Math.min(xMin, p.x); xMax = Math.max(xMax, p.x);
+      yTop = Math.min(yTop, p.y); yBottom = Math.max(yBottom, p.y);
+    });
+    return { xMin, xMax, yTop, yBottom };
+  }
+  // kamaboko
+  return {
+    xMin: region.cx - region.rx, xMax: region.cx + region.rx,
+    yTop: region.rectTopY - region.ry, yBottom: region.baseY
+  };
+}
+
+function regionContains(region, x, y) {
+  if (region.type === "rect") {
+    return x >= region.xMin && x <= region.xMax && y >= region.yTop && y <= region.yBottom;
+  }
+  if (region.type === "poly") {
+    return pointInPolygon(x, y, region.pts);
+  }
+  // kamaboko: 矩形部 or ドーム（半楕円）部
+  if (x < region.cx - region.rx || x > region.cx + region.rx) return false;
+  if (y <= region.baseY && y >= region.rectTopY) return true;
+  if (y < region.rectTopY) {
+    const u = (x - region.cx) / region.rx;
+    const v = (region.rectTopY - y) / region.ry;
+    return (u * u + v * v) <= 1.0;
+  }
+  return false;
+}
+
+// 縁からの距離（汎用フィル用フィールド）
+function regionEdgeDistance(region, x, y) {
+  if (region.type === "rect") {
+    return Math.min(x - region.xMin, region.xMax - x, y - region.yTop, region.yBottom - y);
+  }
+  if (region.type === "poly") {
+    let d = Infinity;
+    const pts = region.pts;
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i];
+      const b = pts[(i + 1) % pts.length];
+      d = Math.min(d, distToSegment(x, y, a.x, a.y, b.x, b.y));
+    }
+    return d;
+  }
+  return 0;
+}
+
+// かまぼこ用フィールド: s=0 ドーム頂点（上向き）〜 s=1 前面・側面（前向き）, roll=ドーム面に沿う傾き
+function kamabokoField(region, x, y) {
+  if (y < region.rectTopY) {
+    const u = (x - region.cx) / region.rx;
+    const v = Math.max(0.03, (region.rectTopY - y) / region.ry);
+    const theta = Math.atan2(Math.abs(u), v); // 0=頂点, π/2=側面
+    const s = Math.max(0, Math.min(1, theta / (Math.PI / 2)));
+    const roll = -Math.atan2(u, v) * 0.4;
+    return { s, roll };
+  }
+  return { s: 0.92, roll: 0 };
+}
+
+function generateFillStamps(region) {
+  const sizeCm = state.fillSize / 10;
+  const spacing = Math.max(1.2, sizeCm * (state.fillDensity / 100));
+  const color = getActiveFlowerColor();
+  const a0 = state.commonFaceStart;
+  const a1 = state.commonFaceEnd;
+  const bb = regionBBox(region);
+
+  // 千鳥格子で候補点を列挙
+  const cands = [];
+  let row = 0;
+  for (let y = bb.yTop + spacing * 0.45; y <= bb.yBottom - spacing * 0.2; y += spacing * 0.88, row++) {
+    const xOff = (row % 2 === 1) ? spacing * 0.5 : 0;
+    for (let x = bb.xMin + spacing * 0.45 + xOff; x <= bb.xMax - spacing * 0.2; x += spacing) {
+      if (regionContains(region, x, y)) cands.push({ x, y });
+    }
+  }
+  if (cands.length === 0) return [];
+
+  const stamps = [];
+  if (region.type === "kamaboko") {
+    cands.forEach(p => {
+      const f = kamabokoField(region, p.x, p.y);
+      stamps.push({
+        flowerId: state.flowerId,
+        color,
+        xCm: Math.round(p.x * 10) / 10,
+        yCm: Math.round(p.y * 10) / 10,
+        sizeCm: Math.round(sizeCm * (1.06 - 0.20 * f.s) * 10) / 10,
+        angleDeg: Math.round(a0 + (a1 - a0) * f.s),
+        rollRad: Math.round(f.roll * 100) / 100
+      });
+    });
+  } else {
+    let dMax = 0.0001;
+    const dists = cands.map(p => {
+      const d = regionEdgeDistance(region, p.x, p.y);
+      if (d > dMax) dMax = d;
+      return d;
+    });
+    cands.forEach((p, i) => {
+      const t = Math.max(0, Math.min(1, dists[i] / dMax));
+      stamps.push({
+        flowerId: state.flowerId,
+        color,
+        xCm: Math.round(p.x * 10) / 10,
+        yCm: Math.round(p.y * 10) / 10,
+        sizeCm: Math.round(sizeCm * (0.82 + 0.28 * t) * 10) / 10,
+        angleDeg: Math.round(a0 + (a1 - a0) * t),
+        rollRad: 0
+      });
+    });
+  }
+  return stamps;
+}
+
+function commitFillRegion(region) {
+  const layer = getActiveLayerObj();
+  if (!layer) return;
+  const stamps = generateFillStamps(region);
+  if (stamps.length === 0) {
+    showToast("範囲内に花を配置できませんでした（範囲を広げてください）");
+    return;
+  }
+  pushUndoSnapshot();
+  layer.stamps.push(...stamps);
+  scheduleAutoSave();
+  renderMainCanvas();
+  showToast(`フィル充填: ${stamps.length}輪を「${layer.name}」に配置しました`);
+}
+
+function placeKamabokoPreset() {
+  const { totalAltarHeightCm } = getAltarDimensionsCm();
+  const W = state.altarWidthCm * 0.94;
+  const totalH = totalAltarHeightCm + 30;
+  const baseY = -2;
+  const rectTopY = baseY - totalH * 0.60;
+  const region = {
+    type: "kamaboko",
+    cx: 0,
+    rx: W / 2,
+    baseY,
+    rectTopY,
+    ry: totalH * 0.40
+  };
+  commitFillRegion(region);
+}
+
+function drawFillDragPreview() {
+  if (!fillDrag) return;
+  ctx.save();
+  ctx.strokeStyle = "rgba(244, 114, 182, 0.95)";
+  ctx.fillStyle = "rgba(244, 114, 182, 0.13)";
+  ctx.lineWidth = 2;
+  ctx.setLineDash([7, 5]);
+  ctx.beginPath();
+  if (fillDrag.shape === "rect" && fillDrag.cur) {
+    const a = worldCmToScreen(fillDrag.start.x, fillDrag.start.y);
+    const b = worldCmToScreen(fillDrag.cur.x, fillDrag.cur.y);
+    const x = Math.min(a.x, b.x);
+    const y = Math.min(a.y, b.y);
+    ctx.rect(x, y, Math.abs(b.x - a.x), Math.abs(b.y - a.y));
+  } else if (fillDrag.pts && fillDrag.pts.length > 1) {
+    fillDrag.pts.forEach((p, i) => {
+      const s = worldCmToScreen(p.x, p.y);
+      if (i === 0) ctx.moveTo(s.x, s.y);
+      else ctx.lineTo(s.x, s.y);
+    });
+    ctx.closePath();
+  }
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
 }
 
 /* ============================================================================
@@ -1391,16 +1784,20 @@ function drawAltarBase() {
   ctx.fillStyle = topShadow;
   ctx.fillRect(baseTopLeft.x, baseTopLeft.y, baseW, 14);
 
-  // 50cm実寸ガイド線＆中央対称軸線
+  // 実寸グリッド（縦横・可変間隔・目盛数字）＆中央対称軸線
   if (state.showGrid) {
+    const interval = state.gridIntervalCm || 50;
     const topGuide = worldCmToScreen(0, -totalAltarHeightCm - 15);
     const botGuide = worldCmToScreen(0, 0);
+    const leftEdge = worldCmToScreen(-halfW, 0);
+    const rightEdge = worldCmToScreen(halfW, 0);
 
-    // 50cm間隔の垂直目盛線
-    ctx.strokeStyle = "rgba(56, 189, 248, 0.24)";
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.20)";
     ctx.lineWidth = 1;
     ctx.setLineDash([4, 4]);
-    for (let cm = 50; cm <= halfW; cm += 50) {
+
+    // 垂直グリッド線
+    for (let cm = interval; cm <= halfW; cm += interval) {
       [-cm, cm].forEach(gx => {
         const p = worldCmToScreen(gx, 0);
         ctx.beginPath();
@@ -1409,7 +1806,32 @@ function drawAltarBase() {
         ctx.stroke();
       });
     }
+    // 水平グリッド線（床面から上方向）
+    const maxUp = totalAltarHeightCm + 15;
+    for (let cm = interval; cm <= maxUp; cm += interval) {
+      const p = worldCmToScreen(0, -cm);
+      ctx.beginPath();
+      ctx.moveTo(leftEdge.x, p.y);
+      ctx.lineTo(rightEdge.x, p.y);
+      ctx.stroke();
+    }
     ctx.setLineDash([]);
+
+    // 目盛数字（上端=横位置cm、左端=高さcm）
+    ctx.fillStyle = "rgba(125, 211, 252, 0.75)";
+    ctx.font = "bold 9px sans-serif";
+    ctx.textAlign = "center";
+    for (let cm = interval; cm <= halfW; cm += interval) {
+      [-cm, cm].forEach(gx => {
+        const p = worldCmToScreen(gx, -totalAltarHeightCm - 15);
+        ctx.fillText(`${cm}`, p.x, p.y - 3);
+      });
+    }
+    ctx.textAlign = "left";
+    for (let cm = interval; cm <= maxUp; cm += interval) {
+      const p = worldCmToScreen(-halfW, -cm);
+      ctx.fillText(`${cm}`, p.x + 3, p.y - 3);
+    }
 
     // 中央対称軸線（ゴールド破線）
     ctx.strokeStyle = state.mirror ? "rgba(251, 191, 36, 0.72)" : "rgba(148, 163, 184, 0.35)";
@@ -1574,15 +1996,18 @@ function renderMainCanvas() {
     drawPortrait();
   }
 
-  // 4. 3階層花材レイヤー
-  drawFlowerStampList(state.layers.foliage);
-  drawFlowerStampList(state.layers.main);
-  drawFlowerStampList(state.layers.front);
+  // 4. 花材レイヤー（配列順=奥→手前、非表示レイヤーは描かない）
+  for (const layer of state.layers) {
+    if (layer.visible) drawFlowerStampList(layer.stamps);
+  }
 
   // 5. 現在なぞっているプレビューストローク
   if (activePreviewStamps.length > 0) {
     drawFlowerStampList(activePreviewStamps);
   }
+
+  // 5.5 花面フィルの範囲指定プレビュー
+  drawFillDragPreview();
 
   // 6. 遺影（手前設定時）
   if (state.portrait.zOrder === "front") {
@@ -1604,6 +2029,196 @@ function renderMainCanvas() {
   ctx.restore();
 }
 
+
+/* ============================================================================
+   6.5 永続化（localStorage自動保存・名前付き案件保存）
+   ============================================================================ */
+const LS_AUTOSAVE_KEY = "altarDesigner.autosave.v2";
+const LS_PROJECTS_KEY = "altarDesigner.projects.v2";
+let autoSaveDirty = false;
+let portraitImageDataUrl = null;
+
+function scheduleAutoSave() {
+  autoSaveDirty = true;
+}
+
+function serializeWork() {
+  const p = state.portrait;
+  return {
+    v: 2,
+    savedAt: Date.now(),
+    projectName: state.projectName,
+    layers: state.layers,
+    activeLayer: state.activeLayer,
+    strokeTool: state.strokeTool,
+    mirror: state.mirror,
+    flowerId: state.flowerId,
+    colorHex: state.colorHex,
+    colorName: state.colorName,
+    penSize: state.penSize,
+    penSpacing: state.penSpacing,
+    brushSizeStart: state.brushSizeStart,
+    brushSizeEnd: state.brushSizeEnd,
+    brushSpaceStart: state.brushSpaceStart,
+    brushSpaceEnd: state.brushSpaceEnd,
+    faceSize: state.faceSize,
+    faceSpacing: state.faceSpacing,
+    eraserSize: state.eraserSize,
+    fillSize: state.fillSize,
+    fillDensity: state.fillDensity,
+    fillShape: state.fillShape,
+    smoothLevel: state.smoothLevel,
+    curveFollow: state.curveFollow,
+    commonFaceStart: state.commonFaceStart,
+    commonFaceEnd: state.commonFaceEnd,
+    altarWidthCm: state.altarWidthCm,
+    altarTiers: state.altarTiers,
+    showGrid: state.showGrid,
+    gridIntervalCm: state.gridIntervalCm,
+    gridSnap: state.gridSnap,
+    clothId: state.clothId,
+    bgId: state.bgId,
+    spotlight: state.spotlight,
+    portrait: {
+      show: p.show, spec: p.spec, wCm: p.wCm, hCm: p.hCm,
+      xCm: p.xCm, yCm: p.yCm, zOrder: p.zOrder,
+      frameColor: p.frameColor, ribbon: p.ribbon
+    },
+    portraitImage: portraitImageDataUrl
+  };
+}
+
+function saveNow() {
+  if (!autoSaveDirty) return;
+  try {
+    localStorage.setItem(LS_AUTOSAVE_KEY, JSON.stringify(serializeWork()));
+    autoSaveDirty = false;
+  } catch (e) {
+    try {
+      const data = serializeWork();
+      data.portraitImage = null;
+      localStorage.setItem(LS_AUTOSAVE_KEY, JSON.stringify(data));
+      autoSaveDirty = false;
+    } catch (e2) {
+      console.warn("autosave failed", e2);
+    }
+  }
+}
+setInterval(saveNow, 2500);
+window.addEventListener("beforeunload", saveNow);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") saveNow();
+});
+
+function normalizeLayers(raw) {
+  if (Array.isArray(raw) && raw.length > 0) {
+    const out = raw
+      .filter(l => l && Array.isArray(l.stamps))
+      .map(l => ({
+        id: String(l.id || newLayerId()),
+        name: String(l.name || "レイヤー"),
+        visible: l.visible !== false,
+        stamps: l.stamps
+      }));
+    if (out.length > 0) return out;
+  }
+  if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+    // 旧形式 { foliage: [], main: [], front: [] } からの移行
+    const defs = [["foliage", "背面葉物"], ["main", "メイン花材"], ["front", "前面装飾"]];
+    const out = defs
+      .filter(([k]) => Array.isArray(raw[k]))
+      .map(([k, name]) => ({ id: k, name, visible: true, stamps: raw[k] }));
+    if (out.length > 0) return out;
+  }
+  return null;
+}
+
+function applyWorkData(data) {
+  if (!data || typeof data !== "object") return false;
+  const layers = normalizeLayers(data.layers);
+  if (layers) state.layers = layers;
+
+  const numKeys = ["penSize", "penSpacing", "brushSizeStart", "brushSizeEnd", "brushSpaceStart",
+    "brushSpaceEnd", "faceSize", "faceSpacing", "eraserSize", "fillSize", "fillDensity",
+    "smoothLevel", "commonFaceStart", "commonFaceEnd", "altarWidthCm", "altarTiers", "spotlight"];
+  numKeys.forEach(k => {
+    if (typeof data[k] === "number" && isFinite(data[k])) state[k] = data[k];
+  });
+
+  if (typeof data.projectName === "string") state.projectName = data.projectName;
+  if (typeof data.activeLayer === "string") state.activeLayer = data.activeLayer;
+  if (["pen", "brush", "face", "fill", "eraser"].includes(data.strokeTool)) state.strokeTool = data.strokeTool;
+  if (typeof data.mirror === "boolean") state.mirror = data.mirror;
+  if (typeof data.flowerId === "string" && FLOWERS.some(f => f.id === data.flowerId)) state.flowerId = data.flowerId;
+  if (typeof data.colorHex === "string") state.colorHex = data.colorHex;
+  if (typeof data.colorName === "string") state.colorName = data.colorName;
+  if (data.fillShape === "free" || data.fillShape === "rect") state.fillShape = data.fillShape;
+  if (typeof data.curveFollow === "boolean") state.curveFollow = data.curveFollow;
+  if (typeof data.showGrid === "boolean") state.showGrid = data.showGrid;
+  if ([10, 25, 50, 100].includes(data.gridIntervalCm)) state.gridIntervalCm = data.gridIntervalCm;
+  if (typeof data.gridSnap === "boolean") state.gridSnap = data.gridSnap;
+  if (typeof data.clothId === "string" && CLOTH_COLORS.some(c => c.id === data.clothId)) state.clothId = data.clothId;
+  if (typeof data.bgId === "string" && BG_PRESETS.some(b => b.id === data.bgId)) state.bgId = data.bgId;
+
+  if (data.portrait && typeof data.portrait === "object") {
+    const dp = data.portrait;
+    state.portrait.show = dp.show !== false;
+    if (typeof dp.spec === "string") state.portrait.spec = dp.spec;
+    if (typeof dp.wCm === "number") state.portrait.wCm = dp.wCm;
+    if (typeof dp.hCm === "number") state.portrait.hCm = dp.hCm;
+    if (typeof dp.xCm === "number") state.portrait.xCm = dp.xCm;
+    if (typeof dp.yCm === "number") state.portrait.yCm = dp.yCm;
+    if (typeof dp.zOrder === "string") state.portrait.zOrder = dp.zOrder;
+    if (typeof dp.frameColor === "string") state.portrait.frameColor = dp.frameColor;
+    if (typeof dp.ribbon === "string") state.portrait.ribbon = dp.ribbon;
+  }
+
+  portraitImageDataUrl = (typeof data.portraitImage === "string" && data.portraitImage.indexOf("data:image") === 0)
+    ? data.portraitImage : null;
+  state.portrait.image = null;
+  if (portraitImageDataUrl) {
+    const img = new Image();
+    img.onload = () => {
+      state.portrait.image = img;
+      renderMainCanvas();
+    };
+    img.src = portraitImageDataUrl;
+  }
+
+  if (!getLayerById(state.activeLayer)) {
+    state.activeLayer = state.layers.length > 0 ? state.layers[state.layers.length - 1].id : "main";
+  }
+  return true;
+}
+
+function loadProjectsMap() {
+  try {
+    const raw = localStorage.getItem(LS_PROJECTS_KEY);
+    const obj = raw ? JSON.parse(raw) : {};
+    return (obj && typeof obj === "object" && !Array.isArray(obj)) ? obj : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function saveProjectsMap(map) {
+  try {
+    localStorage.setItem(LS_PROJECTS_KEY, JSON.stringify(map));
+    return true;
+  } catch (e) {
+    try {
+      const slim = {};
+      Object.keys(map).forEach(k => {
+        slim[k] = Object.assign({}, map[k], { portraitImage: null });
+      });
+      localStorage.setItem(LS_PROJECTS_KEY, JSON.stringify(slim));
+      return true;
+    } catch (e2) {
+      return false;
+    }
+  }
+}
+
 /* ============================================================================
    7. ポインター操作（描画・対称ミラー・消しゴム・遺影移動・パン＆ズーム）
    ============================================================================ */
@@ -1621,6 +2236,16 @@ function pushUndoSnapshot() {
   if (state.history.length > 40) state.history.shift();
   state.redoStack = [];
   syncUndoRedoButtons();
+  scheduleAutoSave();
+}
+
+function afterLayersReplaced() {
+  // アンドゥ/リドゥ・読込でレイヤー配列が差し替わった後の整合処理
+  if (!getLayerById(state.activeLayer)) {
+    state.activeLayer = state.layers.length > 0 ? state.layers[state.layers.length - 1].id : "main";
+  }
+  rebuildLayerUI();
+  scheduleAutoSave();
 }
 
 function undoAction() {
@@ -1629,6 +2254,7 @@ function undoAction() {
   const prev = JSON.parse(state.history.pop());
   state.layers = prev;
   syncUndoRedoButtons();
+  afterLayersReplaced();
   renderMainCanvas();
   showToast("1手戻しました");
 }
@@ -1639,6 +2265,7 @@ function redoAction() {
   const next = JSON.parse(state.redoStack.pop());
   state.layers = next;
   syncUndoRedoButtons();
+  afterLayersReplaced();
   renderMainCanvas();
   showToast("やり直しました");
 }
@@ -1651,8 +2278,9 @@ function syncUndoRedoButtons() {
 function eraseAtWorldPoint(wx, wy) {
   const radCm = state.eraserSize / 10;
   const targets = state.mirror ? [{ x: wx, y: wy }, { x: -wx, y: wy }] : [{ x: wx, y: wy }];
-  const arr = state.layers[state.activeLayer];
-  state.layers[state.activeLayer] = arr.filter(st => {
+  const layer = getActiveLayerObj();
+  if (!layer) return;
+  layer.stamps = layer.stamps.filter(st => {
     for (const t of targets) {
       if (Math.hypot(st.xCm - t.x, st.yCm - t.y) <= radCm + st.sizeCm * 0.4) {
         return false;
@@ -1680,6 +2308,7 @@ mainCanvas.addEventListener("pointerdown", (ev) => {
     isPointerDown = false;
     activeStrokePts = [];
     activePreviewStamps = [];
+    fillDrag = null;
     const pts = Array.from(activePointers.values());
     pinchStartDist = Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
     pinchStartScale = state.scale;
@@ -1702,6 +2331,15 @@ mainCanvas.addEventListener("pointerdown", (ev) => {
       panStartScreen = { x: ev.clientX, y: ev.clientY };
       panStartOffset = { x: state.panX, y: state.panY };
     }
+    return;
+  }
+
+  // 花面フィル: 範囲指定開始（充填の確定は pointerup）
+  if (state.strokeTool === "fill") {
+    isPointerDown = true;
+    const sp = snapWorldPoint(wPt);
+    fillDrag = { shape: state.fillShape, start: sp, cur: sp, pts: [sp] };
+    renderMainCanvas();
     return;
   }
 
@@ -1772,6 +2410,19 @@ mainCanvas.addEventListener("pointermove", (ev) => {
     return;
   }
 
+  if (state.strokeTool === "fill" && fillDrag) {
+    const sp = snapWorldPoint(wPt);
+    fillDrag.cur = sp;
+    if (fillDrag.shape === "free") {
+      const lastF = fillDrag.pts[fillDrag.pts.length - 1];
+      if (!lastF || Math.hypot(sp.x - lastF.x, sp.y - lastF.y) >= 1.2) {
+        fillDrag.pts.push(sp);
+      }
+    }
+    renderMainCanvas();
+    return;
+  }
+
   const last = activeStrokePts[activeStrokePts.length - 1];
   if (!last || Math.hypot(wPt.x - last.x, wPt.y - last.y) >= 0.4) {
     activeStrokePts.push(wPt);
@@ -1786,8 +2437,29 @@ function finishPointer(ev) {
   isPointerDown = false;
   isDraggingPortrait = false;
 
-  if (!state.panMode && state.strokeTool !== "eraser" && activePreviewStamps.length > 0) {
-    state.layers[state.activeLayer].push(...activePreviewStamps);
+  if (!state.panMode && state.strokeTool === "fill" && fillDrag) {
+    const drag = fillDrag;
+    fillDrag = null;
+    if (drag.shape === "rect" && drag.cur) {
+      const xMin = Math.min(drag.start.x, drag.cur.x);
+      const xMax = Math.max(drag.start.x, drag.cur.x);
+      const yTop = Math.min(drag.start.y, drag.cur.y);
+      const yBottom = Math.max(drag.start.y, drag.cur.y);
+      if (xMax - xMin >= 6 && yBottom - yTop >= 6) {
+        commitFillRegion({ type: "rect", xMin, xMax, yTop, yBottom });
+      } else {
+        showToast("範囲が小さすぎます（6cm以上で指定してください）");
+      }
+    } else if (drag.shape === "free" && drag.pts.length >= 3) {
+      commitFillRegion({ type: "poly", pts: smoothStrokeInput(drag.pts) });
+    }
+    renderMainCanvas();
+  }
+
+  if (!state.panMode && state.strokeTool !== "eraser" && state.strokeTool !== "fill" && activePreviewStamps.length > 0) {
+    const layer = getActiveLayerObj();
+    if (layer) layer.stamps.push(...activePreviewStamps);
+    scheduleAutoSave();
   }
   activeStrokePts = [];
   activePreviewStamps = [];
@@ -1844,7 +2516,7 @@ function showToast(msg) {
 function updateStatusBadge() {
   const f = FLOWERS.find(item => item.id === state.flowerId);
   const fName = f ? f.short : "白菊";
-  const toolNames = { pen: "ペン", brush: "筆", face: "花面", eraser: "消しゴム" };
+  const toolNames = { pen: "ペン", brush: "筆", face: "花面", fill: "フィル", eraser: "消しゴム" };
   const tName = state.panMode ? "移動・遺影ドラッグ" : toolNames[state.strokeTool];
   const badge = document.getElementById("status-badge");
   if (badge) badge.textContent = `${fName}｜${tName}`;
@@ -1888,11 +2560,12 @@ function selectFlower(flowerId) {
   if (!f) return;
   document.getElementById("selected-flower-label").textContent = f.name;
 
-  if (flowerId === "foliage" && state.activeLayer !== "foliage") {
+  if (flowerId === "foliage" && state.activeLayer !== "foliage" && getLayerById("foliage")) {
     setActiveLayer("foliage");
     showToast("階層を「背面葉物」に切替ました");
   } else if (flowerId !== "foliage" && state.activeLayer === "foliage") {
-    setActiveLayer("main");
+    const fallback = getLayerById("main") || state.layers.find(l => l.id !== "foliage");
+    if (fallback) setActiveLayer(fallback.id);
   }
 
   if (state.strokeTool === "eraser") {
@@ -1986,16 +2659,11 @@ function buildClothAndBgControls() {
 }
 
 function setActiveLayer(layerKey) {
+  if (!getLayerById(layerKey)) return;
   state.activeLayer = layerKey;
-  document.querySelectorAll(".layer-btn").forEach(btn => {
-    const active = btn.dataset.layer === layerKey;
-    btn.classList.toggle("bg-emerald-700", active);
-    btn.classList.toggle("border-emerald-400", active);
-    btn.classList.toggle("text-white", active);
-    btn.classList.toggle("bg-[#1e2636]", !active);
-    btn.classList.toggle("border-slate-700", !active);
-    btn.classList.toggle("text-slate-300", !active);
-  });
+  rebuildLayerUI();
+  scheduleAutoSave();
+  updateStatusBadge();
 }
 
 function setStrokeTool(toolKey) {
@@ -2164,8 +2832,8 @@ function syncDrawerUI() {
     renderFlowerAnglePreview();
   }
 
-  // ドロワー開閉でキャンバス高さが変わるため即座に全体フィット再計算
-  requestAnimationFrame(() => resizeCanvas(false));
+  // ドロワー開閉では表示倍率・位置を維持する（監査【高-5】対応: フィットし直さない）
+  requestAnimationFrame(() => resizeCanvas(true));
 }
 
 function bindRange(inputId, valueId, stateKey, unit, onChangeCb) {
@@ -2177,7 +2845,449 @@ function bindRange(inputId, valueId, stateKey, unit, onChangeCb) {
     state[stateKey] = num;
     if (valEl) valEl.textContent = `${num}${unit}`;
     if (onChangeCb) onChangeCb(num);
+    scheduleAutoSave();
   });
+}
+
+
+/* ============================================================================
+   8.5 レイヤーUI（ヘッダーチップ＆管理パネル）と案件・シートUI
+   ============================================================================ */
+function rebuildLayerUI() {
+  buildLayerChips();
+  buildLayerPanel();
+}
+
+function buildLayerChips() {
+  const wrap = document.getElementById("layer-chips");
+  if (!wrap) return;
+  wrap.innerHTML = "";
+  [...state.layers].reverse().forEach(layer => {
+    const active = layer.id === state.activeLayer;
+    const btn = document.createElement("button");
+    btn.className = `ui-btn h-10 px-2.5 rounded-lg border text-[13px] font-bold whitespace-nowrap shrink-0 ${
+      active
+        ? "bg-emerald-700 border-emerald-400 text-white"
+        : "bg-[#1e2636] border-slate-700 text-slate-300"
+    }${layer.visible ? "" : " opacity-50"}`;
+    btn.textContent = `${layer.visible ? "" : "🚫 "}${layer.name}`;
+    btn.title = layer.name;
+    btn.addEventListener("click", () => setActiveLayer(layer.id));
+    wrap.appendChild(btn);
+  });
+  const add = document.createElement("button");
+  add.className = "ui-btn h-10 px-2.5 rounded-lg bg-[#1e2636] border border-dashed border-slate-500 text-[13px] font-bold text-slate-300 shrink-0";
+  add.textContent = "＋";
+  add.title = "レイヤーを追加";
+  add.addEventListener("click", addLayer);
+  wrap.appendChild(add);
+}
+
+function buildLayerPanel() {
+  const list = document.getElementById("layer-list");
+  if (!list) return;
+  list.innerHTML = "";
+  [...state.layers].reverse().forEach(layer => {
+    const idx = state.layers.indexOf(layer);
+    const active = layer.id === state.activeLayer;
+    const row = document.createElement("div");
+    row.className = `flex items-center gap-1.5 px-2 py-1.5 rounded-lg border cursor-pointer ${
+      active ? "bg-emerald-950/70 border-emerald-500" : "bg-[#1b2332] border-slate-700"
+    }`;
+
+    const eye = document.createElement("button");
+    eye.className = "ui-btn h-10 w-10 shrink-0 rounded-lg bg-[#232b38] border border-slate-600 text-base";
+    eye.textContent = layer.visible ? "👁" : "🚫";
+    eye.title = layer.visible ? "非表示にする" : "表示する";
+    eye.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      layer.visible = !layer.visible;
+      rebuildLayerUI();
+      scheduleAutoSave();
+      renderMainCanvas();
+    });
+    row.appendChild(eye);
+
+    const nameBox = document.createElement("div");
+    nameBox.className = "flex-1 min-w-0";
+    const nameEl = document.createElement("div");
+    nameEl.className = "text-[13px] font-bold text-sky-300 underline decoration-dotted underline-offset-2 truncate";
+    nameEl.textContent = layer.name;
+    nameEl.title = "タップで名前変更";
+    nameEl.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      renameLayer(layer.id);
+    });
+    const countEl = document.createElement("div");
+    countEl.className = "text-[10px] text-slate-400";
+    countEl.textContent = `${layer.stamps.length} 輪${active ? " ・ 描画中" : ""}`;
+    nameBox.appendChild(nameEl);
+    nameBox.appendChild(countEl);
+    row.appendChild(nameBox);
+
+    const mkBtn = (label, title, fn, disabled) => {
+      const b = document.createElement("button");
+      b.className = "ui-btn h-10 w-9 shrink-0 rounded-lg bg-[#232b38] border border-slate-600 text-[13px] font-bold text-slate-200 disabled:opacity-30";
+      b.textContent = label;
+      b.title = title;
+      b.disabled = !!disabled;
+      b.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        fn();
+      });
+      return b;
+    };
+    row.appendChild(mkBtn("↑", "手前へ移動", () => moveLayer(layer.id, 1), idx >= state.layers.length - 1));
+    row.appendChild(mkBtn("↓", "奥へ移動", () => moveLayer(layer.id, -1), idx <= 0));
+    row.appendChild(mkBtn("⧉", "複製", () => duplicateLayer(layer.id)));
+    row.appendChild(mkBtn("🗑", "削除", () => deleteLayer(layer.id)));
+
+    row.addEventListener("click", () => setActiveLayer(layer.id));
+    list.appendChild(row);
+  });
+}
+
+function addLayer() {
+  pushUndoSnapshot();
+  const layer = { id: newLayerId(), name: `レイヤー${state.layers.length + 1}`, visible: true, stamps: [] };
+  state.layers.push(layer);
+  state.activeLayer = layer.id;
+  rebuildLayerUI();
+  scheduleAutoSave();
+  renderMainCanvas();
+  showToast(`「${layer.name}」を追加しました`);
+}
+
+function deleteLayer(id) {
+  if (state.layers.length <= 1) {
+    showToast("最後の1枚は削除できません");
+    return;
+  }
+  const layer = getLayerById(id);
+  if (!layer) return;
+  if (layer.stamps.length > 0 && !window.confirm(`「${layer.name}」（${layer.stamps.length}輪）を削除しますか？`)) return;
+  pushUndoSnapshot();
+  const idx = state.layers.indexOf(layer);
+  state.layers.splice(idx, 1);
+  if (state.activeLayer === id) {
+    state.activeLayer = state.layers[Math.min(idx, state.layers.length - 1)].id;
+  }
+  rebuildLayerUI();
+  scheduleAutoSave();
+  renderMainCanvas();
+  showToast(`「${layer.name}」を削除しました`);
+}
+
+function duplicateLayer(id) {
+  const layer = getLayerById(id);
+  if (!layer) return;
+  pushUndoSnapshot();
+  const copy = {
+    id: newLayerId(),
+    name: `${layer.name} コピー`.slice(0, 24),
+    visible: layer.visible,
+    stamps: JSON.parse(JSON.stringify(layer.stamps))
+  };
+  const idx = state.layers.indexOf(layer);
+  state.layers.splice(idx + 1, 0, copy);
+  state.activeLayer = copy.id;
+  rebuildLayerUI();
+  scheduleAutoSave();
+  renderMainCanvas();
+  showToast(`「${copy.name}」を複製しました`);
+}
+
+function moveLayer(id, dir) {
+  const idx = state.layers.findIndex(l => l.id === id);
+  const next = idx + dir;
+  if (idx < 0 || next < 0 || next >= state.layers.length) return;
+  pushUndoSnapshot();
+  const tmp = state.layers[idx];
+  state.layers[idx] = state.layers[next];
+  state.layers[next] = tmp;
+  rebuildLayerUI();
+  scheduleAutoSave();
+  renderMainCanvas();
+}
+
+function renameLayer(id) {
+  const layer = getLayerById(id);
+  if (!layer) return;
+  const name = window.prompt("レイヤー名を変更", layer.name);
+  if (name === null) return;
+  const trimmed = name.trim();
+  if (!trimmed) {
+    showToast("名前が空です");
+    return;
+  }
+  layer.name = trimmed.slice(0, 24);
+  rebuildLayerUI();
+  scheduleAutoSave();
+}
+
+/* ---------- シート（メニュー/案件）開閉 ---------- */
+function openSheet(which) {
+  const el = document.getElementById(`sheet-${which}`);
+  if (el) el.classList.remove("hidden");
+  if (which === "projects") buildProjectList();
+}
+function closeSheet(which) {
+  const el = document.getElementById(`sheet-${which}`);
+  if (el) el.classList.add("hidden");
+}
+
+/* ---------- 案件管理UI ---------- */
+function buildProjectList() {
+  const cur = document.getElementById("current-project-name");
+  if (cur) cur.textContent = state.projectName ? state.projectName : "（無題・自動保存中）";
+  const list = document.getElementById("project-list");
+  if (!list) return;
+  list.innerHTML = "";
+  const map = loadProjectsMap();
+  const names = Object.keys(map).sort((a, b) => (map[b].savedAt || 0) - (map[a].savedAt || 0));
+  if (names.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "text-xs text-slate-400 py-2";
+    empty.textContent = "保存済みの案件はまだありません。";
+    list.appendChild(empty);
+    return;
+  }
+  names.forEach(name => {
+    const data = map[name] || {};
+    const stamps = Array.isArray(data.layers)
+      ? data.layers.reduce((s, l) => s + (l && l.stamps ? l.stamps.length : 0), 0)
+      : 0;
+    const dateStr = data.savedAt
+      ? new Date(data.savedAt).toLocaleString("ja-JP", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })
+      : "";
+    const row = document.createElement("div");
+    row.className = "flex items-center gap-2 px-2 py-1.5 rounded-lg border bg-[#1b2332] border-slate-700";
+    const info = document.createElement("div");
+    info.className = "flex-1 min-w-0";
+    const nm = document.createElement("div");
+    nm.className = "text-[13px] font-bold text-slate-100 truncate";
+    nm.textContent = name;
+    const meta = document.createElement("div");
+    meta.className = "text-[10px] text-slate-400";
+    meta.textContent = `${stamps} 輪 ・ ${dateStr} 保存`;
+    info.appendChild(nm);
+    info.appendChild(meta);
+    row.appendChild(info);
+
+    const loadBtn = document.createElement("button");
+    loadBtn.className = "ui-btn h-10 px-3 rounded-lg bg-blue-700 border border-blue-400 text-[13px] font-bold text-white shrink-0";
+    loadBtn.textContent = "読込";
+    loadBtn.addEventListener("click", () => loadProject(name));
+    row.appendChild(loadBtn);
+
+    const delBtn = document.createElement("button");
+    delBtn.className = "ui-btn h-10 px-3 rounded-lg bg-[#232b38] border border-slate-600 text-[13px] font-bold text-rose-300 shrink-0";
+    delBtn.textContent = "削除";
+    delBtn.addEventListener("click", () => {
+      if (!window.confirm(`案件「${name}」を削除しますか？`)) return;
+      const m = loadProjectsMap();
+      delete m[name];
+      saveProjectsMap(m);
+      buildProjectList();
+      showToast(`案件「${name}」を削除しました`);
+    });
+    row.appendChild(delBtn);
+    list.appendChild(row);
+  });
+}
+
+function saveProjectNamed() {
+  const inp = document.getElementById("inp-project-name");
+  const name = (inp.value || "").trim();
+  if (!name) {
+    showToast("案件名を入力してください");
+    return;
+  }
+  const map = loadProjectsMap();
+  if (map[name] && !window.confirm(`案件「${name}」は既にあります。上書きしますか？`)) return;
+  state.projectName = name;
+  const data = serializeWork();
+  data.projectName = name;
+  map[name] = data;
+  if (!saveProjectsMap(map)) {
+    showToast("保存容量がいっぱいで保存できませんでした");
+    return;
+  }
+  scheduleAutoSave();
+  buildProjectList();
+  showToast(`案件「${name}」を保存しました`);
+}
+
+function loadProject(name) {
+  const map = loadProjectsMap();
+  const data = map[name];
+  if (!data) return;
+  if (totalStampCount() > 0 &&
+      !window.confirm("現在の作品を、読み込む案件に置き換えますか？（名前を付けて保存していない内容は元に戻せません）")) {
+    return;
+  }
+  pushUndoSnapshot();
+  if (applyWorkData(JSON.parse(JSON.stringify(data)))) {
+    state.projectName = name;
+    afterLayersReplaced();
+    syncAllControls();
+    fitAltarToViewport(false);
+    scheduleAutoSave();
+    closeSheet("projects");
+    showToast(`案件「${name}」を読み込みました`);
+  }
+}
+
+function newProject() {
+  if (!window.confirm("花をすべて消して新規作成しますか？（戻すボタンで復元できます）")) return;
+  pushUndoSnapshot();
+  state.layers.forEach(l => { l.stamps = []; });
+  state.projectName = "";
+  const inp = document.getElementById("inp-project-name");
+  if (inp) inp.value = "";
+  rebuildLayerUI();
+  scheduleAutoSave();
+  renderMainCanvas();
+  closeSheet("projects");
+  showToast("新規作成しました");
+}
+
+/* ---------- グリッド即時設定 ---------- */
+function syncGridUI() {
+  const chip = document.getElementById("chip-grid");
+  if (chip) {
+    chip.textContent = state.showGrid ? "📐 グリッドON" : "📐 グリッドOFF";
+    chip.classList.toggle("border-sky-500", state.showGrid);
+    chip.classList.toggle("text-sky-200", state.showGrid);
+    chip.classList.toggle("border-slate-600", !state.showGrid);
+    chip.classList.toggle("text-slate-300", !state.showGrid);
+  }
+  const snap = document.getElementById("chip-snap");
+  if (snap) {
+    snap.textContent = state.gridSnap ? "🧲 スナップON" : "🧲 スナップOFF";
+    snap.classList.toggle("border-sky-500", state.gridSnap);
+    snap.classList.toggle("text-sky-200", state.gridSnap);
+    snap.classList.toggle("border-slate-600", !state.gridSnap);
+    snap.classList.toggle("text-slate-300", !state.gridSnap);
+  }
+  const iv = document.getElementById("chip-grid-interval");
+  if (iv) iv.textContent = `間隔:${state.gridIntervalCm}cm`;
+  const chk = document.getElementById("chk-grid");
+  if (chk) chk.checked = state.showGrid;
+}
+
+function setGridVisible(v) {
+  state.showGrid = !!v;
+  syncGridUI();
+  scheduleAutoSave();
+  renderMainCanvas();
+}
+
+/* ---------- 保存データ→全コントロール同期 ---------- */
+function setRangeUI(inputId, valueId, value, unit) {
+  const inp = document.getElementById(inputId);
+  if (inp) inp.value = value;
+  const valEl = document.getElementById(valueId);
+  if (valEl) valEl.textContent = `${value}${unit}`;
+}
+
+function syncFlowerUI() {
+  const f = FLOWERS.find(item => item.id === state.flowerId) || FLOWERS[0];
+  const label = document.getElementById("selected-flower-label");
+  if (label) label.textContent = f.name;
+  const paletteBox = document.getElementById("color-palette-box");
+  if (paletteBox) {
+    paletteBox.style.opacity = f.colorable ? "1" : "0.42";
+    paletteBox.style.pointerEvents = f.colorable ? "auto" : "none";
+  }
+}
+
+function syncFillShapeButtons() {
+  document.querySelectorAll(".fill-shape-btn").forEach(btn => {
+    const active = btn.dataset.fillShape === state.fillShape;
+    btn.classList.toggle("bg-pink-900/70", active);
+    btn.classList.toggle("border-pink-400", active);
+    btn.classList.toggle("text-pink-100", active);
+    btn.classList.toggle("bg-[#232b38]", !active);
+    btn.classList.toggle("border-slate-600", !active);
+    btn.classList.toggle("text-slate-200", !active);
+  });
+}
+
+function syncAllControls() {
+  setRangeUI("inp-pen-size", "val-pen-size", state.penSize, " mm");
+  setRangeUI("inp-pen-spacing", "val-pen-spacing", state.penSpacing, " %");
+  setRangeUI("inp-brush-size-start", "val-brush-size-start", state.brushSizeStart, " mm");
+  setRangeUI("inp-brush-size-end", "val-brush-size-end", state.brushSizeEnd, " mm");
+  setRangeUI("inp-brush-space-start", "val-brush-space-start", state.brushSpaceStart, " %");
+  setRangeUI("inp-brush-space-end", "val-brush-space-end", state.brushSpaceEnd, " %");
+  setRangeUI("inp-face-size", "val-face-size", state.faceSize, " mm");
+  setRangeUI("inp-face-spacing", "val-face-spacing", state.faceSpacing, " %");
+  setRangeUI("inp-eraser-size", "val-eraser-size", state.eraserSize, " mm");
+  setRangeUI("inp-fill-size", "val-fill-size", state.fillSize, " mm");
+  setRangeUI("inp-fill-density", "val-fill-density", state.fillDensity, " %");
+  setRangeUI("inp-smooth", "val-smooth", state.smoothLevel, "");
+  setRangeUI("inp-altar-width", "val-altar-width", state.altarWidthCm, " cm");
+  setRangeUI("inp-altar-tiers", "val-altar-tiers", state.altarTiers, " 段");
+  setRangeUI("inp-spotlight", "val-spotlight", state.spotlight, " %");
+
+  const chkGrid = document.getElementById("chk-grid");
+  if (chkGrid) chkGrid.checked = state.showGrid;
+  const chkPortrait = document.getElementById("chk-portrait-show");
+  if (chkPortrait) chkPortrait.checked = state.portrait.show;
+  const selSize = document.getElementById("sel-portrait-size");
+  if (selSize) selSize.value = state.portrait.spec;
+  const customDims = document.getElementById("portrait-custom-dims");
+  if (customDims) customDims.classList.toggle("hidden", state.portrait.spec !== "custom");
+  const inpW = document.getElementById("inp-portrait-w");
+  if (inpW) inpW.value = state.portrait.wCm;
+  const inpH = document.getElementById("inp-portrait-h");
+  if (inpH) inpH.value = state.portrait.hCm;
+  const selZ = document.getElementById("sel-portrait-z");
+  if (selZ) selZ.value = state.portrait.zOrder;
+  const selFrame = document.getElementById("sel-frame-color");
+  if (selFrame) selFrame.value = state.portrait.frameColor;
+  const selRibbon = document.getElementById("sel-ribbon");
+  if (selRibbon) selRibbon.value = state.portrait.ribbon;
+  const picker = document.getElementById("custom-color-picker");
+  if (picker) picker.value = state.colorHex;
+  const colorName = document.getElementById("selected-color-name");
+  if (colorName) colorName.textContent = state.colorName;
+  const projName = document.getElementById("inp-project-name");
+  if (projName) projName.value = state.projectName || "";
+
+  const mirrorBtn = document.getElementById("btn-mirror");
+  if (mirrorBtn) {
+    mirrorBtn.textContent = state.mirror ? "⇄ 対称ON" : "⇄ 対称OFF";
+    mirrorBtn.classList.toggle("bg-blue-600", state.mirror);
+    mirrorBtn.classList.toggle("border-blue-400", state.mirror);
+    mirrorBtn.classList.toggle("text-white", state.mirror);
+    mirrorBtn.classList.toggle("bg-[#1e2636]", !state.mirror);
+    mirrorBtn.classList.toggle("border-slate-700", !state.mirror);
+    mirrorBtn.classList.toggle("text-slate-300", !state.mirror);
+  }
+  const curveBtn = document.getElementById("btn-curve-follow");
+  if (curveBtn) {
+    curveBtn.textContent = state.curveFollow ? "↪ カーブ追従 ON" : "↪ カーブ追従 OFF";
+    curveBtn.classList.toggle("bg-blue-600", state.curveFollow);
+    curveBtn.classList.toggle("border-blue-400", state.curveFollow);
+    curveBtn.classList.toggle("text-white", state.curveFollow);
+    curveBtn.classList.toggle("bg-[#232b38]", !state.curveFollow);
+    curveBtn.classList.toggle("border-slate-600", !state.curveFollow);
+    curveBtn.classList.toggle("text-slate-300", !state.curveFollow);
+  }
+
+  syncFillShapeButtons();
+  buildColorSwatches();
+  buildFlowerPalette();
+  buildClothAndBgControls();
+  syncFlowerUI();
+  syncCommonFaceSliders();
+  syncGridUI();
+  rebuildLayerUI();
+  setStrokeTool(state.strokeTool || "pen");
+  renderFlowerAnglePreview();
+  updateStatusBadge();
 }
 
 /* ============================================================================
@@ -2210,8 +3320,11 @@ document.getElementById("btn-fit").addEventListener("click", () => {
 });
 
 document.getElementById("btn-clear").addEventListener("click", () => {
+  closeSheet("menu");
+  if (totalStampCount() > 0 && !window.confirm("すべての花を消去しますか？（戻すボタンで復元できます）")) return;
   pushUndoSnapshot();
-  state.layers = { foliage: [], main: [], front: [] };
+  state.layers.forEach(l => { l.stamps = []; });
+  scheduleAutoSave();
   renderMainCanvas();
   showToast("すべての花材を消去しました（戻すボタンで復元可）");
 });
@@ -2228,16 +3341,65 @@ document.getElementById("btn-save").addEventListener("click", () => {
   }
 });
 
-document.querySelectorAll(".layer-btn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    setActiveLayer(btn.dataset.layer);
-  });
-});
-
 document.querySelectorAll(".stroke-tool-btn").forEach(btn => {
   btn.addEventListener("click", () => {
     setStrokeTool(btn.dataset.strokeTool);
   });
+});
+
+// 花面フィル: 形状切替＆かまぼこプリセット
+document.querySelectorAll(".fill-shape-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    state.fillShape = btn.dataset.fillShape;
+    syncFillShapeButtons();
+    scheduleAutoSave();
+  });
+});
+document.getElementById("btn-kamaboko").addEventListener("click", () => {
+  placeKamabokoPreset();
+});
+
+// シート開閉
+document.querySelectorAll("[data-sheet-close]").forEach(el => {
+  el.addEventListener("click", () => closeSheet(el.dataset.sheetClose));
+});
+document.getElementById("btn-menu").addEventListener("click", () => openSheet("menu"));
+document.getElementById("btn-projects").addEventListener("click", () => openSheet("projects"));
+document.getElementById("btn-menu-layers").addEventListener("click", () => {
+  closeSheet("menu");
+  state.activeTab = "layers";
+  syncDrawerUI();
+});
+document.getElementById("btn-menu-projects").addEventListener("click", () => {
+  closeSheet("menu");
+  openSheet("projects");
+});
+document.getElementById("btn-pan-mode").addEventListener("click", () => closeSheet("menu"));
+document.getElementById("btn-fit").addEventListener("click", () => closeSheet("menu"));
+
+// レイヤー追加（パネル）
+document.getElementById("btn-layer-add").addEventListener("click", addLayer);
+
+// 案件管理
+document.getElementById("btn-project-save").addEventListener("click", saveProjectNamed);
+document.getElementById("btn-project-new").addEventListener("click", newProject);
+
+// グリッド即時設定チップ
+document.getElementById("chip-grid").addEventListener("click", () => setGridVisible(!state.showGrid));
+document.getElementById("chip-snap").addEventListener("click", () => {
+  state.gridSnap = !state.gridSnap;
+  syncGridUI();
+  scheduleAutoSave();
+  showToast(state.gridSnap ? `グリッドスナップ ON（${state.gridIntervalCm}cm刻み）` : "グリッドスナップ OFF");
+});
+document.getElementById("chip-grid-interval").addEventListener("click", () => {
+  const order = [10, 25, 50, 100];
+  const idx = order.indexOf(state.gridIntervalCm);
+  state.gridIntervalCm = order[(idx + 1) % order.length];
+  syncGridUI();
+  scheduleAutoSave();
+  renderMainCanvas();
+  showToast(`グリッド間隔: ${state.gridIntervalCm}cm`);
 });
 
 document.getElementById("btn-brush-invert").addEventListener("click", () => {
@@ -2295,6 +3457,9 @@ bindRange("inp-brush-space-end", "val-brush-space-end", "brushSpaceEnd", " %");
 bindRange("inp-face-size", "val-face-size", "faceSize", " mm");
 bindRange("inp-face-spacing", "val-face-spacing", "faceSpacing", " %");
 bindRange("inp-eraser-size", "val-eraser-size", "eraserSize", " mm");
+bindRange("inp-fill-size", "val-fill-size", "fillSize", " mm");
+bindRange("inp-fill-density", "val-fill-density", "fillDensity", " %");
+bindRange("inp-smooth", "val-smooth", "smoothLevel", "");
 
 bindRange("sl-preview-angle", "val-preview-angle", "previewAngleDeg", "°", (v) => {
   setPreviewAngle(v);
@@ -2321,8 +3486,7 @@ bindRange("inp-spotlight", "val-spotlight", "spotlight", " %", () => {
 });
 
 document.getElementById("chk-grid").addEventListener("change", (ev) => {
-  state.showGrid = ev.target.checked;
-  renderMainCanvas();
+  setGridVisible(ev.target.checked);
 });
 
 // 遺影コントロール
@@ -2377,11 +3541,13 @@ document.getElementById("inp-portrait-file").addEventListener("change", (ev) => 
   if (!file) return;
   const reader = new FileReader();
   reader.onload = (e) => {
+    portraitImageDataUrl = e.target.result;
     const img = new Image();
     img.onload = () => {
       state.portrait.image = img;
       state.portrait.show = true;
       document.getElementById("chk-portrait-show").checked = true;
+      scheduleAutoSave();
       renderMainCanvas();
       showToast("遺影写真を読み込みました");
     };
@@ -2398,7 +3564,7 @@ document.getElementById("btn-portrait-center").addEventListener("click", () => {
   showToast("遺影を祭壇上部中央へ戻しました");
 });
 
-window.addEventListener("resize", () => resizeCanvas(false));
+window.addEventListener("resize", () => resizeCanvas(true));
 
 /* ============================================================================
    10. 初期化シーケンス
@@ -2408,17 +3574,30 @@ function initApp() {
     const { totalAltarHeightCm } = getAltarDimensionsCm();
     state.portrait.yCm = -(totalAltarHeightCm + state.portrait.hCm * 0.5 - 6);
 
+    // 自動保存データの復元
+    let restored = false;
+    try {
+      const raw = localStorage.getItem(LS_AUTOSAVE_KEY);
+      if (raw) restored = applyWorkData(JSON.parse(raw));
+    } catch (e) {
+      console.warn("restore failed", e);
+    }
+
     buildColorSwatches();
     buildFlowerPalette();
     buildClothAndBgControls();
-    selectFlower("kik_white");
-    setStrokeTool("pen");
+    syncFlowerUI();
+    setStrokeTool(state.strokeTool || "pen");
     syncCommonFaceSliders();
     setPreviewAngle(0);
     syncUndoRedoButtons();
+    syncAllControls();
     syncDrawerUI();
     resizeCanvas(false);
     requestAnimationFrame(() => resizeCanvas(false));
+    if (restored && totalStampCount() > 0) {
+      showToast("前回の作品を復元しました");
+    }
   } catch (err) {
     console.error("Init error:", err);
   }
