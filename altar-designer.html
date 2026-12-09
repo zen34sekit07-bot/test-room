@@ -563,7 +563,7 @@
           ＋ レイヤーを追加
         </button>
         <div class="text-[11px] text-slate-400 leading-relaxed">
-          👁表示/非表示、名前タップで名前変更、↑↓で前後入替、⧉複製、🗑削除ができます。消しゴムと描画は選択中のレイヤーにだけ効きます。
+          行タップで選択、👁表示/非表示、✏️名前変更、↑↓で前後入替、⧉複製、🗑削除ができます。消しゴムと描画は選択中のレイヤーにだけ効きます。
         </div>
       </section>
 
@@ -2408,6 +2408,14 @@ function getFlowerSprite(flowerId, colorHex, angleDeg) {
 
     c.save();
 
+    // v13.1: 白い菊は低角度（側面）で花弁のドロップシャドウが薄い帯に重なって
+    // 銀色・灰色の帯に見えるため、角度が小さいほど影を弱める（90°正面は従来通り維持）
+    if (flowerId === "kik_white" || flowerId === "spray_mum") {
+      const shadowAlpha = 0.45 * (0.25 + 0.75 * sA);
+      c.shadowColor = `rgba(43, 42, 38, ${shadowAlpha.toFixed(3)})`;
+      c.shadowBlur = 3 + 5 * sA;
+    }
+
     // A. 緑の茎＆総苞片（ガク）：0°〜70°で見える
     if (cA > 0.12) {
       const calyxBaseY = headCy + cupDepth * 0.78;
@@ -2452,9 +2460,10 @@ function getFlowerSprite(flowerId, colorHex, angleDeg) {
 
       const cupGrad = c.createLinearGradient(bx, headCy - bR * 0.1, bx, cupBottomY);
       if (flowerId === "kik_white" || flowerId === "spray_mum") {
+        // v13.1: 白い菊の側面が銀色（金属光沢）に見えないよう、グレーを排し白＋ごく薄い生成りの陰影のみに
         cupGrad.addColorStop(0, "#ffffff");
-        cupGrad.addColorStop(0.55, "#e2e8f0");
-        cupGrad.addColorStop(1, "#94a3b8");
+        cupGrad.addColorStop(0.55, "#fcfaf2");
+        cupGrad.addColorStop(1, "#edeade");
       } else {
         cupGrad.addColorStop(0, shadeRgb(rgb, 1.08));
         cupGrad.addColorStop(0.55, shadeRgb(rgb, 0.86));
@@ -2478,8 +2487,9 @@ function getFlowerSprite(flowerId, colorHex, angleDeg) {
 
         const pg = c.createLinearGradient(pxBot, pyBot, pxTop, pyTop);
         if (flowerId === "kik_white" || flowerId === "spray_mum") {
-          pg.addColorStop(0, "#94a3b8");
-          pg.addColorStop(0.45, "#f1f5f9");
+          // v13.1: 根元の濃いグレー（#94a3b8）をやめ、白基調＋ごく薄い生成りのみ
+          pg.addColorStop(0, "#e9e7db");
+          pg.addColorStop(0.45, "#fbfaf5");
           pg.addColorStop(1, "#ffffff");
         } else {
           pg.addColorStop(0, shadeRgb(rgb, 0.55));
@@ -2487,7 +2497,7 @@ function getFlowerSprite(flowerId, colorHex, angleDeg) {
           pg.addColorStop(1, shadeRgb(rgb, 1.15));
         }
         c.fillStyle = pg;
-        c.strokeStyle = flowerId === "kik_white" ? "rgba(100,116,139,0.32)" : shadeRgb(rgb, 0.55);
+        c.strokeStyle = (flowerId === "kik_white" || flowerId === "spray_mum") ? "rgba(192,187,168,0.30)" : shadeRgb(rgb, 0.55);
         c.lineWidth = 0.85;
 
         c.beginPath();
@@ -2517,11 +2527,12 @@ function getFlowerSprite(flowerId, colorHex, angleDeg) {
           c.save();
           c.rotate(a);
           const grad = c.createLinearGradient(0, 0, pLen, 0);
-          grad.addColorStop(0, t > 0.62 ? "#d9f99d" : "#cbd5e1");
-          grad.addColorStop(0.45, "#f1f5f9");
+          // v13.1: 花弁の根元のグレー（#cbd5e1）を薄い生成りに置換し、側面との色味を揃える
+          grad.addColorStop(0, t > 0.62 ? "#d9f99d" : "#e8e6da");
+          grad.addColorStop(0.45, "#f8f7f0");
           grad.addColorStop(1, "#ffffff");
           c.fillStyle = grad;
-          c.strokeStyle = "rgba(148, 163, 184, 0.38)";
+          c.strokeStyle = "rgba(190, 185, 167, 0.30)";
           c.lineWidth = 0.8;
           c.beginPath();
           c.moveTo(0, 0);
@@ -5191,13 +5202,10 @@ function buildLayerPanel() {
     const nameBox = document.createElement("div");
     nameBox.className = "flex-1 min-w-0";
     const nameEl = document.createElement("div");
-    nameEl.className = "text-[13px] font-bold text-sky-300 underline decoration-dotted underline-offset-2 truncate";
+    // v13.1: 名前タップで名称変更が始まってしまう問題への対策。
+    // 行タップの主動作は「選択」に統一し、名称変更は専用の✏️ボタンからのみ開始する。
+    nameEl.className = "text-[13px] font-bold text-slate-100 truncate";
     nameEl.textContent = layer.name;
-    nameEl.title = "タップで名前変更";
-    nameEl.addEventListener("click", (ev) => {
-      ev.stopPropagation();
-      renameLayer(layer.id);
-    });
     const countEl = document.createElement("div");
     countEl.className = "text-[10px] text-slate-400";
     countEl.textContent = `${layer.stamps.length} 輪${active ? " ・ 描画中" : ""}`;
@@ -5217,6 +5225,19 @@ function buildLayerPanel() {
       });
       return b;
     };
+    // v13.1: 名称変更の専用ボタン（選択タップ領域とは分離し、十分な大きさを確保）
+    const editBtn = document.createElement("button");
+    editBtn.className = "ui-btn h-10 w-10 shrink-0 rounded-lg bg-[#232b38] border border-slate-600 text-base";
+    editBtn.textContent = "✏️";
+    editBtn.title = "名前を変更";
+    editBtn.setAttribute("aria-label", "名前を変更");
+    editBtn.dataset.layerEdit = layer.id;
+    editBtn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      renameLayer(layer.id);
+    });
+    row.appendChild(editBtn);
+
     row.appendChild(mkBtn("↑", "手前へ移動", () => moveLayer(layer.id, 1), idx >= state.layers.length - 1));
     row.appendChild(mkBtn("↓", "奥へ移動", () => moveLayer(layer.id, -1), idx <= 0));
     row.appendChild(mkBtn("⧉", "複製", () => duplicateLayer(layer.id)));
