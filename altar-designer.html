@@ -735,8 +735,13 @@
       <div class="space-y-1.5">
         <div class="text-xs font-bold text-slate-400">💾 保存</div>
         <button id="btn-save" class="ui-btn w-full h-12 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 border border-emerald-400 text-sm font-bold text-white text-left">
-          📷 画像として保存（PNG書き出し）
+          📷 画像として保存（背景つき・PNG）
         </button>
+        <div class="text-[11px] text-slate-400">保存は常に「祭壇全体が映る100%表示」の構図で書き出します（編集中の拡大率・位置は変わりません）。</div>
+        <button id="btn-save-alpha" class="ui-btn w-full h-12 px-3 rounded-lg bg-[#1e2636] hover:bg-slate-700 border border-slate-500 text-sm font-bold text-slate-100 text-left">
+          🪟 祭壇のみ保存（背景透過・PNG）
+        </button>
+        <div class="text-[11px] text-slate-400">背景・床を除いた、祭壇だけの透過PNGです。施工シミュレーターに素材として重ねて使えます。</div>
         <div class="text-[11px] text-slate-400">作業内容は自動保存され、次回開いた時に復元されます。</div>
       </div>
 
@@ -1466,6 +1471,12 @@ const stageEl = document.getElementById("canvas-stage");
 const mainCanvas = document.getElementById("main-canvas");
 const ctx = mainCanvas.getContext("2d");
 let dpr = 1;
+
+// v13: 画像保存（PNG書き出し）専用の描画モード。
+// null=通常編集 / "normal"=背景つき保存 / "alpha"=祭壇のみ（背景透過）保存。
+// 保存時は編集補助（プレビューストローク・範囲プレビュー・ガイド線・消しゴムカーソル）を描かず、
+// "alpha" では背景（壁・床・照明）とグリッドも描かない＝祭壇を構成する要素だけが残る。
+let exportRenderMode = null;
 
 // v9: 段ごとの高さ。t は下から数えた段番号（1=最下段）。個別設定があればそれを使い、無ければ既定30cm。
 function getTierHeightCm(t) {
@@ -3469,7 +3480,8 @@ function drawAltarBase() {
 
   // 実寸グリッド（縦横・可変間隔・目盛数字）＆中央対称軸線
   // v6: 線の色・太さ・中心線のON/OFFと色・寸法表示のON/OFFはグリッド設定で変更できる
-  if (state.showGrid) {
+  // v13: グリッドは設計補助線なので、祭壇のみ（背景透過）保存では描かない
+  if (state.showGrid && exportRenderMode !== "alpha") {
     const interval = state.gridIntervalCm || 30;
     const topGuide = worldCmToScreen(0, -totalAltarHeightCm - 15);
     const botGuide = worldCmToScreen(0, 0);
@@ -3823,8 +3835,10 @@ function renderMainCanvas() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
 
-  // 1. 式場背景＆照明
-  drawBackground(w, h);
+  // 1. 式場背景＆照明（透過保存では描かない）
+  if (exportRenderMode !== "alpha") {
+    drawBackground(w, h);
+  }
 
   // 2. 祭壇ベース・腰布・目盛線
   drawAltarBase();
@@ -3839,16 +3853,18 @@ function renderMainCanvas() {
     if (layer.visible) drawFlowerStampList(layer.stamps);
   }
 
-  // 5. 現在なぞっているプレビューストローク
-  if (activePreviewStamps.length > 0) {
+  // 5. 現在なぞっているプレビューストローク（保存時は描かない）
+  if (exportRenderMode === null && activePreviewStamps.length > 0) {
     drawFlowerStampList(activePreviewStamps);
   }
 
-  // 5.5 スロープの範囲指定プレビュー
-  drawFillDragPreview();
+  // 5.5 スロープの範囲指定プレビュー（保存時は描かない）
+  if (exportRenderMode === null) {
+    drawFillDragPreview();
+  }
 
-  // 5.6 v11: 直線ツールのガイド線（始点→現在点、対称時はミラー側も）
-  if (state.strokeTool === "line" && isPointerDown && activeStrokePts.length === 2) {
+  // 5.6 v11: 直線ツールのガイド線（始点→現在点、対称時はミラー側も）（保存時は描かない）
+  if (exportRenderMode === null && state.strokeTool === "line" && isPointerDown && activeStrokePts.length === 2) {
     ctx.save();
     ctx.strokeStyle = "rgba(56, 189, 248, 0.9)";
     ctx.lineWidth = 1.5;
@@ -3871,8 +3887,8 @@ function renderMainCanvas() {
     drawPortrait();
   }
 
-  // 7. 消しゴムカーソル表示
-  if (state.strokeTool === "eraser" && activeStrokePts.length > 0) {
+  // 7. 消しゴムカーソル表示（保存時は描かない）
+  if (exportRenderMode === null && state.strokeTool === "eraser" && activeStrokePts.length > 0) {
     const last = activeStrokePts[activeStrokePts.length - 1];
     const scr = worldCmToScreen(last.x, last.y);
     const rPx = (state.eraserSize / 10) * state.scale;
@@ -5746,17 +5762,82 @@ document.getElementById("btn-clear-top").addEventListener("click", () => {
   clearAllFlowers();
 });
 
-document.getElementById("btn-save").addEventListener("click", () => {
+// v13: PNG書き出し。現在の拡大率・パン位置に関係なく、必ず「祭壇全体が映る100%表示」の
+// 構図で描き直して書き出す。保存が終わったら編集中のビュー（拡大率・位置）を元に戻す。
+// alpha=true の時は背景・床・グリッドを描かない「祭壇のみ（背景透過）」で、
+// 祭壇全体が収まる範囲に切り抜いて（余白最小）書き出す。施工シミュレーター用素材。
+function computeAltarWorldBBoxCm() {
+  const { totalAltarHeightCm } = getAltarDimensionsCm();
+  let minX = -state.altarWidthCm * 0.5, maxX = state.altarWidthCm * 0.5;
+  let minY = -totalAltarHeightCm, maxY = 0;
+  const p = state.portrait;
+  if (p.show) {
+    minX = Math.min(minX, p.xCm - p.wCm * 0.5);
+    maxX = Math.max(maxX, p.xCm + p.wCm * 0.5);
+    minY = Math.min(minY, p.yCm - p.hCm * 0.5);
+    maxY = Math.max(maxY, p.yCm + p.hCm * 0.5);
+  }
+  for (const layer of state.layers) {
+    if (!layer.visible) continue;
+    for (const st of layer.stamps) {
+      const r = (st.sizeCm || 10) * 0.72; // 描画サイズは sizeCm*1.32 なので半径は 0.66 倍＋影の余裕
+      if (st.xCm - r < minX) minX = st.xCm - r;
+      if (st.xCm + r > maxX) maxX = st.xCm + r;
+      if (st.yCm - r < minY) minY = st.yCm - r;
+      if (st.yCm + r > maxY) maxY = st.yCm + r;
+    }
+  }
+  return { minX, maxX, minY, maxY };
+}
+
+function exportPNG(alpha) {
+  const savedView = { scale: state.scale, panX: state.panX, panY: state.panY };
   try {
+    exportRenderMode = alpha ? "alpha" : "normal";
+    fitAltarToViewport(false); // 100%・中心ビューにして描き直す
+    renderMainCanvas();
+    let dataUrl;
+    if (alpha) {
+      const bb = computeAltarWorldBBoxCm();
+      const tl = worldCmToScreen(bb.minX, bb.minY); // minY が画面上端側
+      const br = worldCmToScreen(bb.maxX, bb.maxY);
+      const pad = 10; // CSS px の最小余白
+      const cssW = mainCanvas.width / dpr, cssH = mainCanvas.height / dpr;
+      const x0 = Math.max(0, Math.floor(tl.x - pad));
+      const y0 = Math.max(0, Math.floor(tl.y - pad));
+      const x1 = Math.min(cssW, Math.ceil(br.x + pad));
+      const y1 = Math.min(cssH, Math.ceil(br.y + pad));
+      const out = document.createElement("canvas");
+      out.width = Math.max(1, Math.round((x1 - x0) * dpr));
+      out.height = Math.max(1, Math.round((y1 - y0) * dpr));
+      out.getContext("2d").drawImage(
+        mainCanvas,
+        x0 * dpr, y0 * dpr, (x1 - x0) * dpr, (y1 - y0) * dpr,
+        0, 0, out.width, out.height
+      );
+      dataUrl = out.toDataURL("image/png");
+    } else {
+      dataUrl = mainCanvas.toDataURL("image/png");
+    }
     const link = document.createElement("a");
-    link.download = `hanasaidan_cg_${Date.now()}.png`;
-    link.href = mainCanvas.toDataURL("image/png");
+    link.download = alpha ? `hanasaidan_cg_alpha_${Date.now()}.png` : `hanasaidan_cg_${Date.now()}.png`;
+    link.href = dataUrl;
     link.click();
-    showToast("祭壇CG画像をPNGで保存しました");
+    showToast(alpha ? "祭壇のみ（背景透過）で保存しました" : "祭壇CG画像をPNGで保存しました（100%表示の構図）");
   } catch (e) {
     showToast("画像保存に失敗しました");
+  } finally {
+    exportRenderMode = null;
+    state.scale = savedView.scale;
+    state.panX = savedView.panX;
+    state.panY = savedView.panY;
+    updateZoomBadge();
+    renderMainCanvas();
   }
-});
+}
+
+document.getElementById("btn-save").addEventListener("click", () => exportPNG(false));
+document.getElementById("btn-save-alpha").addEventListener("click", () => exportPNG(true));
 
 document.querySelectorAll(".stroke-tool-btn").forEach(btn => {
   btn.addEventListener("click", () => {
@@ -5774,6 +5855,7 @@ document.getElementById("btn-layer-open").addEventListener("click", () => {
   syncDrawerUI();
 });
 document.getElementById("btn-save").addEventListener("click", () => closeSheet("main"));
+document.getElementById("btn-save-alpha").addEventListener("click", () => closeSheet("main"));
 document.getElementById("btn-pan-mode").addEventListener("click", () => closeSheet("main"));
 document.getElementById("btn-fit").addEventListener("click", () => closeSheet("main"));
 
