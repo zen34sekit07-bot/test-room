@@ -1,5 +1,5 @@
 // sw.js (テストルーム)
-const CACHE_NAME = 'test-room-v99';
+const CACHE_NAME = 'test-room-v100';
 
 const ASSETS_TO_CACHE = [
   './',
@@ -18,7 +18,8 @@ const ASSETS_TO_CACHE = [
   './pet-rocket.html',
   './rebirth-overlord.html',
   './space-voyager.html',
-  './pipe-connect.html'
+  './pipe-connect.html',
+  './shakaijin.html'
 ];
 
 self.addEventListener('install', (event) => {
