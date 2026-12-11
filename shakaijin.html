@@ -2,857 +2,916 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>マナーRPG SHAKAIJIN</title>
-<meta name="theme-color" content="#16233f">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SHAKAIJIN 〜敬語勇者と魔王CEO〜</title>
 <style>
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin:0; padding:0; }
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
-    background: linear-gradient(180deg, #16233f 0%, #1f3357 55%, #2b4a7a 100%);
-    color: #f5f1e6; min-height: 100dvh;
-  }
-  #app { max-width: 560px; margin: 0 auto; min-height: 100dvh; display:flex; flex-direction:column;
-         padding: calc(env(safe-area-inset-top, 0px) + 10px) 14px calc(env(safe-area-inset-bottom, 0px) + 16px); }
-  .screen { display:none; flex:1; flex-direction:column; }
-  .screen.on { display:flex; }
-
-  /* ===== タイトル ===== */
-  .title-box { text-align:center; margin-top: 7vh; }
-  .title-sub { letter-spacing: .35em; font-size: 13px; color:#c9a86a; font-weight:bold; }
-  h1.logo { font-size: 44px; margin: 6px 0 2px; letter-spacing: .06em; color:#fff;
-            text-shadow: 0 3px 0 #0c1526, 0 6px 18px rgba(0,0,0,.5); }
-  .logo .gold { color:#e8c476; }
-  .title-jp { font-size: 18px; font-weight:bold; color:#dbe6f7; margin-bottom: 14px; }
-  .hero-emoji { font-size: 76px; line-height:1.15; filter: drop-shadow(0 8px 10px rgba(0,0,0,.45)); }
-  .story { background: rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.18); border-radius:14px;
-           padding: 14px 16px; font-size: 15px; line-height: 1.75; text-align:left; margin: 16px 0; }
-  .btn { appearance:none; border:none; cursor:pointer; font-family:inherit; font-weight:bold;
-         border-radius: 14px; padding: 16px; font-size: 18px; width:100%; margin-top:10px;
-         background: linear-gradient(180deg,#e8c476,#c9a04e); color:#2a1f08;
-         box-shadow: 0 4px 0 #8a6d2f, 0 8px 16px rgba(0,0,0,.35); }
-  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #8a6d2f; }
-  .btn.sub { background: rgba(255,255,255,.12); color:#f5f1e6; box-shadow: 0 4px 0 rgba(0,0,0,.35);
-             border:1px solid rgba(255,255,255,.3); font-size:16px; padding:13px; }
-  .btn:disabled { opacity:.45; }
-  .credit { text-align:center; color:#9db4d4; font-size:12px; margin-top:18px; }
-
-  /* ===== ステータス ===== */
-  .status { background: rgba(10,18,34,.72); border:1px solid rgba(232,196,118,.45); border-radius:14px;
-            padding: 10px 14px; margin-bottom: 12px; }
-  .status .row1 { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
-  .rank-badge { background:linear-gradient(180deg,#e8c476,#c9a04e); color:#2a1f08; font-weight:bold;
-                border-radius:8px; padding:2px 10px; font-size:15px; }
-  .lv { font-weight:bold; font-size:17px; }
-  .money { margin-left:auto; font-weight:bold; color:#ffe9a8; font-size:16px; }
-  .bar-wrap { margin-top:7px; font-size:12px; color:#c8d6ee; }
-  .bar { height:12px; background:rgba(255,255,255,.15); border-radius:7px; overflow:hidden; margin-top:2px; }
-  .bar > div { height:100%; border-radius:7px; transition: width .45s ease; }
-  .bar.hp > div { background: linear-gradient(90deg,#ff7a7a,#e33e3e); }
-  .bar.exp > div { background: linear-gradient(90deg,#7ee2a8,#2fae62); }
-  .bar.enemy > div { background: linear-gradient(90deg,#ffd97a,#f0a63c); }
-
-  h2.sec { font-size:18px; margin: 8px 0 10px; border-left:6px solid #e8c476; padding-left:10px; }
-  .card { background: rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.18);
-          border-radius:14px; padding: 13px 15px; margin-bottom:10px; }
-  .enemy-card { display:flex; gap:12px; align-items:center; width:100%; text-align:left; cursor:pointer;
-                font-family:inherit; color:#f5f1e6; }
-  .enemy-card:active { transform: scale(.99); }
-  .enemy-card.locked { opacity:.45; }
-  .enemy-card .face { font-size:44px; line-height:1; }
-  .enemy-card .nm { font-weight:bold; font-size:17px; }
-  .enemy-card .ds { font-size:13px; color:#c8d6ee; margin-top:2px; line-height:1.5; }
-  .tag { display:inline-block; font-size:11px; font-weight:bold; border-radius:6px; padding:1px 7px; margin-left:6px;
-         background:#31497a; color:#cfe0ff; vertical-align:2px; }
-  .tag.boss { background:#7a2b2b; color:#ffd9d9; }
-  .tag.clear { background:#1f5c3a; color:#b9f2d2; }
-  .chapter { font-size:14px; font-weight:bold; color:#e8c476; margin:16px 0 8px; letter-spacing:.1em; }
-
-  /* ===== バトル ===== */
-  .battle-enemy { text-align:center; padding: 12px 10px 8px; }
-  .battle-enemy .face { font-size: 92px; line-height:1.15; display:inline-block;
-                        filter: drop-shadow(0 10px 12px rgba(0,0,0,.5)); }
-  .battle-enemy .face.hurt { animation: shake .45s ease; }
-  @keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-9px)} 40%{transform:translateX(8px)}
-                     60%{transform:translateX(-6px)} 80%{transform:translateX(4px)} }
-  .battle-enemy .nm { font-size:20px; font-weight:bold; margin-top:2px; }
-  .battle-enemy .quote { color:#ffe9a8; font-size:15px; min-height:22px; margin-top:4px; }
-  .scene { background:#fdf8ec; color:#2b2b2b; border-radius:14px; padding:14px 16px; margin:10px 0;
-           font-size:16px; line-height:1.7; box-shadow: 0 6px 16px rgba(0,0,0,.3); }
-  .scene .who { font-size:12px; font-weight:bold; color:#8a6d2f; letter-spacing:.12em; }
-  .choice { appearance:none; width:100%; text-align:left; cursor:pointer; font-family:inherit;
-            background:#ffffff; color:#1c2a44; border:2px solid #c9d6ee; border-radius:14px;
-            padding:15px 16px; font-size:17px; font-weight:bold; margin-bottom:10px; line-height:1.5; }
-  .choice:active { transform: scale(.99); }
-  .choice:disabled { opacity:.75; }
-  .choice.good { background:#dff5e6; border-color:#2fae62; }
-  .choice.bad  { background:#fde3e3; border-color:#e33e3e; }
-  .feedback { border-radius:14px; padding:14px 16px; font-size:15px; line-height:1.75; margin:4px 0 6px; }
-  .feedback.good { background:rgba(47,174,98,.2); border:1px solid #2fae62; }
-  .feedback.bad  { background:rgba(227,62,62,.2); border:1px solid #e33e3e; }
-  .feedback .verdict { font-size:19px; font-weight:bold; }
-  .dmg-pop { position:fixed; left:50%; top:30%; transform:translateX(-50%); font-size:34px; font-weight:bold;
-             color:#ffd97a; text-shadow:0 2px 0 #7a4d00, 0 4px 14px rgba(0,0,0,.6); pointer-events:none;
-             animation: pop 1s ease forwards; z-index:50; white-space:nowrap; }
-  .dmg-pop.hurt { color:#ff9a9a; text-shadow:0 2px 0 #6e0d0d, 0 4px 14px rgba(0,0,0,.6); }
-  @keyframes pop { 0%{opacity:0; margin-top:16px} 18%{opacity:1} 100%{opacity:0; margin-top:-46px} }
-  .flash-red { position:fixed; inset:0; background:rgba(227,62,62,.35); pointer-events:none; z-index:49;
-               animation: flash .45s ease forwards; }
-  @keyframes flash { from{opacity:1} to{opacity:0} }
-
-  /* ===== ショップ ===== */
-  .shop-item { display:flex; gap:12px; align-items:center; }
-  .shop-item .ic { font-size:38px; }
-  .shop-item .nm { font-weight:bold; font-size:16px; }
-  .shop-item .ds { font-size:13px; color:#c8d6ee; line-height:1.55; margin-top:2px; }
-  .buy { appearance:none; border:none; cursor:pointer; font-family:inherit; font-weight:bold; flex:none;
-         background:linear-gradient(180deg,#e8c476,#c9a04e); color:#2a1f08; border-radius:11px;
-         padding:11px 13px; font-size:15px; box-shadow:0 3px 0 #8a6d2f; }
-  .buy:active { transform:translateY(2px); box-shadow:0 1px 0 #8a6d2f; }
-  .buy:disabled { opacity:.4; }
-  .owned { flex:none; font-weight:bold; color:#7ee2a8; font-size:14px; padding:0 6px; }
-
-  .result-box { text-align:center; margin-top:8vh; }
-  .result-box .big { font-size:84px; line-height:1.2; }
-  .toast { position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom,0px) + 22px); transform:translateX(-50%);
-           background:rgba(10,18,34,.94); border:1px solid #e8c476; color:#ffe9a8; font-weight:bold;
-           border-radius:12px; padding:12px 18px; font-size:15px; z-index:60; max-width:92vw; text-align:center;
-           animation: toastIn .25s ease; }
-  @keyframes toastIn { from{opacity:0; transform:translate(-50%,10px)} to{opacity:1; transform:translate(-50%,0)} }
-  .row-btns { display:flex; gap:10px; }
-  .row-btns .btn { flex:1; }
-  .muted { color:#9db4d4; font-size:13px; line-height:1.7; }
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:#0b0e1a;color:#f2f0e6;font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif}
+#app{max-width:480px;margin:0 auto;min-height:100dvh;position:relative;background:linear-gradient(180deg,#141a33 0%,#1d1440 45%,#2a1030 100%);overflow:hidden}
+.screen{display:none;padding:14px 14px 96px;min-height:100dvh}
+.screen.on{display:block}
+h1,h2,h3{margin:0}
+button{font-family:inherit;cursor:pointer;border:none;border-radius:14px}
+.btn{display:block;width:100%;padding:15px;font-size:17px;font-weight:800;background:linear-gradient(180deg,#ffd75e,#f5a623);color:#3a2400;box-shadow:0 4px 0 #9c6508;margin:10px 0}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #9c6508}
+.btn.sub{background:linear-gradient(180deg,#3d4a7a,#2a3560);color:#fff;box-shadow:0 4px 0 #161d3a}
+.btn.danger{background:linear-gradient(180deg,#ff7a7a,#d63c3c);color:#fff;box-shadow:0 4px 0 #7c1d1d}
+.btn:disabled{opacity:.45;pointer-events:none}
+.card{background:rgba(255,255,255,.07);border:1px solid rgba(255,215,94,.35);border-radius:16px;padding:14px;margin:10px 0}
+.small{font-size:12.5px;color:#c9c4ae;line-height:1.55}
+.gold{color:#ffd75e;font-weight:800}
+.bar{height:14px;background:#0a0d1c;border-radius:8px;overflow:hidden;border:1px solid rgba(255,255,255,.25)}
+.bar>i{display:block;height:100%;transition:width.45s ease}
+.hpbar>i{background:linear-gradient(90deg,#37d67a,#a6f750)}
+.foebar>i{background:linear-gradient(90deg,#ff5e7a,#ffb35e)}
+.gaugebar>i{background:linear-gradient(90deg,#4ecbff,#b45eff)}
+.expbar>i{background:linear-gradient(90deg,#ffd75e,#ff9d5c)}
+#hud{position:sticky;top:0;z-index:30;background:rgba(10,13,28,.92);backdrop-filter:blur(4px);padding:calc(8px + env(safe-area-inset-top)) 12px 8px;border-bottom:1px solid rgba(255,215,94,.4);display:none}
+#hud.on{display:block}
+#hud.row{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:700}
+#hud.bar{height:10px;margin-top:5px}
+#nav{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:480px;z-index:40;background:rgba(10,13,28,.96);border-top:1px solid rgba(255,215,94,.4);display:none;padding-bottom:env(safe-area-inset-bottom)}
+#nav.on{display:flex}
+#nav button{flex:1;background:none;color:#c9c4ae;font-size:12px;font-weight:800;padding:10px 0 12px;border-radius:0}
+#nav button.ic{display:block;font-size:22px}
+#nav button.sel{color:#ffd75e}
+/* title */
+#scr-title{text-align:center;padding-top:9dvh;background:radial-gradient(ellipse at 50% 18%,rgba(255,215,94,.28),transparent 55%)}
+.logo-sub{letter-spacing:.5em;font-size:13px;color:#ffd75e;font-weight:800}
+.logo{font-size:52px;font-weight:900;letter-spacing:.06em;margin:8px 0 2px;text-shadow:0 0 26px rgba(255,180,60,.65),0 4px 0 #6b4300}
+.logo-jp{font-size:19px;font-weight:800;color:#ffe9a8}
+.title-castle{font-size:74px;margin:22px 0 6px;filter:drop-shadow(0 10px 18px rgba(0,0,0,.6))}
+.title-note{font-size:12px;color:#a49e86;margin-top:14px;line-height:1.7}
+/* dialogue */
+#dlg-wrap{position:absolute;inset:0;display:none;flex-direction:column;justify-content:flex-end;background:linear-gradient(180deg,rgba(8,10,24,.25),rgba(8,10,24,.88) 62%);z-index:50;padding:16px}
+#dlg-wrap.on{display:flex}
+#dlg-face{font-size:96px;text-align:center;margin-bottom:14px;filter:drop-shadow(0 12px 20px rgba(0,0,0,.7))}
+#dlg-box{background:rgba(12,16,36,.95);border:2px solid #ffd75e;border-radius:16px;padding:16px;min-height:128px;position:relative}
+#dlg-name{display:inline-block;background:#ffd75e;color:#3a2400;font-weight:900;font-size:13px;padding:3px 12px;border-radius:999px;margin-bottom:8px}
+#dlg-text{font-size:16.5px;line-height:1.75;white-space:pre-wrap}
+#dlg-next{position:absolute;right:14px;bottom:10px;color:#ffd75e;font-weight:900;animation:bob 1s infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(4px)}}
+#dlg-skip{position:absolute;top:calc(12px + env(safe-area-inset-top));right:14px;background:rgba(255,255,255,.14);color:#fff;font-size:13px;font-weight:800;padding:8px 14px;z-index:51}
+/* map */
+.chapter{margin:18px 0 4px;font-size:15px;font-weight:900;color:#ffd75e}
+.chapter.small{display:block;font-weight:400}
+.node{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);color:#f2f0e6;padding:12px;margin:8px 0;border-radius:16px}
+.node.face{font-size:40px;width:56px;height:56px;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35);border-radius:14px;flex:none}
+.node.nm{font-size:16px;font-weight:900}
+.node.tt{font-size:12px;color:#c9c4ae}
+.node.st{margin-left:auto;font-size:12px;font-weight:900;flex:none;text-align:right}
+.node.locked{opacity:.42}
+.node.cleared{border-color:rgba(55,214,122,.6)}
+.node.boss{border-color:#ff5e7a;background:rgba(255,94,122,.12)}
+/* battle */
+#scr-battle{padding-top:10px}
+#foe-zone{text-align:center;position:relative;padding:8px 0 2px}
+#foe-face{font-size:82px;line-height:1.15;display:inline-block;filter:drop-shadow(0 14px 22px rgba(0,0,0,.65))}
+#foe-face.hurt{animation:hurt.45s}
+#foe-face.atk{animation:foeatk.5s}
+@keyframes hurt{0%{transform:translateX(0)}20%{transform:translateX(-14px) rotate(-4deg);filter:brightness(2.4)}45%{transform:translateX(12px)}70%{transform:translateX(-7px)}100%{transform:none}}
+@keyframes foeatk{0%{transform:scale(1)}40%{transform:scale(1.28) translateY(16px)}100%{transform:scale(1)}}
+#foe-name{font-size:19px;font-weight:900}
+#foe-title{font-size:12.5px;color:#ffb3c2;font-weight:700}
+#foe-say{min-height:24px;font-size:14px;color:#ffe9a8;font-weight:700;margin:4px 8px}
+.dmgnum{position:absolute;left:50%;top:34%;transform:translateX(-50%);font-size:34px;font-weight:900;color:#ffd75e;text-shadow:0 2px 0 #6b4300,0 0 18px rgba(255,180,60,.8);animation:rise 1s forwards;pointer-events:none;z-index:5}
+.dmgnum.crit{color:#ff5e7a;font-size:44px}
+.dmgnum.heal{color:#37d67a}
+@keyframes rise{0%{opacity:0;transform:translate(-50%,14px) scale(.7)}18%{opacity:1;transform:translate(-50%,0) scale(1.15)}100%{opacity:0;transform:translate(-50%,-64px) scale(1)}}
+.spark{position:absolute;font-size:20px;pointer-events:none;animation:sparkfly.8s forwards;z-index:5}
+@keyframes sparkfly{0%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.4) rotate(160deg)}}
+#slash{position:absolute;left:50%;top:8%;width:190px;height:190px;transform:translateX(-50%);pointer-events:none;opacity:0;z-index:4}
+#slash.go{animation:slash.38s ease-out}
+@keyframes slash{0%{opacity:0;transform:translateX(-50%) rotate(-24deg) scale(.6)}25%{opacity:1}100%{opacity:0;transform:translateX(-50%) rotate(18deg) scale(1.25)}}
+#combo{text-align:center;font-weight:900;color:#4ecbff;min-height:22px;font-size:15px}
+#q-scene{font-size:14px;color:#c9c4ae;line-height:1.6}
+#q-text{font-size:18px;font-weight:900;line-height:1.55;margin:6px 0 2px}
+#q-meta{font-size:12px;color:#8f8a72;font-weight:700}
+.choice{display:block;width:100%;text-align:left;padding:13px 14px;margin:8px 0;font-size:15.5px;font-weight:700;background:linear-gradient(180deg,#2c3766,#212b52);color:#fff;border:1px solid rgba(255,255,255,.28);box-shadow:0 3px 0 #121936}
+.choice:active{transform:translateY(2px)}
+.choice.right{background:linear-gradient(180deg,#2fae5f,#1d7a40)!important}
+.choice.wrong{background:linear-gradient(180deg,#c73a3a,#8f2222)!important}
+.choice.dim{opacity:.35}
+.choice:disabled{pointer-events:none}
+#explain{display:none;background:rgba(255,215,94,.12);border:1px solid #ffd75e;border-radius:14px;padding:13px;font-size:14.5px;line-height:1.7;margin:10px 0}
+#explain.on{display:block}
+#battle-tools{display:flex;gap:8px;margin-top:10px}
+#battle-tools button{flex:1;padding:12px 4px;font-size:13px;font-weight:900;background:#2a3560;color:#fff;border:1px solid rgba(255,255,255,.3)}
+#battle-tools button:disabled{opacity:.4}
+#btn-ult{background:linear-gradient(180deg,#b45eff,#6d28c9)!important;box-shadow:0 0 16px rgba(180,94,255,.75)}
+.shake{animation:shk.4s}
+@keyframes shk{0%,100%{transform:none}25%{transform:translateX(-7px)}55%{transform:translateX(7px)}80%{transform:translateX(-4px)}}
+.flashred{animation:fr.45s}
+@keyframes fr{0%{box-shadow:inset 0 0 0 999px rgba(255,40,60,.34)}100%{box-shadow:inset 0 0 0 999px rgba(255,40,60,0)}}
+/* shop */
+.tabs{display:flex;gap:6px;margin:10px 0;flex-wrap:wrap}
+.tabs button{flex:1;min-width:62px;padding:10px 2px;font-size:13px;font-weight:900;background:#232c52;color:#c9c4ae;border:1px solid rgba(255,255,255,.2)}
+.tabs button.sel{background:#ffd75e;color:#3a2400}
+.shopitem{display:flex;gap:12px;align-items:center}
+.shopitem.ic{font-size:36px;width:52px;text-align:center;flex:none}
+.shopitem.grow{flex:1}
+.shopitem.nm{font-weight:900;font-size:15.5px}
+.buy{flex:none;padding:11px 13px;font-size:13.5px;font-weight:900;background:linear-gradient(180deg,#ffd75e,#f5a623);color:#3a2400}
+.buy:disabled{opacity:.4}
+.stock-row{display:flex;gap:10px;align-items:center}
+.up{color:#37d67a;font-weight:900}.down{color:#ff5e7a;font-weight:900}
+.qtybtn{padding:9px 12px;font-size:13px;font-weight:900;background:#2a3560;color:#fff;border:1px solid rgba(255,255,255,.3)}
+/* zukan / status */
+.zk{padding:11px 13px}
+.zk.phrase{font-weight:900;font-size:15.5px;color:#ffe9a8}
+.zk.locked.phrase{color:#6d6a58}
+.titlechip{display:inline-block;background:rgba(255,215,94,.16);border:1px solid #ffd75e;color:#ffe9a8;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:800;margin:3px}
+.titlechip.locked{background:rgba(255,255,255,.05);border-color:#555;color:#8f8a72}
+#toast{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translateX(-50%) translateY(-16px);background:rgba(12,16,36,.97);border:2px solid #ffd75e;color:#ffe9a8;font-weight:900;font-size:14.5px;padding:12px 18px;border-radius:14px;z-index:90;opacity:0;pointer-events:none;transition:.3s;max-width:92vw;text-align:center}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.result-big{font-size:30px;font-weight:900;text-align:center;margin:14px 0 4px}
+.center{text-align:center}
+.bigface{font-size:88px;text-align:center;margin:16px 0 4px}
 </style>
 </head>
 <body>
 <div id="app">
-
-  <!-- タイトル -->
-  <section class="screen" id="scr-title">
-    <div class="title-box">
-      <div class="title-sub">マ ナ ー R P G</div>
-      <h1 class="logo">SHA<span class="gold">KAI</span>JIN</h1>
-      <div class="title-jp">〜 敬語で出世する物語 〜</div>
-      <div class="hero-emoji">🐣💼</div>
-    </div>
-    <div class="story" id="story-box">
-      今年入社したばかりの新社会人、口の聞き方も知らないひよっこが主人公。
-      会社という名のダンジョンで、正しい敬語こそが最強の武器だった――。<br>
-      相手に合った敬語で敵を攻略し、経験値と給与を稼いで役職を上げていこう。
-      間違った敬語は精神ダメージ。メンタル（HP）が尽きれば退職→ひきこもりエンド。
-      目指すは、社長の座！
-    </div>
-    <button class="btn" id="btn-continue" style="display:none">つづきから出社する</button>
-    <button class="btn" id="btn-new">はじめから</button>
-    <button class="btn sub" id="btn-how">あそびかた</button>
-    <div class="story" id="how-box" style="display:none">
-      <b>あそびかた</b><br>
-      ・敵ごとに「場面」が出るので、相手に合った敬語を4つの選択肢から選ぼう。<br>
-      ・正解すると敵の「好印象ゲージ」にダメージ。0にすれば攻略！<br>
-      ・間違えると精神ダメージ。HP（メンタル）が0になると退職してしまう。<br>
-      ・勝利すると経験値と給与がもらえる。レベルアップで役職が上がり、給与もアップ。<br>
-      ・給与でスーツ（防御）や交際費・自己投資を買って自分を磨こう。<br>
-      ・社内を制したら、取引先ダンジョンへ。最奥で社長が待っている。
-    </div>
-    <div class="credit">マナーRPG SHAKAIJIN</div>
-  </section>
-
-  <!-- ホーム（オフィス） -->
-  <section class="screen" id="scr-home">
-    <div class="status" id="status-home"></div>
-    <div class="row-btns">
-      <button class="btn" id="btn-shop">🛍️ ショップ</button>
-      <button class="btn sub" id="btn-title-back">タイトルへ</button>
-    </div>
-    <h2 class="sec">今日の業務（敵を選ぼう）</h2>
-    <div id="enemy-list"></div>
-    <p class="muted">※ クリア済みの相手とは再戦できる（経験値・給与は3割）。給与は勝利のたびに支給される。</p>
-  </section>
-
-  <!-- ショップ -->
-  <section class="screen" id="scr-shop">
-    <div class="status" id="status-shop"></div>
-    <h2 class="sec">🛍️ ショップ（給与で自分を磨こう）</h2>
-    <div id="shop-list"></div>
-    <button class="btn sub" id="btn-shop-back">オフィスへ戻る</button>
-  </section>
-
-  <!-- バトル -->
-  <section class="screen" id="scr-battle">
-    <div class="status" id="status-battle"></div>
-    <div class="battle-enemy">
-      <div class="face" id="enemy-face">🧑</div>
-      <div class="nm" id="enemy-name"></div>
-      <div class="quote" id="enemy-quote"></div>
-      <div class="bar-wrap">好印象ゲージ
-        <div class="bar enemy"><div id="enemy-hp-bar" style="width:100%"></div></div>
-      </div>
-    </div>
-    <div class="scene">
-      <div class="who" id="scene-who"></div>
-      <div id="scene-text"></div>
-    </div>
-    <div id="choices"></div>
-    <div id="feedback-area"></div>
-    <button class="btn" id="btn-next" style="display:none">つぎへ</button>
-    <button class="btn sub" id="btn-flee">🏃 退社する（逃げる）</button>
-  </section>
-
-  <!-- 結果（勝利／エンディング） -->
-  <section class="screen" id="scr-result">
-    <div class="result-box">
-      <div class="big" id="result-emoji">🎉</div>
-      <h2 id="result-title" style="font-size:26px;margin:8px 0"></h2>
-      <div class="story" id="result-text" style="text-align:left"></div>
-      <div id="result-rewards"></div>
-      <button class="btn" id="btn-result-ok">オフィスへ戻る</button>
-    </div>
-  </section>
-
+<div id="hud">
+<div class="row"><span id="hud-rank">新人</span><span id="hud-lv">Lv.1</span><span class="gold" id="hud-money">¥0</span></div>
+<div class="bar hpbar"><i id="hud-hp"></i></div>
+<div class="row" style="font-size:11px;color:#c9c4ae"><span id="hud-hp-num"></span><span id="hud-exp-num"></span></div>
+<div class="bar expbar" style="height:7px"><i id="hud-exp"></i></div>
 </div>
+
+<!-- タイトル -->
+<section class="screen on" id="scr-title">
+<div class="logo-sub">マナー RPG</div>
+<div class="logo">SHAKAIJIN</div>
+<div class="logo-jp">〜 敬語勇者と魔王CEO 〜</div>
+<div class="title-castle">🏰🦁</div>
+<div class="small">言葉に魔力が宿る世界ビジネシア。<br>魔王CEOの「タメ口の呪い」を解くのは、<br>あなたの正しい敬語だけだ。</div>
+<div id="title-btns" style="margin-top:24px"></div>
+<div class="title-note">主軸はマナーの勉強。でも他はぶっとんでます。<br>製作:Studio KSMRS</div>
+</section>
+
+<!-- マップ -->
+<section class="screen" id="scr-map">
+<h2 style="font-size:20px">🗺️ ビジネシア大陸</h2>
+<div class="small" id="map-sub"></div>
+<div id="map-list"></div>
+<button class="btn sub" id="btn-heal-home">🏠 社員寮で休む（精神力 全回復・無料）</button>
+</section>
+
+<!-- バトル -->
+<section class="screen" id="scr-battle">
+<div id="foe-zone">
+<div id="slash">🗡️</div>
+<span id="foe-face">🧑</span>
+<div id="foe-name"></div>
+<div id="foe-title"></div>
+<div class="bar foebar" style="margin:8px 6px 2px"><i id="foe-hp"></i></div>
+<div class="small" id="foe-hp-num"></div>
+<div id="foe-say"></div>
+</div>
+<div id="combo"></div>
+<div class="card" style="margin-top:2px">
+<div id="q-meta"></div>
+<div id="q-scene"></div>
+<div id="q-text"></div>
+</div>
+<div id="choices"></div>
+<div id="explain"></div>
+<button class="btn" id="btn-next" style="display:none">つぎへ ▶</button>
+<div class="small" style="margin-top:8px">敬意ゲージ（必殺技）</div>
+<div class="bar gaugebar"><i id="gauge"></i></div>
+<div id="battle-tools">
+<button id="btn-ult" disabled>✨ 必殺：至高の謙譲</button>
+<button id="btn-item-heal">🧃 回復</button>
+<button id="btn-item-hint">👀 空気を読む</button>
+<button id="btn-flee">🏃 逃げる</button>
+</div>
+</section>
+
+<!-- 結果 -->
+<section class="screen" id="scr-result"><div id="result-body"></div></section>
+
+<!-- ショップ -->
+<section class="screen" id="scr-shop">
+<h2 style="font-size:20px">🛒 勇者の福利厚生モール</h2>
+<div class="small">給与の使いみちは無限大。装備・仲間・投資・スキル、好きに暴れよう。</div>
+<div class="tabs" id="shop-tabs"></div>
+<div id="shop-body"></div>
+</section>
+
+<!-- 図鑑 -->
+<section class="screen" id="scr-zukan">
+<h2 style="font-size:20px">📖 敬語図鑑</h2>
+<div class="small" id="zukan-sub"></div>
+<div id="zukan-body"></div>
+</section>
+
+<!-- ステータス -->
+<section class="screen" id="scr-status">
+<h2 style="font-size:20px">🧑‍💼 勇者の人事ファイル</h2>
+<div id="status-body"></div>
+</section>
+
+<!-- 会話 -->
+<div id="dlg-wrap">
+<button id="dlg-skip">スキップ ≫</button>
+<div id="dlg-face">🧚</div>
+<div id="dlg-box">
+<span id="dlg-name"></span>
+<div id="dlg-text"></div>
+<div id="dlg-next">▼ タップ</div>
+</div>
+</div>
+
+<nav id="nav">
+<button data-go="map"><span class="ic">🗺️</span>マップ</button>
+<button data-go="shop"><span class="ic">🛒</span>モール</button>
+<button data-go="zukan"><span class="ic">📖</span>図鑑</button>
+<button data-go="status"><span class="ic">🧑‍💼</span>人事</button>
+</nav>
+<div id="toast"></div>
+</div>
+
 <script>
 "use strict";
-/* ================= データ ================= */
-var RANKS = [
-  { lv: 1,  name: "新人",     salary: 180000 },
-  { lv: 3,  name: "一般社員", salary: 220000 },
-  { lv: 5,  name: "主任",     salary: 280000 },
-  { lv: 7,  name: "係長",     salary: 350000 },
-  { lv: 9,  name: "課長",     salary: 480000 },
-  { lv: 12, name: "部長",     salary: 650000 },
-  { lv: 15, name: "役員",     salary: 1000000 },
-  { lv: 16, name: "社長",     salary: 2000000 }
+/* ================= 問題データ（既存157問・敬語正確性検証済みをそのまま再利用） ================= */
+var QUESTIONS = [{"id": "q001", "t": 1, "tag": "daily", "who": "douki", "scene": "朝、出社して同期のタロウと顔を合わせた。", "q": "正しい挨拶は？", "c": ["おはようございます", "おはよー", "ちーす", "おはようございました"], "a": 0, "why": "朝の挨拶は「おはようございます」が基本。「ございました」は過去形で不自然。"}, {"id": "q009", "t": 1, "tag": "daily", "who": "douki", "scene": "同期に手伝いを頼む。", "q": "丁寧な頼み方は？", "c": ["手伝っていただけますか", "手伝ってくれよ", "手伝いなさい", "お手伝いなさいますか"], "a": 0, "why": "依頼は「〜していただけますか」が丁寧。「なさいますか」という形は不自然。"}, {"id": "q012", "t": 1, "tag": "daily", "who": "douki", "scene": "同期からの内線電話に出て名乗る。", "q": "正しい名乗り方は？", "c": ["田中だ", "営業部の田中です", "田中様です", "田中でいらっしゃいます"], "a": 1, "why": "自分に「様」や尊敬語は使わない。部署と名前を簡潔に名乗る。"}, {"id": "q113", "t": 1, "tag": "daily", "who": "douki", "scene": "同期に資料のコピーを頼む。", "q": "丁寧な頼み方は？", "c": ["コピーをお願いしてもいいですか", "コピーしといて", "コピーをお願いなさいますか", "コピーさせていただきますか"], "a": 0, "why": "同期への依頼は「〜してもいいですか」が丁寧。「させていただく」は自分がする意味。"}, {"id": "q114", "t": 1, "tag": "daily", "who": "douki", "scene": "同期に会議室の場所を聞く。", "q": "正しい聞き方は？", "c": ["会議室はどこですか", "会議室どこ？", "会議室はどちらでいらっしゃいますか", "会議室をお伺いいたしますか"], "a": 0, "why": "場所を聞くのは「どこですか」。物事に「いらっしゃいますか」は使わない。"}, {"id": "q115", "t": 1, "tag": "daily", "who": "douki", "scene": "同期に手伝ってもらい、感謝された。", "q": "返しとして正しいのは？", "c": ["どういたしまして", "うん、いいよ", "どうもでした", "ありがとうございましたです"], "a": 0, "why": "感謝への返しは「どういたしまして」。「ございましたです」は丁寧語の重ねた誤り。"}, {"id": "q116", "t": 1, "tag": "daily", "who": "douki", "scene": "同期を昼食に誘う。", "q": "丁寧な誘い方は？", "c": ["お昼、ご一緒しませんか", "昼飯いこ", "お昼をご一緒させていただきますか", "お昼に参りませんか"], "a": 0, "why": "誘いは「ご一緒しませんか」。「参る」は謙譲語で、相手を誘う形には使えない。"}, {"id": "q117", "t": 1, "tag": "daily", "who": "douki", "scene": "同期に書類を渡す。", "q": "添える言葉は？", "c": ["こちら、書類です", "書類だよ、ほい", "書類でございますか", "書類をお渡しなさいます"], "a": 0, "why": "同期には「こちら、書類です」で十分丁寧。「なさる」は相手の動作。"}, {"id": "q118", "t": 1, "tag": "daily", "who": "douki", "scene": "同期に明日の集合時間を伝える。", "q": "正しい言い方は？", "c": ["明日は9時に集合です", "明日9時集合ね", "明日9時に集合でいらっしゃいます", "明日9時に集合なさいます"], "a": 0, "why": "伝達は「〜です」で丁寧。物事に「いらっしゃいます」は使わない。"}, {"id": "q119", "t": 1, "tag": "daily", "who": "douki", "scene": "同期に、少し遅れると連絡する。", "q": "正しい言い方は？", "c": ["すみません、少し遅れます", "遅れるわ", "遅れさせていただきます", "お遅れいたします"], "a": 0, "why": "遅れる連絡は「すみません、少し遅れます」。許可なく「させていただく」は不自然。"}, {"id": "q120", "t": 1, "tag": "daily", "who": "douki", "scene": "同期の説明が聞き取れなかった。", "q": "丁寧な聞き直しは？", "c": ["すみません、もう一度教えてもらえますか", "もう一回言って", "もう一度おっしゃられますか", "もう一度申してもらえますか"], "a": 0, "why": "「教えてもらえますか」が丁寧。「おっしゃられる」は二重敬語、「申す」は自分の動作。"}, {"id": "q121", "t": 1, "tag": "daily", "who": "douki", "scene": "退勤時、同期に挨拶する。", "q": "正しい挨拶は？", "c": ["お疲れ様でした", "お疲れした", "ご苦労様でした", "お疲れ様でございましたです"], "a": 0, "why": "同期には「お疲れ様でした」。「ご苦労様」は目下へのねぎらいで、同期にも失礼。"}, {"id": "q122", "t": 1, "tag": "daily", "who": "douki", "scene": "同期に自分の担当業務を伝える。", "q": "正しい言い方は？", "c": ["私が担当します", "私が担当なさいます", "私が担当でいらっしゃいます", "私が担当させていただかれます"], "a": 0, "why": "自分の動作には「します」。「なさる」「いらっしゃる」は相手の動作に使う。"}, {"id": "q002", "t": 1, "tag": "daily", "who": "senpai", "scene": "先輩の前で自己紹介をする。", "q": "自分の名前の言い方は？", "c": ["田中と申します", "田中だよ", "田中でいらっしゃいます", "田中様です"], "a": 0, "why": "「申す」は謙譲語。自分に「様」や「いらっしゃる」（尊敬語）は使わない。"}, {"id": "q003", "t": 1, "tag": "daily", "who": "senpai", "scene": "先輩に資料を手渡す。", "q": "添える言葉は？", "c": ["こちらが資料でございます", "資料だよ", "資料、ほい", "資料でいらっしゃいます"], "a": 0, "why": "「でございます」は丁寧な言い方。「いらっしゃいます」は相手の動作に使う尊敬語。"}, {"id": "q004", "t": 1, "tag": "daily", "who": "senpai", "scene": "先輩に仕事を頼まれた。", "q": "引き受ける返事は？", "c": ["はい、かしこまりました", "うん", "おう", "はいはい"], "a": 0, "why": "目上の依頼には「かしこまりました」が改まった正しい返事。"}, {"id": "q005", "t": 1, "tag": "daily", "who": "senpai", "scene": "先輩がまだ残っているが、先に帰る。", "q": "声のかけ方は？", "c": ["お先に失礼いたします", "じゃ、帰ります", "お疲れした", "お先に失礼しますね〜"], "a": 0, "why": "「お先に失礼いたします」が丁寧。語尾を伸ばすのはくだけすぎ。"}, {"id": "q006", "t": 1, "tag": "daily", "who": "senpai", "scene": "先輩の意見に同意する。", "q": "正しい言い方は？", "c": ["おっしゃる通りです", "おっしゃられます通りです", "申す通りです", "言ってる通りです"], "a": 0, "why": "「おっしゃる」は「言う」の尊敬語。「おっしゃられる」は二重敬語。「申す」は自分の動作。"}, {"id": "q007", "t": 1, "tag": "daily", "who": "senpai", "scene": "先輩に自分の担当業務を伝える。", "q": "正しい言い方は？", "c": ["私が担当でいらっしゃいます", "私が担当させていただかれます", "私が担当なさいます", "私が担当いたします"], "a": 3, "why": "自分の動作には謙譲語「いたす」。「なさる」「いらっしゃる」は相手の動作に使う。"}, {"id": "q008", "t": 1, "tag": "daily", "who": "senpai", "scene": "先輩が来たことを伝える。", "q": "正しい言い方は？", "c": ["先輩がいらっしゃいました", "先輩が参りました", "先輩が伺いました", "先輩が申しました"], "a": 0, "why": "「いらっしゃる」は「来る」の尊敬語。「参る」「伺う」は謙譲語で自分の動作に使う。"}, {"id": "q010", "t": 1, "tag": "daily", "who": "senpai", "scene": "先輩に分からないことを質問する。", "q": "丁寧な聞き方は？", "c": ["教えてくれ", "お教えなさいますか", "教えさせていただきますか", "教えていただけますか"], "a": 3, "why": "相手にしてもらう依頼は「〜していただけますか」。「教えさせていただく」は自分が教える意味。"}, {"id": "q011", "t": 1, "tag": "daily", "who": "senpai", "scene": "先輩に助けてもらった。", "q": "感謝の言い方は？", "c": ["どうもです", "あざます", "ありがとうございました", "ありがとうございましたです"], "a": 2, "why": "「ありがとうございました」が正しい。「ございましたです」は丁寧語の重ねた誤り。"}, {"id": "q013", "t": 1, "tag": "daily", "who": "senpai", "scene": "先輩に明日の休暇を伝える。", "q": "正しい言い方は？", "c": ["明日お休みをいただきます", "明日休みなさいます", "明日お休みでいらっしゃいます", "明日休ませていただかれます"], "a": 0, "why": "休みをもらう自分の動作には「いただく」。「なさる」「いらっしゃる」は相手用。"}, {"id": "q014", "t": 1, "tag": "daily", "who": "senpai", "scene": "遅刻して先輩に謝る。", "q": "正しい謝り方は？", "c": ["遅れてすいません", "遅れちゃいました", "遅れてごめん", "遅れて申し訳ありません"], "a": 3, "why": "謝罪は「申し訳ありません」。「すいません」は「すみません」のくだけた形。"}, {"id": "q015", "t": 1, "tag": "daily", "who": "senpai", "scene": "先輩に書類の確認を頼む。", "q": "丁寧な頼み方は？", "c": ["ご確認なさいます", "確認させていただきます", "ご確認をお願いいたします", "確認しといて"], "a": 2, "why": "相手への依頼は「ご確認をお願いいたします」。「確認させていただく」は自分が確認する意味。"}, {"id": "q016", "t": 1, "tag": "daily", "who": "senpai", "scene": "退勤時、先輩に挨拶する。", "q": "正しい挨拶は？", "c": ["お先にどうぞ", "お疲れ様でした", "お疲れした", "ご苦労様でした"], "a": 1, "why": "先輩には「お疲れ様でした」。「ご苦労様」は目下へのねぎらいの言葉。"}, {"id": "q017", "t": 2, "tag": "report", "who": "kakaricho", "scene": "係長に書類の確認をお願いする。", "q": "丁寧な依頼は？", "c": ["ご確認いただけますでしょうか", "確認してくれますか", "確認しといて", "ご確認なさいますか"], "a": 0, "why": "依頼は「〜いただけますでしょうか」が丁寧。「ご確認なさいますか」は不自然。"}, {"id": "q018", "t": 2, "tag": "report", "who": "kakaricho", "scene": "係長の前で資料を見る。", "q": "自分の動作の言い方は？", "c": ["拝見いたします", "拝見なさいます", "見させていただかれます", "ご覧になります"], "a": 0, "why": "「拝見する」は「見る」の謙譲語。「ご覧になる」は尊敬語で相手の動作。"}, {"id": "q019", "t": 2, "tag": "report", "who": "kakaricho", "scene": "係長と明日の打ち合わせの約束をする。", "q": "正しい言い方は？", "c": ["明日、お目にかかります", "明日、お目にかけます", "明日、お会いなさいます", "明日、会われます"], "a": 0, "why": "「お目にかかる」は「会う」の謙譲語。「お目にかける」は見せる意味で別物。"}, {"id": "q020", "t": 2, "tag": "report", "who": "kakaricho", "scene": "係長に仕事の進捗を報告する。", "q": "正しい言い方は？", "c": ["報告させていただかれます", "進捗をご報告いたします", "進捗を報告なさいます", "進捗でございます報告"], "a": 1, "why": "自分の報告には謙譲語「ご報告いたします」。「なさる」は相手の動作。"}, {"id": "q021", "t": 2, "tag": "report", "who": "kakaricho", "scene": "係長に相談を持ちかける。", "q": "正しい言い方は？", "c": ["ご相談したいことがございます", "相談したいんですが", "ご相談なさいます", "相談させていただかれます"], "a": 0, "why": "「ご相談したいことがございます」が改まった切り出し。"}, {"id": "q022", "t": 2, "tag": "report", "who": "kakaricho", "scene": "係長に自分のミスを報告して謝る。", "q": "正しい言い方は？", "c": ["ミスしちゃいました", "すいませんでした", "私の不手際でいらっしゃいます", "私の不手際で申し訳ございません"], "a": 3, "why": "謝罪は「申し訳ございません」。自分の不手際に尊敬語は使わない。"}, {"id": "q023", "t": 2, "tag": "report", "who": "kakaricho", "scene": "係長に提出期限を確認する。", "q": "正しい聞き方は？", "c": ["期限は金曜日でいらっしゃいますか", "期限を金曜日にさせていただきますか", "期限は金曜日でよろしいでしょうか", "期限は金曜でいいですかね"], "a": 2, "why": "確認は「〜でよろしいでしょうか」。物事に「いらっしゃいますか」は使わない。"}, {"id": "q024", "t": 2, "tag": "report", "who": "kakaricho", "scene": "係長に外出を伝える。", "q": "正しい言い方は？", "c": ["取引先へお伺いなさいます", "取引先へ伺ってまいります", "取引先へいらっしゃいます", "取引先へ参られます"], "a": 1, "why": "「伺う」は「行く」の謙譲語。自分の外出に尊敬語は使わない。"}, {"id": "q025", "t": 2, "tag": "report", "who": "kakaricho", "scene": "外出していた係長が戻ってきた。", "q": "声のかけ方は？", "c": ["お帰りなさいませ", "お帰りでございますか", "帰られましたね", "お戻りいたしました"], "a": 0, "why": "「お帰りなさいませ」が丁寧な迎えの言葉。「いたす」は自分の動作。"}, {"id": "q026", "t": 2, "tag": "report", "who": "kakaricho", "scene": "係長に資料を送ったことを報告する。", "q": "正しい言い方は？", "c": ["資料を送られました", "資料をお送りなさいました", "資料を送らせていただかれました", "資料をお送りいたしました"], "a": 3, "why": "自分の動作には「お送りいたしました」。「送られる」「なさる」は相手の動作。"}, {"id": "q027", "t": 2, "tag": "report", "who": "kakaricho", "scene": "係長に会議への同席を頼む。", "q": "丁寧な依頼は？", "c": ["ご同席なさいますか", "同席させていただきますか", "ご同席いただけますでしょうか", "同席してくれますか"], "a": 2, "why": "相手にしてもらう依頼は「ご同席いただけますでしょうか」。"}, {"id": "q028", "t": 2, "tag": "report", "who": "kakaricho", "scene": "係長に質問する。", "q": "丁寧な聞き方は？", "c": ["伺わせていただかれますか", "お伺いしてもよろしいでしょうか", "聞いてもいいですか", "お伺いなさいますか"], "a": 1, "why": "「お伺いしてもよろしいでしょうか」が改まった質問の切り出し。"}, {"id": "q041", "t": 3, "tag": "report", "who": "kacho", "scene": "課長の指示を理解した。", "q": "目上への返事として適切なのは？", "c": ["承知いたしました", "了解です", "分かりましたよ", "オッケーです"], "a": 0, "why": "「了解」は同等・目下向けとされる。目上には「承知いたしました」「かしこまりました」。"}, {"id": "q042", "t": 3, "tag": "report", "who": "kacho", "scene": "課長をねぎらう。", "q": "目上に使えるのは？", "c": ["お疲れ様です", "ご苦労さん", "お疲れさん", "ご苦労様です"], "a": 0, "why": "「ご苦労様」は目下へのねぎらい。目上には「お疲れ様です」。"}, {"id": "q043", "t": 3, "tag": "report", "who": "kacho", "scene": "課長に、その件を知っていると伝える。", "q": "正しい言い方は？", "c": ["その件は存じております", "存じなさいます", "ご存じです", "知ってます"], "a": 0, "why": "自分の知識には謙譲語「存じております」。「ご存じ」は相手の知識に使う。"}, {"id": "q044", "t": 3, "tag": "report", "who": "kacho", "scene": "課長がその件を知っているか尋ねる。", "q": "正しい言い方は？", "c": ["ご存じでしょうか", "存じておりますか", "知ってますか", "お知りなさいますか"], "a": 0, "why": "相手の知識には尊敬語「ご存じ」。「存じております」は自分の場合。"}, {"id": "q045", "t": 3, "tag": "report", "who": "kacho", "scene": "課長から伝言を頼まれた。", "q": "正しい言い方は？", "c": ["承知いたしました。申し伝えます", "伝言しときます", "お伝えなさいます", "申し伝えられます"], "a": 0, "why": "伝言を預かる際は「承知いたしました。申し伝えます」が改まった返事。"}, {"id": "q046", "t": 3, "tag": "report", "who": "kacho", "scene": "課長に許可を求める。", "q": "正しい言い方は？", "c": ["してもいいですかね", "〜なさいますか", "させていただかれますか", "〜してもよろしいでしょうか"], "a": 3, "why": "許可を求める形は「〜してもよろしいでしょうか」。"}, {"id": "q047", "t": 3, "tag": "report", "who": "kacho", "scene": "課長に期限の延長をお願いする。", "q": "正しい言い方は？", "c": ["期限を延ばしなさいますか", "期限を延ばさせていただきます", "恐れ入りますが、期限を延ばしていただけますでしょうか", "期限延ばしてください"], "a": 2, "why": "「恐れ入りますが〜いただけますでしょうか」が丁寧なお願い。勝手に決める言い方はNG。"}, {"id": "q048", "t": 3, "tag": "report", "who": "kacho", "scene": "課長に同行したことを報告する。", "q": "正しい言い方は？", "c": ["同行させていただかれました", "課長に同行いたしました", "課長に同行なさいました", "課長が同行いたしました"], "a": 1, "why": "自分の動作には「いたす」。課長の動作に「いたしました」を付けるのは誤り。"}, {"id": "q123", "t": 2, "tag": "report", "who": "kacho", "scene": "課長に資料を提出する。", "q": "正しい言い方は？", "c": ["資料を提出いたします", "資料を提出なさいます", "資料を提出させていただかれます", "資料を提出でございますか"], "a": 0, "why": "自分の提出には謙譲語「提出いたします」。「なさる」は相手の動作。"}, {"id": "q124", "t": 3, "tag": "report", "who": "kacho", "scene": "課長に会議の日程変更を相談する。", "q": "正しい言い方は？", "c": ["会議の日程を変更させていただけますでしょうか", "日程を変更なさいますか", "日程を変更させていただかれますか", "日程変えていいですか"], "a": 0, "why": "許可を求める形は「変更させていただけますでしょうか」。"}, {"id": "q125", "t": 3, "tag": "report", "who": "kacho", "scene": "課長に承認の署名を頼む。", "q": "丁寧な依頼は？", "c": ["ご署名いただけますでしょうか", "署名なさいますか", "署名させていただきますか", "サインください"], "a": 0, "why": "相手にしてもらう依頼は「ご署名いただけますでしょうか」。「させていただく」は自分が署名する意味。"}, {"id": "q126", "t": 2, "tag": "report", "who": "kacho", "scene": "課長に自分の考えを述べる。", "q": "正しい言い方は？", "c": ["私の考えを申し上げます", "私の考えをおっしゃいます", "私の考えを申されます", "私の考えですけど"], "a": 0, "why": "自分の意見を述べる際は謙譲語「申し上げます」。"}, {"id": "q127", "t": 3, "tag": "report", "who": "kacho", "scene": "課長にお客様の到着を知らせる。", "q": "正しい言い方は？", "c": ["お客様がお見えになりました", "お客様が参りました", "お客様が伺いました", "お客様が申しました"], "a": 0, "why": "来客の到着には尊敬語「お見えになる」。「参る」「伺う」は謙譲語で自分の動作。"}, {"id": "q049", "t": 3, "tag": "meeting", "who": "bucho", "scene": "会議で部長に売上数字を報告する。", "q": "正しい言い方は？", "c": ["売上は前年比110%でございます", "売上は110%ですよ", "売上は110%でいらっしゃいます", "売上は110%なさいました"], "a": 0, "why": "数字の報告は「〜でございます」。物事に「いらっしゃる」「なさる」は使わない。"}, {"id": "q050", "t": 3, "tag": "meeting", "who": "bucho", "scene": "会議で部長に資料を配る。", "q": "添える言葉は？", "c": ["資料を配られます", "資料をお配りなさいます", "資料を配らせていただかれます", "資料をお配りいたします"], "a": 3, "why": "自分の動作には「お配りいたします」。"}, {"id": "q051", "t": 3, "tag": "meeting", "who": "bucho", "scene": "部長が会議で説明したことを伝える。", "q": "正しい言い方は？", "c": ["部長が説明申しました", "部長が説明させていただきました", "部長がご説明になりました", "部長がご説明いたしました"], "a": 2, "why": "相手の動作には「ご説明になる」（尊敬）。「いたす」は自分の動作。"}, {"id": "q052", "t": 3, "tag": "meeting", "who": "bucho", "scene": "会議で部長から質問を受けた。", "q": "正しい言い方は？", "c": ["お答えさせていただかれます", "ご質問にお答えいたします", "質問に答えますね", "ご質問にお答えなさいます"], "a": 1, "why": "自分の回答には「お答えいたします」。"}, {"id": "q053", "t": 3, "tag": "meeting", "who": "bucho", "scene": "会議で部長に予算の承認を求める。", "q": "正しい言い方は？", "c": ["ご承認いただけますでしょうか", "承認してください", "ご承認なさいますか", "承認させていただきます"], "a": 0, "why": "承認を求める形は「ご承認いただけますでしょうか」。自分で承認する言い方は誤り。"}, {"id": "q054", "t": 3, "tag": "meeting", "who": "bucho", "scene": "部長を迎えて会議を始める。", "q": "正しい言い方は？", "c": ["会議を始めなさいます", "会議を始めさせていただかれます", "会議が始まりますよ", "それでは会議を始めさせていただきます"], "a": 3, "why": "「始めさせていただきます」が改まった開始の言葉。"}, {"id": "q055", "t": 3, "tag": "meeting", "who": "bucho", "scene": "部長に資料を見せる。", "q": "正しい言い方は？", "c": ["資料をご覧なさいます", "資料を見させてください", "資料をご覧ください", "資料を拝見ください"], "a": 2, "why": "相手に見せる時は「ご覧ください」。「拝見」は自分が見る動作。"}, {"id": "q056", "t": 3, "tag": "meeting", "who": "bucho", "scene": "会議で部長に数字の誤りを訂正して伝える。", "q": "正しい言い方は？", "c": ["数字が間違ってました", "先ほどの数字を訂正させていただきます", "数字を訂正なさいます", "訂正させていただかれます"], "a": 1, "why": "「訂正させていただきます」が丁寧な訂正の言い方。"}, {"id": "q057", "t": 3, "tag": "meeting", "who": "bucho", "scene": "会議で部長の意見を求める。", "q": "正しい言い方は？", "c": ["部長のご意見をお聞かせいただけますでしょうか", "意見を聞かせてください", "ご意見を申してください", "ご意見をお聞きなさいますか"], "a": 0, "why": "意見を求める形は「ご意見をお聞かせいただけますでしょうか」。"}, {"id": "q058", "t": 3, "tag": "meeting", "who": "bucho", "scene": "会議の結論を部長にまとめて述べる。", "q": "正しい言い方は？", "c": ["結論を申されます", "結論でいらっしゃいます", "結論を言わせていただかれます", "本日の結論を申し上げます"], "a": 3, "why": "自分の発言には謙譲語「申し上げます」。"}, {"id": "q128", "t": 3, "tag": "meeting", "who": "bucho", "scene": "会議で部長に来期の目標を説明する。", "q": "正しい言い方は？", "c": ["来期の目標をご説明いたします", "来期の目標をご説明なさいます", "目標を説明させていただかれます", "来期の目標でございますか"], "a": 0, "why": "自分の説明には「ご説明いたします」。「なさる」は相手の動作。"}, {"id": "q129", "t": 3, "tag": "report", "who": "bucho", "scene": "部長に決裁書類を渡す。", "q": "添える言葉は？", "c": ["決裁をお願いいたします", "決裁なさいますか", "決裁させていただきます", "決裁してください"], "a": 0, "why": "決裁を仰ぐ際は「決裁をお願いいたします」。「決裁させていただく」は自分が決裁する意味。"}, {"id": "q130", "t": 3, "tag": "report", "who": "bucho", "scene": "部長に会議への同席の許可を求める。", "q": "正しい言い方は？", "c": ["同席させていただけますでしょうか", "同席なさいますか", "同席させていただかれますか", "同席していいですかね"], "a": 0, "why": "許可を求める形は「同席させていただけますでしょうか」。"}, {"id": "q073", "t": 4, "tag": "meeting", "who": "senmu", "scene": "役員会で専務の発言を伝える。", "q": "二重敬語になっていないのは？", "c": ["専務がおっしゃいました", "専務がおっしゃられました", "専務が申されました", "専務がお言いになりました"], "a": 0, "why": "「おっしゃる」自体が尊敬語。「おっしゃられる」は尊敬語を重ねた二重敬語。"}, {"id": "q074", "t": 4, "tag": "meeting", "who": "senmu", "scene": "役員会の資料を読ませてもらう。", "q": "「さ」が余分でない正しい形は？", "c": ["行かさせていただきます", "読ませていただきます", "書かさせていただきます", "読まさせていただきます"], "a": 1, "why": "五段活用の動詞に「さ」は付けない（さ入れ言葉）。「読ませていただく」が正しい。"}, {"id": "q075", "t": 4, "tag": "meeting", "who": "senmu", "scene": "役員会を中座して先に帰る。", "q": "正しい言い方は？", "c": ["失礼させてございます", "お先に失礼なさいます", "帰らさせていただきます", "お先に失礼させていただきます"], "a": 3, "why": "許可を得た行為に「させていただく」。「帰らさせ」は余分な「さ」が入った誤り。"}, {"id": "q076", "t": 4, "tag": "meeting", "who": "senmu", "scene": "専務に経営数字を報告する。", "q": "正しい言い方は？", "c": ["増益させていただきました", "営業利益は前年比で増益となっております", "増益でいらっしゃいます", "増益なさいました"], "a": 1, "why": "数字の報告は「〜となっております」。物事に尊敬語は使わない。"}, {"id": "q077", "t": 4, "tag": "meeting", "who": "senmu", "scene": "専務の指摘に答える。", "q": "正しい言い方は？", "c": ["ご指摘の点について、ご説明申し上げます", "ご指摘を説明なさいます", "ご指摘について申されます", "説明させていただかれます"], "a": 0, "why": "自分の説明には「ご説明申し上げます」。"}, {"id": "q078", "t": 4, "tag": "meeting", "who": "senmu", "scene": "専務に案件の検討を仰ぐ。", "q": "正しい言い方は？", "c": ["検討しといてください", "ご検討なさいますよう", "検討させていただきます", "ご検討のほど、よろしくお願い申し上げます"], "a": 3, "why": "検討を仰ぐ形は「ご検討のほど、よろしくお願い申し上げます」。"}, {"id": "q079", "t": 4, "tag": "meeting", "who": "senmu", "scene": "専務が会議に出席したことを伝える。", "q": "正しい言い方は？", "c": ["専務が出席申しました", "専務がご出席させていただきました", "専務がご出席になりました", "専務がご出席いたしました"], "a": 2, "why": "相手の出席には「ご出席になる」（尊敬）。「いたす」は自分の動作。"}, {"id": "q080", "t": 4, "tag": "meeting", "who": "senmu", "scene": "役員会で予算案を提示する。", "q": "正しい言い方は？", "c": ["予算案でいらっしゃいます", "予算案をご提示いたします", "予算案をご提示なさいます", "予算案を提示させていただかれます"], "a": 1, "why": "自分の提示には「ご提示いたします」。"}, {"id": "q081", "t": 4, "tag": "meeting", "who": "senmu", "scene": "役員会資料の誤りを謝る。", "q": "正しい言い方は？", "c": ["資料に誤りがございました。深くお詫び申し上げます", "資料間違ってました、すいません", "誤りでいらっしゃいました", "お詫びなさいます"], "a": 0, "why": "改まった謝罪は「深くお詫び申し上げます」。"}, {"id": "q082", "t": 4, "tag": "meeting", "who": "senmu", "scene": "専務に経営方針を尋ねる。", "q": "正しい言い方は？", "c": ["方針を言ってください", "方針を申してください", "方針をお聞きなさいますか", "経営方針をお聞かせいただけますでしょうか"], "a": 3, "why": "方針を尋ねる形は「お聞かせいただけますでしょうか」。"}, {"id": "q084", "t": 4, "tag": "exec", "who": "senmu", "scene": "専務への手紙。「拝啓」で始めた場合の結び。", "q": "正しい結びの言葉は？", "c": ["以上です", "草々", "敬具", "かしこ"], "a": 2, "why": "「拝啓」には「敬具」。「草々」は「前略」と対になる。"}, {"id": "q088", "t": 4, "tag": "exec", "who": "senmu", "scene": "専務に褒められた。", "q": "恐縮の気持ちを表す正しい言い方は？", "c": ["恐れ入ります", "恐縮でいらっしゃいます", "恐れなさいます", "恐縮いたされます"], "a": 0, "why": "「恐れ入ります」が感謝・恐縮を表す定型表現。"}, {"id": "q092", "t": 4, "tag": "exec", "who": "senmu", "scene": "専務を見送る。", "q": "正しい言い方は？", "c": ["貴重なお時間でいらっしゃいました", "本日は貴重なお時間をいただき、ありがとうございました", "今日はどうもでした", "お時間をいただかれまして"], "a": 1, "why": "見送りの感謝は「貴重なお時間をいただき、ありがとうございました」。"}, {"id": "q029", "t": 2, "tag": "reception", "who": "uketsuke", "scene": "取引先に着いて、受付で挨拶する。", "q": "正しい挨拶は？", "c": ["お世話になっております", "どうも、来ました", "お世話でいらっしゃいます", "お世話様です"], "a": 0, "why": "取引先への挨拶は「お世話になっております」が定型。"}, {"id": "q030", "t": 2, "tag": "reception", "who": "uketsuke", "scene": "受付で来訪の要件を伝える。", "q": "正しい言い方は？", "c": ["ゴトウさんと約束してます", "ゴトウ様にお約束なさいました", "約束させていただかれております", "担当のゴトウ様とお約束をいただいております"], "a": 3, "why": "「お約束をいただいております」が丁寧。相手に「なさる」を付けた形は不自然。"}, {"id": "q031", "t": 2, "tag": "reception", "who": "uketsuke", "scene": "受付で名刺を渡す。", "q": "添える言葉は？", "c": ["田中でいらっしゃいます", "田中と申されます", "営業部の田中と申します", "田中様と申します"], "a": 2, "why": "名刺を渡す際は部署と名前を「〜と申します」と名乗る。"}, {"id": "q032", "t": 2, "tag": "reception", "who": "uketsuke", "scene": "受付で担当者の取り次ぎを頼む。", "q": "丁寧な頼み方は？", "c": ["ゴトウ様を呼ばせていただきます", "担当のゴトウ様をお願いできますでしょうか", "ゴトウさん呼んでください", "ゴトウ様をお呼びなさいますか"], "a": 1, "why": "取り次ぎの依頼は「〜をお願いできますでしょうか」。"}, {"id": "q034", "t": 2, "tag": "reception", "who": "uketsuke", "scene": "受付で会議室へ案内される。", "q": "お礼の言い方は？", "c": ["案内どうもです", "ご案内なさいまして", "案内させていただきありがとうございます", "ご案内ありがとうございます"], "a": 3, "why": "案内してもらった感謝は「ご案内ありがとうございます」。"}, {"id": "q035", "t": 2, "tag": "reception", "who": "uketsuke", "scene": "受付で少し待つよう言われた。", "q": "返事として正しいのは？", "c": ["お待ちなさいます", "待たせていただきます", "承知いたしました", "待ってますね"], "a": 2, "why": "目上・取引先への返事は「承知いたしました」。"}, {"id": "q131", "t": 2, "tag": "reception", "who": "uketsuke", "scene": "受付で担当者不在を告げられた。伝言を頼む。", "q": "丁寧な頼み方は？", "c": ["伝言をお願いできますでしょうか", "伝言なさいますか", "伝言させていただきますか", "伝言しといてください"], "a": 0, "why": "受付への依頼は「伝言をお願いできますでしょうか」。"}, {"id": "q132", "t": 2, "tag": "reception", "who": "uketsuke", "scene": "訪問に遅れそうで、受付に電話する。", "q": "正しい言い方は？", "c": ["申し訳ございません、10分ほど遅れます", "遅れますんで", "お遅れいたします", "遅れさせていただきます"], "a": 0, "why": "遅れる連絡は謝罪を添えて「申し訳ございません、〜遅れます」。"}, {"id": "q133", "t": 2, "tag": "reception", "who": "uketsuke", "scene": "受付で待合室に通された。", "q": "返事として正しいのは？", "c": ["ありがとうございます。こちらでお待ちいたします", "待たせていただきます", "お待ちなさいます", "待ってます"], "a": 0, "why": "案内への感謝と「お待ちいたします」が丁寧。「なさる」は相手の動作。"}, {"id": "q134", "t": 2, "tag": "reception", "who": "uketsuke", "scene": "受付で駐車場の場所を尋ねる。", "q": "丁寧な聞き方は？", "c": ["駐車場はどちらでしょうか", "駐車場どこですか", "駐車場でいらっしゃいますか", "駐車場をお伺いいたします"], "a": 0, "why": "場所を尋ねる際は「どちらでしょうか」。物事に「いらっしゃいますか」は使わない。"}, {"id": "q135", "t": 2, "tag": "reception", "who": "uketsuke", "scene": "名刺を切らして受付で謝る。", "q": "正しい言い方は？", "c": ["名刺を切らしており、申し訳ございません", "名刺ないんです", "名刺を切らしておりますでございます", "名刺がございませんでいらっしゃいます"], "a": 0, "why": "謝罪は「申し訳ございません」。「おりますでございます」は丁寧語の重ねた誤り。"}, {"id": "q136", "t": 2, "tag": "reception", "who": "uketsuke", "scene": "帰り際、受付に挨拶する。", "q": "正しい挨拶は？", "c": ["本日はありがとうございました", "どうもでした", "お疲れ様でした", "ありがとうございましたです"], "a": 0, "why": "取引先の受付への挨拶は「本日はありがとうございました」。「お疲れ様」は社内向け。"}, {"id": "q137", "t": 2, "tag": "reception", "who": "uketsuke", "scene": "受付でエレベーターを譲られた。", "q": "返事として正しいのは？", "c": ["ありがとうございます。失礼いたします", "どうもです", "お先にどうぞなさいます", "失礼でございますか"], "a": 0, "why": "譲られた際は感謝を述べて「失礼いたします」。"}, {"id": "q036", "t": 3, "tag": "reception", "who": "tantou", "scene": "電話で、取引先の新しい担当者の名前を聞き取る。", "q": "丁寧な聞き方は？", "c": ["お名前でいらっしゃいますか", "失礼ですが、お名前をお伺いしてもよろしいでしょうか", "名前は？", "お名前を申してください"], "a": 1, "why": "「失礼ですが、お名前をお伺いしてもよろしいでしょうか」が定型。"}, {"id": "q040", "t": 3, "tag": "reception", "who": "tantou", "scene": "取引先の担当者からの電話を、自社の担当者につなぐ。", "q": "正しい言い方は？", "c": ["担当におつなぎでございます", "少々お待ちくださいませ、担当におつなぎいたします", "つなぎますね", "おつなぎなさいます"], "a": 1, "why": "「少々お待ちくださいませ」が電話取り次ぎの定型。"}, {"id": "q059", "t": 3, "tag": "deal", "who": "tantou", "scene": "商談で取引先の担当者が説明をした。", "q": "正しい言い方は？", "c": ["担当者がお話しいたしました", "担当者がお話しになりました", "担当者が申し上げました", "担当者が申しました"], "a": 1, "why": "相手の動作には「お話しになる」（尊敬）。「申し上げる」「いたす」は謙譲で自分の動作。"}, {"id": "q060", "t": 3, "tag": "deal", "who": "tantou", "scene": "取引先の担当者に対応をお願いするメール。", "q": "丁寧な依頼は？", "c": ["ご対応いただけますでしょうか", "対応してくれますか", "対応しといてください", "ご対応なさいますか"], "a": 0, "why": "「ご対応いただけますでしょうか」が丁寧な依頼形。"}, {"id": "q062", "t": 3, "tag": "deal", "who": "tantou", "scene": "取引先の担当者に見積もりを送る。", "q": "添え書きとして正しいのは？", "c": ["見積もりを送りますね", "お見積もりをお送りなさいます", "見積もりを送らせていただかれます", "お見積もりをお送りいたします"], "a": 3, "why": "自分の動作には「お送りいたします」。"}, {"id": "q063", "t": 3, "tag": "deal", "who": "tantou", "scene": "取引先の担当者に納期を伝える。", "q": "正しい言い方は？", "c": ["納期は来週金曜日でいらっしゃいます", "納期を予定なさいました", "納期は来週金曜日を予定しております", "納期は来週金曜ですよ"], "a": 2, "why": "予定を伝える形は「〜を予定しております」。"}, {"id": "q065", "t": 3, "tag": "deal", "who": "tantou", "scene": "商談で担当者の要望を聞く。", "q": "正しい言い方は？", "c": ["ご要望をお聞かせいただけますでしょうか", "要望を言ってください", "ご要望を申してください", "ご要望をお聞きなさいますか"], "a": 0, "why": "要望を聞く形は「ご要望をお聞かせいただけますでしょうか」。"}, {"id": "q067", "t": 3, "tag": "deal", "who": "tantou", "scene": "担当者へのメールに資料を添付して送る。", "q": "添え書きとして正しいのは？", "c": ["資料を添付なさいました", "ご確認なさいますよう", "資料を添付いたしましたので、ご確認ください", "資料添付しました、見てください"], "a": 2, "why": "「添付いたしましたので、ご確認ください」が定型。"}, {"id": "q069", "t": 3, "tag": "deal", "who": "tantou", "scene": "担当者の提案に感謝する。", "q": "正しい言い方は？", "c": ["ご提案いただき、ありがとうございます", "提案どうもです", "ご提案なさいましてありがとう", "ご提案させていただきありがとうございます"], "a": 0, "why": "提案してもらった感謝は「ご提案いただき」。「させていただき」は自分が提案した意味になる。"}, {"id": "q070", "t": 3, "tag": "deal", "who": "tantou", "scene": "担当者に訪問日程の調整をお願いする。", "q": "正しい言い方は？", "c": ["都合いい日を教えて", "ご都合をお知らせなさいますか", "日時をお知らせさせていただきますか", "ご都合のよい日時をお知らせいただけますでしょうか"], "a": 3, "why": "日程調整は「ご都合のよい日時をお知らせいただけますでしょうか」。"}, {"id": "q072", "t": 3, "tag": "deal", "who": "tantou", "scene": "明日、取引先の担当が来社する。", "q": "正しい言い方は？", "c": ["明日参られると伺っております", "明日、御社からお越しになると伺っております", "明日来るそうです", "明日お越しなさいますと申しております"], "a": 1, "why": "「お越しになる」は尊敬、「伺う」は聞くの謙譲。「参られる」は相手には不適切。"}, {"id": "q138", "t": 3, "tag": "deal", "who": "tantou", "scene": "取引先の担当者に資料の再送を頼む。", "q": "丁寧な依頼は？", "c": ["資料を再送していただけますでしょうか", "再送なさいますか", "再送させていただきますか", "もう一回送ってください"], "a": 0, "why": "相手にしてもらう依頼は「再送していただけますでしょうか」。"}, {"id": "q139", "t": 3, "tag": "deal", "who": "tantou", "scene": "取引先の担当者に打ち合わせのお礼を伝える。", "q": "正しい言い方は？", "c": ["本日はお時間をいただき、ありがとうございました", "時間どうもでした", "お時間をいただかれました", "ありがとうございましたです"], "a": 0, "why": "お礼は「お時間をいただき、ありがとうございました」。"}, {"id": "q140", "t": 3, "tag": "deal", "who": "tantou", "scene": "取引先の担当者に請求書を送る。", "q": "添え書きとして正しいのは？", "c": ["請求書をお送りいたします", "請求書をお送りなさいます", "請求書を送らせていただかれます", "請求書でございますか"], "a": 0, "why": "自分の送付には「お送りいたします」。「なさる」は相手の動作。"}, {"id": "q033", "t": 3, "tag": "reception", "who": "tkacho", "scene": "取引先の課長から電話。自社の課長は不在だ。", "q": "取り次ぎの言い方は？", "c": ["鈴木課長様は席を外していらっしゃいます", "鈴木課長はお留守です", "課長様は不在でございます", "課長の鈴木は席を外しております"], "a": 3, "why": "社外の人に対して身内（自社の課長）に敬称や尊敬語は使わない。「おります」は謙譲。"}, {"id": "q037", "t": 3, "tag": "reception", "who": "tkacho", "scene": "取引先の課長が来社し、お茶を出す。", "q": "添える言葉は？", "c": ["お茶をお持ちいたしました", "お茶を持ってきましたよ", "お茶をお持ちなさいました", "お茶でございますか"], "a": 0, "why": "自分の動作には「お持ちいたしました」。「なさる」は相手の動作。"}, {"id": "q038", "t": 3, "tag": "reception", "who": "tkacho", "scene": "帰る取引先の課長を見送る。", "q": "正しい挨拶は？", "c": ["どうもでした", "ありがとうございましたです", "お疲れ様でした", "本日はありがとうございました"], "a": 3, "why": "来客への見送りは「本日はありがとうございました」。「お疲れ様」は社内向け。"}, {"id": "q039", "t": 3, "tag": "reception", "who": "tkacho", "scene": "アポなしで来た取引先の課長に、自社の担当不在を伝える。", "q": "正しい言い方は？", "c": ["担当は不在でいらっしゃいます", "あいにく担当がお留守です", "あいにく担当の者が不在でございます", "担当いません"], "a": 2, "why": "身内に尊敬語は使わない。「あいにく〜でございます」が丁寧。"}, {"id": "q061", "t": 3, "tag": "deal", "who": "tkacho", "scene": "納品ミスをして取引先の課長に謝る。", "q": "改まった謝罪は？", "c": ["すいません", "申し訳ございません", "ごめんなさい", "悪かったです"], "a": 1, "why": "改まった謝罪は「申し訳ございません」。「すいません」は「すみません」のくだけた形。"}, {"id": "q064", "t": 3, "tag": "deal", "who": "tkacho", "scene": "納期遅れを取引先の課長に謝る。", "q": "正しい言い方は？", "c": ["納期を遅らせていただきます", "納期が遅れ、誠に申し訳ございません", "納期遅れます、すいません", "納期が遅れでいらっしゃいます"], "a": 1, "why": "謝罪は「誠に申し訳ございません」。勝手に遅らせる言い方はNG。"}, {"id": "q066", "t": 3, "tag": "deal", "who": "tkacho", "scene": "取引先の課長に自社の担当を紹介する。", "q": "正しい言い方は？", "c": ["担当の佐藤様でございます", "佐藤担当がいらっしゃいます", "担当の佐藤様です", "担当の佐藤でございます"], "a": 3, "why": "社外への紹介では身内に敬称を付けない。"}, {"id": "q068", "t": 3, "tag": "deal", "who": "tkacho", "scene": "取引先の課長に価格の交渉を持ちかける。", "q": "正しい言い方は？", "c": ["相談させていただかれますか", "価格についてご相談させていただけますでしょうか", "値引きしてください", "価格をご相談なさいますか"], "a": 1, "why": "交渉の切り出しは「ご相談させていただけますでしょうか」。"}, {"id": "q071", "t": 3, "tag": "deal", "who": "tkacho", "scene": "取引先の課長に契約書の確認をお願いする。", "q": "正しい言い方は？", "c": ["契約書をご確認なさいますか", "契約書を確認させていただきますか", "契約書の内容をご確認いただけますでしょうか", "契約書見てください"], "a": 2, "why": "確認の依頼は「ご確認いただけますでしょうか」。"}, {"id": "q141", "t": 3, "tag": "deal", "who": "tkacho", "scene": "取引先の課長に提案の検討を頼む。", "q": "丁寧な依頼は？", "c": ["ご検討いただけますでしょうか", "ご検討なさいますか", "検討させていただきますか", "検討してください"], "a": 0, "why": "相手にしてもらう依頼は「ご検討いただけますでしょうか」。"}, {"id": "q142", "t": 3, "tag": "deal", "who": "tkacho", "scene": "取引先の課長に新製品を説明する。", "q": "正しい言い方は？", "c": ["新製品についてご説明いたします", "新製品をご説明なさいます", "新製品を説明させていただかれます", "新製品でございますか"], "a": 0, "why": "自分の説明には「ご説明いたします」。"}, {"id": "q143", "t": 3, "tag": "deal", "who": "tkacho", "scene": "取引先の課長から指摘を受けた。", "q": "正しい言い方は？", "c": ["ご指摘ありがとうございます。改善いたします", "指摘どうもです", "ご指摘なさいまして", "改善させていただかれます"], "a": 0, "why": "指摘への返答は感謝と「改善いたします」。"}, {"id": "q144", "t": 3, "tag": "deal", "who": "tkacho", "scene": "取引先の課長に次回訪問の約束をする。", "q": "正しい言い方は？", "c": ["来週、改めてお伺いいたします", "来週、お伺いなさいます", "来週、伺わせていただかれます", "来週行きますね"], "a": 0, "why": "自分の訪問には謙譲語「お伺いいたします」。"}, {"id": "q093", "t": 4, "tag": "deal", "who": "tbucho", "scene": "取引先の部長に提案内容を説明する。", "q": "正しい言い方は？", "c": ["ご提案の内容について、ご説明申し上げます", "ご説明なさいます", "ご説明させていただかれます", "説明申されます"], "a": 0, "why": "自分の説明には「ご説明申し上げます」。"}, {"id": "q094", "t": 4, "tag": "deal", "who": "tbucho", "scene": "取引先の部長に条件の相談を持ちかける。", "q": "正しい言い方は？", "c": ["ご相談なさいます", "相談させていただかれます", "ご相談でいらっしゃいます", "条件につきましては、改めてご相談申し上げます"], "a": 3, "why": "相談を持ちかける形は「ご相談申し上げます」。"}, {"id": "q095", "t": 4, "tag": "deal", "who": "tbucho", "scene": "取引先の部長に決裁を仰ぐ。", "q": "正しい言い方は？", "c": ["ご決裁なさいますか", "決裁させていただきます", "ご決裁いただけますでしょうか", "決裁してください"], "a": 2, "why": "決裁を仰ぐ形は「ご決裁いただけますでしょうか」。自分で決裁する言い方は誤り。"}, {"id": "q096", "t": 4, "tag": "deal", "who": "tbucho", "scene": "取引先の部長と契約締結の挨拶をする。", "q": "正しい言い方は？", "c": ["ご契約させていただきありがとうございます", "このたびはご契約いただき、誠にありがとうございます", "契約どうもです", "ご契約なさいまして"], "a": 1, "why": "契約してもらった感謝は「ご契約いただき」。"}, {"id": "q097", "t": 4, "tag": "deal", "who": "tbucho", "scene": "取引先の部長が来社したことを伝える。", "q": "正しい言い方は？", "c": ["部長がお越しになりました", "部長が参られました", "部長が伺いました", "部長がお越しさせていただきました"], "a": 0, "why": "相手の来訪には「お越しになる」（尊敬）。「参る」「伺う」は謙譲で自分の動作。"}, {"id": "q098", "t": 4, "tag": "deal", "who": "tbucho", "scene": "取引先の部長に見積もりの有効期限を伝える。", "q": "正しい言い方は？", "c": ["有効期限は今月末ですよ", "有効期限でいらっしゃいます", "有効期限を予定なさいました", "お見積もりの有効期限は今月末までとなっております"], "a": 3, "why": "期限を伝える形は「〜までとなっております」。"}, {"id": "q145", "t": 4, "tag": "deal", "who": "tbucho", "scene": "取引先の部長に提案書を送る。", "q": "添え書きとして正しいのは？", "c": ["提案書をお送りいたしますので、ご査収ください", "提案書をご査収なさいます", "提案書を送らせていただかれます", "提案書でございますか"], "a": 0, "why": "書類送付の添え書きは「ご査収ください」。「なさる」は相手の動作だが形が不自然。"}, {"id": "q146", "t": 4, "tag": "deal", "who": "tbucho", "scene": "取引先の部長に日程変更を謝る。", "q": "正しい言い方は？", "c": ["日程変更となり、誠に申し訳ございません", "日程を変更させていただきます", "日程が変わられました", "すいません、日程変わります"], "a": 0, "why": "変更の謝罪は「誠に申し訳ございません」。勝手に決める「させていただきます」は不適切。"}, {"id": "q147", "t": 4, "tag": "deal", "who": "tbucho", "scene": "取引先の部長に報告書を提出する。", "q": "正しい言い方は？", "c": ["報告書を提出いたします。ご査収のほどお願い申し上げます", "報告書を提出なさいます", "報告書を提出させていただかれます", "報告書でございます"], "a": 0, "why": "提出の際は「ご査収のほどお願い申し上げます」が改まった言い方。"}, {"id": "q148", "t": 4, "tag": "deal", "who": "tbucho", "scene": "取引先の部長に同行者を紹介する。", "q": "正しい言い方は？", "c": ["同行の佐藤でございます", "同行の佐藤様です", "同行の佐藤でいらっしゃいます", "同行の佐藤と申されます"], "a": 0, "why": "社外の人に対して身内に敬称や尊敬語は使わない。「でございます」が丁寧。"}, {"id": "q149", "t": 4, "tag": "deal", "who": "tbucho", "scene": "取引先の部長からの指摘に答える。", "q": "正しい言い方は？", "c": ["ご指摘の点、早急に対応いたします", "ご指摘なさいまして", "対応させていただかれます", "分かりました、やります"], "a": 0, "why": "指摘への返答は「早急に対応いたします」。"}, {"id": "q150", "t": 4, "tag": "deal", "who": "tbucho", "scene": "取引先の部長に面談の機会を求める。", "q": "丁寧な依頼は？", "c": ["面談の機会をいただけますでしょうか", "面談なさいますか", "面談させていただきますか", "会ってください"], "a": 0, "why": "機会を求める際は「面談の機会をいただけますでしょうか」。"}, {"id": "q151", "t": 4, "tag": "deal", "who": "tbucho", "scene": "取引先の部長に契約条件の最終確認をする。", "q": "正しい言い方は？", "c": ["契約条件について、最終確認をさせていただけますでしょうか", "最終確認なさいますか", "確認させていただかれますか", "条件これでいいですか"], "a": 0, "why": "許可を求める形は「確認をさせていただけますでしょうか」。"}, {"id": "q083", "t": 4, "tag": "exec", "who": "joumu", "scene": "取引先の常務に自社の部長を紹介する。", "q": "正しい言い方は？", "c": ["山田部長がいらっしゃいます", "部長の山田様です", "部長の山田でございます", "山田部長様でございます"], "a": 2, "why": "社外への紹介では身内に敬称を付けない。「部長の山田でございます」が正しい。"}, {"id": "q085", "t": 4, "tag": "exec", "who": "joumu", "scene": "常務との会話で、相手の会社を指す（話し言葉）。", "q": "正しい言い方は？", "c": ["貴社", "弊社", "御社", "当社"], "a": 2, "why": "話し言葉では「御社」、書き言葉では「貴社」。「弊社」「当社」は自社のこと。"}, {"id": "q086", "t": 4, "tag": "exec", "who": "joumu", "scene": "常務との会話で、自分の会社をへりくだって指す。", "q": "正しい言い方は？", "c": ["貴社", "御社様", "弊社", "御社"], "a": 2, "why": "自社を謙譲に言うのは「弊社」。「御社」「貴社」は相手の会社。"}, {"id": "q087", "t": 4, "tag": "exec", "who": "joumu", "scene": "常務に初めて連絡する。", "q": "適切な挨拶は？", "c": ["お世話様です", "毎度です", "初めてご連絡いたします", "いつもお世話になっております"], "a": 2, "why": "面識のない相手に「いつもお世話になって」は不自然。「初めてご連絡いたします」が適切。"}, {"id": "q089", "t": 4, "tag": "exec", "who": "joumu", "scene": "常務を食事に招く。", "q": "正しい言い方は？", "c": ["ぜひ一度、お食事をご一緒させていただけますでしょうか", "食事に行きましょう", "お食事をご一緒なさいますか", "ご一緒させていただかれますか"], "a": 0, "why": "招待の形は「ご一緒させていただけますでしょうか」。"}, {"id": "q090", "t": 4, "tag": "exec", "who": "joumu", "scene": "常務の来訪を迎える。", "q": "正しい言い方は？", "c": ["今日はどうもです", "お越しいただかれまして", "お越しさせていただきありがとうございます", "本日はお越しいただき、誠にありがとうございます"], "a": 3, "why": "来てもらった感謝は「お越しいただき」。「させていただき」は自分が行く意味になる。"}, {"id": "q091", "t": 4, "tag": "exec", "who": "joumu", "scene": "常務に名刺を渡して名乗る。", "q": "正しい言い方は？", "c": ["田中でいらっしゃいます", "田中と申されます", "私、営業部の田中と申します", "田中様と申します"], "a": 2, "why": "名乗りは「〜と申します」。自分に「様」や尊敬語は使わない。"}, {"id": "q152", "t": 4, "tag": "exec", "who": "joumu", "scene": "常務に経営方針を尋ねる。", "q": "正しい言い方は？", "c": ["経営方針についてお聞かせいただけますでしょうか", "お聞かせなさいますか", "聞かせていただかれますか", "方針を教えてください"], "a": 0, "why": "方針を尋ねる形は「お聞かせいただけますでしょうか」。"}, {"id": "q153", "t": 4, "tag": "exec", "who": "joumu", "scene": "常務への手紙。「前略」で始めた場合の結び。", "q": "正しい結びの言葉は？", "c": ["草々", "敬具", "謹白", "かしこ"], "a": 0, "why": "「前略」には「草々」。「敬具」「謹白」は「拝啓」と対になる。"}, {"id": "q154", "t": 4, "tag": "exec", "who": "joumu", "scene": "常務に面談のお礼を伝える。", "q": "正しい言い方は？", "c": ["本日はお時間をいただき、誠にありがとうございました", "時間どうもでした", "お時間をいただかれました", "ありがとうございましたです"], "a": 0, "why": "お礼は「お時間をいただき、誠にありがとうございました」。"}, {"id": "q155", "t": 4, "tag": "exec", "who": "joumu", "scene": "常務に資料を送る。", "q": "添え書きとして正しいのは？", "c": ["資料をお送りいたします。ご査収ください", "資料をご査収なさいます", "資料を送らせていただかれます", "資料でございますか"], "a": 0, "why": "書類送付の添え書きは「ご査収ください」。"}, {"id": "q156", "t": 4, "tag": "exec", "who": "joumu", "scene": "常務に提案の承認を仰ぐ。", "q": "正しい言い方は？", "c": ["ご承認いただけますでしょうか", "ご承認なさいますか", "承認させていただきますか", "承認してください"], "a": 0, "why": "承認を仰ぐ際は「ご承認いただけますでしょうか」。"}, {"id": "q157", "t": 4, "tag": "exec", "who": "joumu", "scene": "常務を見送る。", "q": "正しい言い方は？", "c": ["本日はありがとうございました。またのご来社をお待ち申し上げております", "また来てください", "お待ちなさいます", "ありがとうございましたです"], "a": 0, "why": "見送りは「またのご来社をお待ち申し上げております」が改まった言い方。"}, {"id": "q099", "t": 5, "tag": "exec", "who": "shacho", "scene": "社長の前で意見を述べる。", "q": "改まった切り出しは？", "c": ["僭越ながらおっしゃいます", "恐れ多くも申されます", "僭越ながら、申し上げます", "生意気ですが言います"], "a": 2, "why": "「僭越ながら申し上げます」が目上に意見を述べる際の定型。"}, {"id": "q100", "t": 5, "tag": "exec", "who": "shacho", "scene": "社長へのお礼の手紙で配慮に感謝する。", "q": "正しい言い方は？", "c": ["ご高配させていただき", "ご高配をいただかれて", "格別のご高配を賜り、厚く御礼申し上げます", "ご高配なさいまして"], "a": 2, "why": "「賜る」は「もらう」の謙譲語。「ご高配を賜り」が定型表現。"}, {"id": "q101", "t": 5, "tag": "exec", "who": "shacho", "scene": "社長から重要書類を受け取ったことを伝える。", "q": "正しい言い方は？", "c": ["拝受なさいました", "お受け取りになりました", "確かに拝受いたしました", "拝受でいらっしゃいます"], "a": 2, "why": "「拝受する」は「受け取る」の謙譲語。自分の動作に使う。"}, {"id": "q102", "t": 5, "tag": "exec", "who": "shacho", "scene": "社長に資料をメールで送る。", "q": "添え書きとして正しいのは？", "c": ["ご査収なさいますよう", "査収のほどお願いしますね", "ご査収のほど、よろしくお願いいたします", "査収しといてください"], "a": 2, "why": "「ご査収のほど、よろしくお願いいたします」が文書の定型。"}, {"id": "q103", "t": 5, "tag": "exec", "who": "shacho", "scene": "社長に検討をお願いする手紙。", "q": "正しい言い方は？", "c": ["幸甚なさいます", "幸甚いたされます", "ご検討いただけますと幸甚に存じます", "幸甚でいらっしゃいます"], "a": 2, "why": "「幸甚に存じます」は「大変ありがたく思います」という改まった表現。"}, {"id": "q104", "t": 5, "tag": "exec", "who": "shacho", "scene": "社長からの依頼をやむを得ずお断りする。", "q": "正しい言い方は？", "c": ["悪しからずなさいます", "悪しからず了承しといて", "悪しからずご了承ください", "悪しからずでございます"], "a": 2, "why": "「悪しからずご了承ください」は、悪く思わないでほしいと頼む定型表現。"}, {"id": "q105", "t": 5, "tag": "exec", "who": "shacho", "scene": "久しぶりに社長に会って挨拶する（改まった場）。", "q": "正しい言い方は？", "c": ["拝眉なさいまして", "拝眉でいらっしゃいます", "拝眉の上、ご挨拶申し上げます", "拝眉させていただかれます"], "a": 2, "why": "「拝眉」はお目にかかること。「拝眉の上、ご挨拶申し上げます」が定型。"}, {"id": "q106", "t": 5, "tag": "exec", "who": "shacho", "scene": "社長への手紙の結びで健康を気遣う。", "q": "正しい言い方は？", "c": ["ご自愛いただけますよう", "自愛でございます", "どうぞご自愛ください", "自愛しといてください"], "a": 2, "why": "「ご自愛ください」は相手の健康を願う結びの定型表現。"}, {"id": "q107", "t": 5, "tag": "exec", "who": "shacho", "scene": "社長の意向を尋ねる。", "q": "正しい言い方は？", "c": ["ご意向を申してください", "ご意向をお伺いなさいますか", "社長のご意向をお伺いできますでしょうか", "意向を言ってください"], "a": 2, "why": "意向を尋ねる形は「ご意向をお伺いできますでしょうか」。"}, {"id": "q108", "t": 5, "tag": "exec", "who": "shacho", "scene": "式典で社長に招かれた感謝を述べる。", "q": "正しい言い方は？", "c": ["お招きさせていただきありがとうございます", "本日はお招きいただき、誠にありがとうございます", "招いてくれてどうも", "お招きなさいまして"], "a": 1, "why": "招いてもらった感謝は「お招きいただき」。"}, {"id": "q109", "t": 5, "tag": "exec", "who": "shacho", "scene": "社長への手紙で日頃の厚情に感謝する。", "q": "正しい言い方は？", "c": ["日頃より格別のご厚情を賜り、厚く御礼申し上げます", "ご厚情なさいまして", "ご厚情させていただき", "ご厚情でいらっしゃいます"], "a": 0, "why": "「ご厚情を賜り、厚く御礼申し上げます」が定型表現。"}, {"id": "q110", "t": 5, "tag": "exec", "who": "shacho", "scene": "社長への手紙の結びで健勝を祈る。", "q": "正しい言い方は？", "c": ["ご健勝なさいます", "ご健勝させていただきます", "ご健勝でいらっしゃいます", "末筆ながら、社長のご健勝をお祈り申し上げます"], "a": 3, "why": "「末筆ながら、ご健勝をお祈り申し上げます」が結びの定型。"}, {"id": "q111", "t": 5, "tag": "exec", "who": "shacho", "scene": "社長に報告の機会を求める。", "q": "正しい言い方は？", "c": ["ご報告なさいますか", "機会を賜らさせていただきます", "ご報告の機会を賜れますでしょうか", "報告させてください"], "a": 2, "why": "機会をもらう形は「機会を賜れますでしょうか」。「賜らさせ」はさ入れ言葉。"}, {"id": "q112", "t": 5, "tag": "exec", "who": "shacho", "scene": "社長を会場へ案内する。", "q": "正しい言い方は？", "c": ["会場でいらっしゃいます", "こちらが会場でございます。ご案内申し上げます", "ご案内なさいます", "案内させていただかれます"], "a": 1, "why": "案内は「ご案内申し上げます」。場所に「いらっしゃいます」は使わない。"}];
+var TAG_LABELS = {daily:"日常・依頼",report:"報告・相談",reception:"受付・来訪",meeting:"会議・経営",deal:"商談・取引",exec:"役員・社長"};
+
+/* ================= 世界観データ ================= */
+var CHAPTERS = [
+{name:"第一章　入社の儀", sub:"呪われた新人たちを、正しい挨拶で目覚めさせよ"},
+{name:"第二章　会議室ダンジョン", sub:"圧迫会議の奥に、二重敬語の騎士が待つ"},
+{name:"第三章　取引先の城", sub:"門番ミサキを越え、商談の城へ乗り込め"},
+{name:"第四章　役員塔", sub:"塔の頂で魔王CEOライオン丸が待つ"}
 ];
 var ENEMIES = [
-  { id:"douki", who:"douki",   chapter:"第一章 社内編", face:"🧑‍🤝‍🧑", name:"同期のタロウ",   title:"同期",       tier:1, qmin:1, qmax:1, tags:["daily"], hp:2, atk:8,  exp:25,
-    desc:"同じ日に入社した同期。まずは身近な相手から練習だ。",
-    quote:"「よっ、新人同士がんばろうぜ」", win:"「お前、意外とちゃんとしてるな！」" },
-  { id:"senpai", who:"senpai",  chapter:"第一章 社内編", face:"👩‍💼", name:"先輩社員サトウ", title:"先輩",       tier:1, qmin:1, qmax:1, tags:["daily"], hp:3, atk:10, exp:35,
-    desc:"面倒見のいい先輩。基本の敬語を試される。",
-    quote:"「分からないことは聞いてね」", win:"「いい感じ！ その調子」" },
-  { id:"kakaricho", who:"kakaricho", chapter:"第一章 社内編", face:"👨‍💼", name:"係長タナカ",   title:"係長",       tier:2, qmin:2, qmax:2, tags:["report"], hp:3, atk:12, exp:50,
-    desc:"直属の上司。報告・連絡・相談の場面が多い。",
-    quote:"「例の件、どうなっている？」", win:"「うむ、任せられそうだ」" },
-  { id:"kacho", who:"kacho",   chapter:"第一章 社内編", face:"🧔", name:"課長スズキ",     title:"課長",       tier:2, qmin:2, qmax:3, tags:["report"], hp:4, atk:14, exp:65,
-    desc:"数字に厳しい課長。言葉遣いの粗さも見逃さない。",
-    quote:"「結論から言いたまえ」", win:"「ほう、見直したぞ」" },
-  { id:"bucho", who:"bucho",   chapter:"第一章 社内編", face:"👴", name:"部長ヤマダ",     title:"部長",       tier:3, qmin:3, qmax:3, tags:["meeting","report"], hp:4, atk:16, exp:85,
-    desc:"社内でも一目置かれる部長。改まった場面が増える。",
-    quote:"「若い者の意見も聞きたい」", win:"「なかなかの器だな」" },
-  { id:"senmu", who:"senmu",   chapter:"第一章 社内編", face:"🕴️", name:"専務カトウ",     title:"専務・社内ボス", tier:4, qmin:4, qmax:4, tags:["meeting","exec"], hp:5, atk:20, exp:110, boss:true,
-    desc:"社内編のボス。役員への言葉遣いが問われる。",
-    quote:"「君の将来に期待しているよ」", win:"「取引先も任せてみよう」" },
-  { id:"uketsuke", who:"uketsuke", chapter:"第二章 取引先ダンジョン編", face:"💁‍♀️", name:"受付のミサキさん", title:"取引先・受付", tier:2, qmin:2, qmax:2, tags:["reception"], hp:3, atk:12, exp:70,
-    desc:"株式会社ライオン商会の受付。第一印象が勝負。",
-    quote:"「いらっしゃいませ。ご用件は？」", win:"「丁寧な方ですね」" },
-  { id:"tantou", who:"tantou",  chapter:"第二章 取引先ダンジョン編", face:"👨‍💻", name:"担当者ゴトウ",   title:"取引先・担当", tier:3, qmin:3, qmax:3, tags:["deal"], hp:4, atk:16, exp:95,
-    desc:"取引先の実務担当。メールや電話の敬語が試される。",
-    quote:"「先日の件、確認しました」", win:"「仕事がしやすいですね」" },
-  { id:"tkacho", who:"tkacho",  chapter:"第二章 取引先ダンジョン編", face:"👩‍💼", name:"課長オオタ",     title:"取引先・課長", tier:3, qmin:3, qmax:3, tags:["deal"], hp:4, atk:18, exp:120,
-    desc:"取引先の課長。身内を立てる言い方は禁物。",
-    quote:"「御社の体制を教えてください」", win:"「信頼できる対応です」" },
-  { id:"tbucho", who:"tbucho",  chapter:"第二章 取引先ダンジョン編", face:"🧓", name:"部長フジワラ",   title:"取引先・部長", tier:4, qmin:4, qmax:4, tags:["deal","meeting"], hp:5, atk:22, exp:150,
-    desc:"取引先の部長。文書の敬語まで問われる。",
-    quote:"「正式なご提案をお待ちしています」", win:"「結構。話を進めましょう」" },
-  { id:"joumu", who:"joumu",   chapter:"第二章 取引先ダンジョン編", face:"🎩", name:"常務ササキ",     title:"取引先・常務", tier:4, qmin:4, qmax:4, tags:["exec","meeting"], hp:5, atk:26, exp:180,
-    desc:"社長の右腕。高度な敬語でなければ通用しない。",
-    quote:"「社長にお会いになる前に、まず私が」", win:"「社長にご紹介しましょう」" },
-  { id:"shacho", who:"shacho",  chapter:"第二章 取引先ダンジョン編", face:"🦁", name:"社長ライオン丸", title:"取引先・社長／最終ボス", tier:5, qmin:5, qmax:5, tags:["exec"], hp:8, atk:30, exp:320, boss:true,
-    desc:"最奥に待ち受ける取引先の社長。最高峰の敬語で挑め。",
-    quote:"「若造、言葉遣いひとつで会社の格が分かる」", win:"「見事だ。我が社との取引を任せよう」" }
+{id:"douki",who:"douki",ch:0,face:"🧑",name:"同期のタロウ",title:"タメ口の新人",tier:1,hp:70,atk:9,exp:30,pay:30000,
+intro:"おっす！新入り？よろしくな〜（タメ口の呪いにかかっている）",
+hurt:["うっ…なんか丁寧な言葉が刺さる…！","や、やめろ…礼儀正しくなる…！"],
+atkSay:"ちーす！（無礼な挨拶が飛んできた）",
+win:"はっ…！俺、なんて失礼な言葉を…！ありがとう、目が覚めたよ！",
+ally:"同期タロウ：会心率+10%", allyFx:{crit:.10}, hire:40000},
+{id:"senpai",who:"senpai",ch:0,face:"👩‍💼",name:"先輩サトウ",title:"鬼先輩",tier:1,hp:100,atk:12,exp:45,pay:40000,
+intro:"あんた新入り？仕事は見て覚えなさいよ！（呪いで口が悪くなっている）",
+hurt:["な、何よその丁寧さ…！","くっ…礼儀の圧がすごい…"],
+atkSay:"使えないわね！（心ない一言）",
+win:"……ごめんなさい。私、呪いのせいでひどい言い方をしてたわね。",
+ally:"先輩サトウ：誤答ダメージ-25%", allyFx:{defRate:.25}, hire:70000},
+{id:"kakaricho",who:"kakaricho",ch:0,face:"👨‍💼",name:"係長タナカ",title:"詰め係長",tier:2,hp:130,atk:14,exp:65,pay:55000,
+intro:"なんで出来てないの？なんで？なんで？（詰めの呪文を唱えている）",
+hurt:["ぐぬぬ…報告が完璧すぎる…","その謙譲語…効く…！"],
+atkSay:"で、結論は？（圧の波動）",
+win:"すまなかった…。君の報告は見事だった。私も正気に戻ったよ。",
+ally:"係長タナカ：経験値+20%", allyFx:{exp:.20}, hire:110000},
+{id:"kacho",who:"kacho",ch:1,face:"🧔",name:"課長スズキ",title:"圧迫課長",tier:2,hp:170,atk:16,exp:85,pay:75000,
+intro:"会議室ダンジョンへようこそ。生きて帰れると思うなよ？",
+hurt:["ば、馬鹿な…承知いたしましただと…！","了解と言わないとは…！"],
+atkSay:"了解って言えよ！（無礼の強要）",
+win:"参った…。『了解』を強要する上司が一番ダメだったな。",
+ally:"課長スズキ：給与+20%", allyFx:{pay:.20}, hire:160000},
+{id:"bucho",who:"bucho",ch:1,face:"👴",name:"部長ヤマダ",title:"会議の亡霊",tier:3,hp:210,atk:19,exp:110,pay:100000,
+intro:"会議は踊る…されど進まず…（3時間会議の亡霊と化している）",
+hurt:["おお…数字の報告が的確じゃ…","その敬語、会議が進む…！"],
+atkSay:"持ち帰って検討じゃ！（先送りの呪い）",
+win:"目が覚めたわい。会議は30分で終わらせる。それが礼儀じゃ。",
+ally:"部長ヤマダ：敬意ゲージが溜まりやすい", allyFx:{gauge:.5}, hire:230000},
+{id:"senmu",who:"senmu",ch:1,face:"🕴️",name:"専務カトウ",title:"二重敬語の騎士",tier:4,hp:290,atk:23,exp:150,pay:150000,boss:true,
+intro:"お越しになられましたか、勇者殿。我が二重敬語の剣、受けてみられよ！",
+hurt:["な、なぜ私の敬語が間違いだと…！","おっしゃられる…が、違う…だと…！"],
+atkSay:"ご覧になられてください！（二重敬語の斬撃）",
+win:"見事…。丁寧にすればするほど正しいと思い込んでいた。敗北を認めよう。",
+ally:"専務カトウ：攻撃力+8", allyFx:{atk:8}, hire:350000},
+{id:"uketsuke",who:"uketsuke",ch:2,face:"💁‍♀️",name:"受付ミサキ",title:"取引先の城の門番",tier:2,hp:190,atk:17,exp:130,pay:120000,
+intro:"アポなしの方はお帰りくださいませ〜（呪いで塩対応になっている）",
+hurt:["まあ…なんて丁寧な来訪者…","要件が…明確すぎる…！"],
+atkSay:"担当は不在です！（門前払い）",
+win:"失礼いたしました！あなたのご挨拶、完璧でした。どうぞお入りください。",
+ally:"受付ミサキ：勝利時、回復ドリンクを拾うことがある", allyFx:{drop:.35}, hire:280000},
+{id:"tantou",who:"tantou",ch:2,face:"👨‍💻",name:"担当ゴトウ",title:"納期の悪魔",tier:3,hp:250,atk:21,exp:165,pay:160000,
+intro:"納期は明日！仕様は未定！それが我が社の流儀だ！",
+hurt:["ぐっ…丁寧に断られると…反論できない…","その商談術…！"],
+atkSay:"無理を通すのが仕事だ！（無茶ぶり）",
+win:"…すまない。無茶な納期を押し付けるのは、礼儀以前の問題だった。",
+ally:"担当ゴトウ：会心ダメージ強化", allyFx:{critDmg:.4}, hire:420000},
+{id:"tkacho",who:"tkacho",ch:2,face:"👩‍💼",name:"課長オオタ",title:"見積もり女王",tier:3,hp:300,atk:24,exp:200,pay:200000,
+intro:"見積もりは一円もまけません。敬語で私を落としてみなさい。",
+hurt:["あら…その言い回し、悪くないわね","くっ、値引きしたくなってきた…"],
+atkSay:"定価です！（鉄壁の見積もり）",
+win:"完敗よ。あなたの敬語には、値引き以上の価値があったわ。",
+ally:"課長オオタ：買い物が15%安くなる", allyFx:{discount:.15}, hire:550000},
+{id:"tbucho",who:"tbucho",ch:3,face:"🧓",name:"部長フジワラ",title:"契約の番人",tier:4,hp:360,atk:27,exp:250,pay:260000,
+intro:"役員塔へ進む者は、契約の礼儀を知らねばならん。",
+hurt:["ほう…拝受の使い方を知っておるか","見事な謙譲じゃ…"],
+atkSay:"契約書をよく読め！（小さい文字の攻撃）",
+win:"よかろう。塔を登る資格がある。魔王様を…いや、社長を救ってくれ。",
+ally:"部長フジワラ：精神力最大値+30", allyFx:{maxhp:30}, hire:750000},
+{id:"joumu",who:"joumu",ch:3,face:"🎩",name:"常務ササキ",title:"沈黙の常務",tier:4,hp:430,atk:31,exp:320,pay:340000,
+intro:"…………（沈黙。だが圧がすごい。敬語で心を開かせよ）",
+hurt:["……！（目を見開いた）","…………ふむ。（頷いた）"],
+atkSay:"…………（沈黙の圧力）",
+win:"……見事だ。言葉は、相手を立てるためにある。それを思い出した。",
+ally:"常務ササキ：誤答してもコンボが切れない（1戦1回）", allyFx:{comboKeep:1}, hire:1000000},
+{id:"shacho",who:"shacho",ch:3,face:"🦁",name:"魔王CEOライオン丸",title:"タメ口の魔王",tier:5,hp:560,atk:36,exp:600,pay:1000000,boss:true,final:true,
+intro:"ガハハ！敬語など滅びよ！全員タメ口で話せ！それが我が社の掟だ！",
+hurt:["やめろ…その丁寧な言葉を…！","ぐおお…『ご高配を賜り』だと…！"],
+atkSay:"おいコラ！（魔王の怒号）",
+win:"……負けた。わしは…敬語が、怖かっただけなのだ…。",
+ally:"ライオン丸：全能力が少し上がる", allyFx:{atk:10,crit:.1,pay:.2}, hire:3000000}
 ];
-var SHOP = [
-  { id:"suit1", icon:"👔", name:"吊るしのスーツ",     price:60000,   kind:"suit", tier:1, def:2,
-    desc:"防御+2。精神ダメージを少し軽減する。" },
-  { id:"suit2", icon:"🧥", name:"ブランドスーツ",     price:250000,  kind:"suit", tier:2, def:5,
-    desc:"防御+5。見た目の格が上がり、ダメージを軽減。" },
-  { id:"suit3", icon:"✂️", name:"オーダーメイドスーツ", price:700000, kind:"suit", tier:3, def:9,
-    desc:"防御+9。体に合った一着は自信になる。" },
-  { id:"suit4", icon:"👑", name:"社長のスーツ",       price:1500000, kind:"suit", tier:4, def:15,
-    desc:"防御+15。着るだけで貫禄がにじみ出る。" },
-  { id:"lunch", icon:"🍱", name:"同僚とランチ（交際費）", price:5000,  kind:"heal", amount:25,
-    desc:"メンタル（HP）を25回復する。" },
-  { id:"nomikai", icon:"🍻", name:"飲み会（交際費）",   price:20000,  kind:"heal", amount:9999,
-    desc:"メンタル（HP）を全回復する。" },
-  { id:"golf",  icon:"⛳", name:"ゴルフ接待（交際費）", price:100000, kind:"maxhp", amount:15,
-    desc:"人脈が広がり、メンタル最大値+15（購入ごとに）。" },
-  { id:"book",  icon:"📖", name:"敬語の本（自己投資）", price:100000, kind:"expbuff", tier:1, mult:1.2,
-    desc:"経験値+20%。" },
-  { id:"seminar", icon:"🎓", name:"ビジネスマナー講座（自己投資）", price:400000, kind:"expbuff", tier:2, mult:1.5,
-    desc:"経験値+50%（本の効果と置き換え）。" },
-  { id:"mba",   icon:"🏫", name:"MBA留学（自己投資）", price:1200000, kind:"expbuff", tier:3, mult:2.0,
-    desc:"経験値2倍（講座の効果と置き換え）。" }
+var RANKS = [
+{lv:1,name:"新人勇者",salary:180000},{lv:3,name:"一般社員",salary:240000},
+{lv:5,name:"主任",salary:320000},{lv:7,name:"係長",salary:420000},
+{lv:9,name:"課長",salary:560000},{lv:11,name:"部長",salary:750000},
+{lv:13,name:"役員",salary:1000000},{lv:15,name:"社長見習い",salary:1500000}
 ];
-/* 敬語問題: 全112問。t=難易度(1基礎〜5最高峰), tag=場面, a=正解インデックス */
-var TAG_LABELS = { daily:"日常・依頼", report:"報告・相談", reception:"受付・来訪",
-                   meeting:"会議・経営", deal:"商談・取引", exec:"役員・社長" };
-var QUESTIONS = [
-/* ---- 相手: 同期 (13問) ---- */
-{"id":"q001","t":1,"tag":"daily","who":"douki","scene":"朝、出社して同期のタロウと顔を合わせた。","q":"正しい挨拶は？","c":["おはようございます","おはよー","ちーす","おはようございました"],"a":0,"why":"朝の挨拶は「おはようございます」が基本。「ございました」は過去形で不自然。"},
-{"id":"q009","t":1,"tag":"daily","who":"douki","scene":"同期に手伝いを頼む。","q":"丁寧な頼み方は？","c":["手伝っていただけますか","手伝ってくれよ","手伝いなさい","お手伝いなさいますか"],"a":0,"why":"依頼は「〜していただけますか」が丁寧。「なさいますか」という形は不自然。"},
-{"id":"q012","t":1,"tag":"daily","who":"douki","scene":"同期からの内線電話に出て名乗る。","q":"正しい名乗り方は？","c":["田中だ","営業部の田中です","田中様です","田中でいらっしゃいます"],"a":1,"why":"自分に「様」や尊敬語は使わない。部署と名前を簡潔に名乗る。"},
-{"id":"q113","t":1,"tag":"daily","who":"douki","scene":"同期に資料のコピーを頼む。","q":"丁寧な頼み方は？","c":["コピーをお願いしてもいいですか","コピーしといて","コピーをお願いなさいますか","コピーさせていただきますか"],"a":0,"why":"同期への依頼は「〜してもいいですか」が丁寧。「させていただく」は自分がする意味。"},
-{"id":"q114","t":1,"tag":"daily","who":"douki","scene":"同期に会議室の場所を聞く。","q":"正しい聞き方は？","c":["会議室はどこですか","会議室どこ？","会議室はどちらでいらっしゃいますか","会議室をお伺いいたしますか"],"a":0,"why":"場所を聞くのは「どこですか」。物事に「いらっしゃいますか」は使わない。"},
-{"id":"q115","t":1,"tag":"daily","who":"douki","scene":"同期に手伝ってもらい、感謝された。","q":"返しとして正しいのは？","c":["どういたしまして","うん、いいよ","どうもでした","ありがとうございましたです"],"a":0,"why":"感謝への返しは「どういたしまして」。「ございましたです」は丁寧語の重ねた誤り。"},
-{"id":"q116","t":1,"tag":"daily","who":"douki","scene":"同期を昼食に誘う。","q":"丁寧な誘い方は？","c":["お昼、ご一緒しませんか","昼飯いこ","お昼をご一緒させていただきますか","お昼に参りませんか"],"a":0,"why":"誘いは「ご一緒しませんか」。「参る」は謙譲語で、相手を誘う形には使えない。"},
-{"id":"q117","t":1,"tag":"daily","who":"douki","scene":"同期に書類を渡す。","q":"添える言葉は？","c":["こちら、書類です","書類だよ、ほい","書類でございますか","書類をお渡しなさいます"],"a":0,"why":"同期には「こちら、書類です」で十分丁寧。「なさる」は相手の動作。"},
-{"id":"q118","t":1,"tag":"daily","who":"douki","scene":"同期に明日の集合時間を伝える。","q":"正しい言い方は？","c":["明日は9時に集合です","明日9時集合ね","明日9時に集合でいらっしゃいます","明日9時に集合なさいます"],"a":0,"why":"伝達は「〜です」で丁寧。物事に「いらっしゃいます」は使わない。"},
-{"id":"q119","t":1,"tag":"daily","who":"douki","scene":"同期に、少し遅れると連絡する。","q":"正しい言い方は？","c":["すみません、少し遅れます","遅れるわ","遅れさせていただきます","お遅れいたします"],"a":0,"why":"遅れる連絡は「すみません、少し遅れます」。許可なく「させていただく」は不自然。"},
-{"id":"q120","t":1,"tag":"daily","who":"douki","scene":"同期の説明が聞き取れなかった。","q":"丁寧な聞き直しは？","c":["すみません、もう一度教えてもらえますか","もう一回言って","もう一度おっしゃられますか","もう一度申してもらえますか"],"a":0,"why":"「教えてもらえますか」が丁寧。「おっしゃられる」は二重敬語、「申す」は自分の動作。"},
-{"id":"q121","t":1,"tag":"daily","who":"douki","scene":"退勤時、同期に挨拶する。","q":"正しい挨拶は？","c":["お疲れ様でした","お疲れした","ご苦労様でした","お疲れ様でございましたです"],"a":0,"why":"同期には「お疲れ様でした」。「ご苦労様」は目下へのねぎらいで、同期にも失礼。"},
-{"id":"q122","t":1,"tag":"daily","who":"douki","scene":"同期に自分の担当業務を伝える。","q":"正しい言い方は？","c":["私が担当します","私が担当なさいます","私が担当でいらっしゃいます","私が担当させていただかれます"],"a":0,"why":"自分の動作には「します」。「なさる」「いらっしゃる」は相手の動作に使う。"},
-/* ---- 相手: 先輩 (13問) ---- */
-{"id":"q002","t":1,"tag":"daily","who":"senpai","scene":"先輩の前で自己紹介をする。","q":"自分の名前の言い方は？","c":["田中と申します","田中だよ","田中でいらっしゃいます","田中様です"],"a":0,"why":"「申す」は謙譲語。自分に「様」や「いらっしゃる」（尊敬語）は使わない。"},
-{"id":"q003","t":1,"tag":"daily","who":"senpai","scene":"先輩に資料を手渡す。","q":"添える言葉は？","c":["こちらが資料でございます","資料だよ","資料、ほい","資料でいらっしゃいます"],"a":0,"why":"「でございます」は丁寧な言い方。「いらっしゃいます」は相手の動作に使う尊敬語。"},
-{"id":"q004","t":1,"tag":"daily","who":"senpai","scene":"先輩に仕事を頼まれた。","q":"引き受ける返事は？","c":["はい、かしこまりました","うん","おう","はいはい"],"a":0,"why":"目上の依頼には「かしこまりました」が改まった正しい返事。"},
-{"id":"q005","t":1,"tag":"daily","who":"senpai","scene":"先輩がまだ残っているが、先に帰る。","q":"声のかけ方は？","c":["お先に失礼いたします","じゃ、帰ります","お疲れした","お先に失礼しますね〜"],"a":0,"why":"「お先に失礼いたします」が丁寧。語尾を伸ばすのはくだけすぎ。"},
-{"id":"q006","t":1,"tag":"daily","who":"senpai","scene":"先輩の意見に同意する。","q":"正しい言い方は？","c":["おっしゃる通りです","おっしゃられます通りです","申す通りです","言ってる通りです"],"a":0,"why":"「おっしゃる」は「言う」の尊敬語。「おっしゃられる」は二重敬語。「申す」は自分の動作。"},
-{"id":"q007","t":1,"tag":"daily","who":"senpai","scene":"先輩に自分の担当業務を伝える。","q":"正しい言い方は？","c":["私が担当でいらっしゃいます","私が担当させていただかれます","私が担当なさいます","私が担当いたします"],"a":3,"why":"自分の動作には謙譲語「いたす」。「なさる」「いらっしゃる」は相手の動作に使う。"},
-{"id":"q008","t":1,"tag":"daily","who":"senpai","scene":"先輩が来たことを伝える。","q":"正しい言い方は？","c":["先輩がいらっしゃいました","先輩が参りました","先輩が伺いました","先輩が申しました"],"a":0,"why":"「いらっしゃる」は「来る」の尊敬語。「参る」「伺う」は謙譲語で自分の動作に使う。"},
-{"id":"q010","t":1,"tag":"daily","who":"senpai","scene":"先輩に分からないことを質問する。","q":"丁寧な聞き方は？","c":["教えてくれ","お教えなさいますか","教えさせていただきますか","教えていただけますか"],"a":3,"why":"相手にしてもらう依頼は「〜していただけますか」。「教えさせていただく」は自分が教える意味。"},
-{"id":"q011","t":1,"tag":"daily","who":"senpai","scene":"先輩に助けてもらった。","q":"感謝の言い方は？","c":["どうもです","あざます","ありがとうございました","ありがとうございましたです"],"a":2,"why":"「ありがとうございました」が正しい。「ございましたです」は丁寧語の重ねた誤り。"},
-{"id":"q013","t":1,"tag":"daily","who":"senpai","scene":"先輩に明日の休暇を伝える。","q":"正しい言い方は？","c":["明日お休みをいただきます","明日休みなさいます","明日お休みでいらっしゃいます","明日休ませていただかれます"],"a":0,"why":"休みをもらう自分の動作には「いただく」。「なさる」「いらっしゃる」は相手用。"},
-{"id":"q014","t":1,"tag":"daily","who":"senpai","scene":"遅刻して先輩に謝る。","q":"正しい謝り方は？","c":["遅れてすいません","遅れちゃいました","遅れてごめん","遅れて申し訳ありません"],"a":3,"why":"謝罪は「申し訳ありません」。「すいません」は「すみません」のくだけた形。"},
-{"id":"q015","t":1,"tag":"daily","who":"senpai","scene":"先輩に書類の確認を頼む。","q":"丁寧な頼み方は？","c":["ご確認なさいます","確認させていただきます","ご確認をお願いいたします","確認しといて"],"a":2,"why":"相手への依頼は「ご確認をお願いいたします」。「確認させていただく」は自分が確認する意味。"},
-{"id":"q016","t":1,"tag":"daily","who":"senpai","scene":"退勤時、先輩に挨拶する。","q":"正しい挨拶は？","c":["お先にどうぞ","お疲れ様でした","お疲れした","ご苦労様でした"],"a":1,"why":"先輩には「お疲れ様でした」。「ご苦労様」は目下へのねぎらいの言葉。"},
-/* ---- 相手: 係長 (12問) ---- */
-{"id":"q017","t":2,"tag":"report","who":"kakaricho","scene":"係長に書類の確認をお願いする。","q":"丁寧な依頼は？","c":["ご確認いただけますでしょうか","確認してくれますか","確認しといて","ご確認なさいますか"],"a":0,"why":"依頼は「〜いただけますでしょうか」が丁寧。「ご確認なさいますか」は不自然。"},
-{"id":"q018","t":2,"tag":"report","who":"kakaricho","scene":"係長の前で資料を見る。","q":"自分の動作の言い方は？","c":["拝見いたします","拝見なさいます","見させていただかれます","ご覧になります"],"a":0,"why":"「拝見する」は「見る」の謙譲語。「ご覧になる」は尊敬語で相手の動作。"},
-{"id":"q019","t":2,"tag":"report","who":"kakaricho","scene":"係長と明日の打ち合わせの約束をする。","q":"正しい言い方は？","c":["明日、お目にかかります","明日、お目にかけます","明日、お会いなさいます","明日、会われます"],"a":0,"why":"「お目にかかる」は「会う」の謙譲語。「お目にかける」は見せる意味で別物。"},
-{"id":"q020","t":2,"tag":"report","who":"kakaricho","scene":"係長に仕事の進捗を報告する。","q":"正しい言い方は？","c":["報告させていただかれます","進捗をご報告いたします","進捗を報告なさいます","進捗でございます報告"],"a":1,"why":"自分の報告には謙譲語「ご報告いたします」。「なさる」は相手の動作。"},
-{"id":"q021","t":2,"tag":"report","who":"kakaricho","scene":"係長に相談を持ちかける。","q":"正しい言い方は？","c":["ご相談したいことがございます","相談したいんですが","ご相談なさいます","相談させていただかれます"],"a":0,"why":"「ご相談したいことがございます」が改まった切り出し。"},
-{"id":"q022","t":2,"tag":"report","who":"kakaricho","scene":"係長に自分のミスを報告して謝る。","q":"正しい言い方は？","c":["ミスしちゃいました","すいませんでした","私の不手際でいらっしゃいます","私の不手際で申し訳ございません"],"a":3,"why":"謝罪は「申し訳ございません」。自分の不手際に尊敬語は使わない。"},
-{"id":"q023","t":2,"tag":"report","who":"kakaricho","scene":"係長に提出期限を確認する。","q":"正しい聞き方は？","c":["期限は金曜日でいらっしゃいますか","期限を金曜日にさせていただきますか","期限は金曜日でよろしいでしょうか","期限は金曜でいいですかね"],"a":2,"why":"確認は「〜でよろしいでしょうか」。物事に「いらっしゃいますか」は使わない。"},
-{"id":"q024","t":2,"tag":"report","who":"kakaricho","scene":"係長に外出を伝える。","q":"正しい言い方は？","c":["取引先へお伺いなさいます","取引先へ伺ってまいります","取引先へいらっしゃいます","取引先へ参られます"],"a":1,"why":"「伺う」は「行く」の謙譲語。自分の外出に尊敬語は使わない。"},
-{"id":"q025","t":2,"tag":"report","who":"kakaricho","scene":"外出していた係長が戻ってきた。","q":"声のかけ方は？","c":["お帰りなさいませ","お帰りでございますか","帰られましたね","お戻りいたしました"],"a":0,"why":"「お帰りなさいませ」が丁寧な迎えの言葉。「いたす」は自分の動作。"},
-{"id":"q026","t":2,"tag":"report","who":"kakaricho","scene":"係長に資料を送ったことを報告する。","q":"正しい言い方は？","c":["資料を送られました","資料をお送りなさいました","資料を送らせていただかれました","資料をお送りいたしました"],"a":3,"why":"自分の動作には「お送りいたしました」。「送られる」「なさる」は相手の動作。"},
-{"id":"q027","t":2,"tag":"report","who":"kakaricho","scene":"係長に会議への同席を頼む。","q":"丁寧な依頼は？","c":["ご同席なさいますか","同席させていただきますか","ご同席いただけますでしょうか","同席してくれますか"],"a":2,"why":"相手にしてもらう依頼は「ご同席いただけますでしょうか」。"},
-{"id":"q028","t":2,"tag":"report","who":"kakaricho","scene":"係長に質問する。","q":"丁寧な聞き方は？","c":["伺わせていただかれますか","お伺いしてもよろしいでしょうか","聞いてもいいですか","お伺いなさいますか"],"a":1,"why":"「お伺いしてもよろしいでしょうか」が改まった質問の切り出し。"},
-/* ---- 相手: 課長 (13問) ---- */
-{"id":"q041","t":3,"tag":"report","who":"kacho","scene":"課長の指示を理解した。","q":"目上への返事として適切なのは？","c":["承知いたしました","了解です","分かりましたよ","オッケーです"],"a":0,"why":"「了解」は同等・目下向けとされる。目上には「承知いたしました」「かしこまりました」。"},
-{"id":"q042","t":3,"tag":"report","who":"kacho","scene":"課長をねぎらう。","q":"目上に使えるのは？","c":["お疲れ様です","ご苦労さん","お疲れさん","ご苦労様です"],"a":0,"why":"「ご苦労様」は目下へのねぎらい。目上には「お疲れ様です」。"},
-{"id":"q043","t":3,"tag":"report","who":"kacho","scene":"課長に、その件を知っていると伝える。","q":"正しい言い方は？","c":["その件は存じております","存じなさいます","ご存じです","知ってます"],"a":0,"why":"自分の知識には謙譲語「存じております」。「ご存じ」は相手の知識に使う。"},
-{"id":"q044","t":3,"tag":"report","who":"kacho","scene":"課長がその件を知っているか尋ねる。","q":"正しい言い方は？","c":["ご存じでしょうか","存じておりますか","知ってますか","お知りなさいますか"],"a":0,"why":"相手の知識には尊敬語「ご存じ」。「存じております」は自分の場合。"},
-{"id":"q045","t":3,"tag":"report","who":"kacho","scene":"課長から伝言を頼まれた。","q":"正しい言い方は？","c":["承知いたしました。申し伝えます","伝言しときます","お伝えなさいます","申し伝えられます"],"a":0,"why":"伝言を預かる際は「承知いたしました。申し伝えます」が改まった返事。"},
-{"id":"q046","t":3,"tag":"report","who":"kacho","scene":"課長に許可を求める。","q":"正しい言い方は？","c":["してもいいですかね","〜なさいますか","させていただかれますか","〜してもよろしいでしょうか"],"a":3,"why":"許可を求める形は「〜してもよろしいでしょうか」。"},
-{"id":"q047","t":3,"tag":"report","who":"kacho","scene":"課長に期限の延長をお願いする。","q":"正しい言い方は？","c":["期限を延ばしなさいますか","期限を延ばさせていただきます","恐れ入りますが、期限を延ばしていただけますでしょうか","期限延ばしてください"],"a":2,"why":"「恐れ入りますが〜いただけますでしょうか」が丁寧なお願い。勝手に決める言い方はNG。"},
-{"id":"q048","t":3,"tag":"report","who":"kacho","scene":"課長に同行したことを報告する。","q":"正しい言い方は？","c":["同行させていただかれました","課長に同行いたしました","課長に同行なさいました","課長が同行いたしました"],"a":1,"why":"自分の動作には「いたす」。課長の動作に「いたしました」を付けるのは誤り。"},
-{"id":"q123","t":2,"tag":"report","who":"kacho","scene":"課長に資料を提出する。","q":"正しい言い方は？","c":["資料を提出いたします","資料を提出なさいます","資料を提出させていただかれます","資料を提出でございますか"],"a":0,"why":"自分の提出には謙譲語「提出いたします」。「なさる」は相手の動作。"},
-{"id":"q124","t":3,"tag":"report","who":"kacho","scene":"課長に会議の日程変更を相談する。","q":"正しい言い方は？","c":["会議の日程を変更させていただけますでしょうか","日程を変更なさいますか","日程を変更させていただかれますか","日程変えていいですか"],"a":0,"why":"許可を求める形は「変更させていただけますでしょうか」。"},
-{"id":"q125","t":3,"tag":"report","who":"kacho","scene":"課長に承認の署名を頼む。","q":"丁寧な依頼は？","c":["ご署名いただけますでしょうか","署名なさいますか","署名させていただきますか","サインください"],"a":0,"why":"相手にしてもらう依頼は「ご署名いただけますでしょうか」。「させていただく」は自分が署名する意味。"},
-{"id":"q126","t":2,"tag":"report","who":"kacho","scene":"課長に自分の考えを述べる。","q":"正しい言い方は？","c":["私の考えを申し上げます","私の考えをおっしゃいます","私の考えを申されます","私の考えですけど"],"a":0,"why":"自分の意見を述べる際は謙譲語「申し上げます」。"},
-{"id":"q127","t":3,"tag":"report","who":"kacho","scene":"課長にお客様の到着を知らせる。","q":"正しい言い方は？","c":["お客様がお見えになりました","お客様が参りました","お客様が伺いました","お客様が申しました"],"a":0,"why":"来客の到着には尊敬語「お見えになる」。「参る」「伺う」は謙譲語で自分の動作。"},
-/* ---- 相手: 部長 (13問) ---- */
-{"id":"q049","t":3,"tag":"meeting","who":"bucho","scene":"会議で部長に売上数字を報告する。","q":"正しい言い方は？","c":["売上は前年比110%でございます","売上は110%ですよ","売上は110%でいらっしゃいます","売上は110%なさいました"],"a":0,"why":"数字の報告は「〜でございます」。物事に「いらっしゃる」「なさる」は使わない。"},
-{"id":"q050","t":3,"tag":"meeting","who":"bucho","scene":"会議で部長に資料を配る。","q":"添える言葉は？","c":["資料を配られます","資料をお配りなさいます","資料を配らせていただかれます","資料をお配りいたします"],"a":3,"why":"自分の動作には「お配りいたします」。"},
-{"id":"q051","t":3,"tag":"meeting","who":"bucho","scene":"部長が会議で説明したことを伝える。","q":"正しい言い方は？","c":["部長が説明申しました","部長が説明させていただきました","部長がご説明になりました","部長がご説明いたしました"],"a":2,"why":"相手の動作には「ご説明になる」（尊敬）。「いたす」は自分の動作。"},
-{"id":"q052","t":3,"tag":"meeting","who":"bucho","scene":"会議で部長から質問を受けた。","q":"正しい言い方は？","c":["お答えさせていただかれます","ご質問にお答えいたします","質問に答えますね","ご質問にお答えなさいます"],"a":1,"why":"自分の回答には「お答えいたします」。"},
-{"id":"q053","t":3,"tag":"meeting","who":"bucho","scene":"会議で部長に予算の承認を求める。","q":"正しい言い方は？","c":["ご承認いただけますでしょうか","承認してください","ご承認なさいますか","承認させていただきます"],"a":0,"why":"承認を求める形は「ご承認いただけますでしょうか」。自分で承認する言い方は誤り。"},
-{"id":"q054","t":3,"tag":"meeting","who":"bucho","scene":"部長を迎えて会議を始める。","q":"正しい言い方は？","c":["会議を始めなさいます","会議を始めさせていただかれます","会議が始まりますよ","それでは会議を始めさせていただきます"],"a":3,"why":"「始めさせていただきます」が改まった開始の言葉。"},
-{"id":"q055","t":3,"tag":"meeting","who":"bucho","scene":"部長に資料を見せる。","q":"正しい言い方は？","c":["資料をご覧なさいます","資料を見させてください","資料をご覧ください","資料を拝見ください"],"a":2,"why":"相手に見せる時は「ご覧ください」。「拝見」は自分が見る動作。"},
-{"id":"q056","t":3,"tag":"meeting","who":"bucho","scene":"会議で部長に数字の誤りを訂正して伝える。","q":"正しい言い方は？","c":["数字が間違ってました","先ほどの数字を訂正させていただきます","数字を訂正なさいます","訂正させていただかれます"],"a":1,"why":"「訂正させていただきます」が丁寧な訂正の言い方。"},
-{"id":"q057","t":3,"tag":"meeting","who":"bucho","scene":"会議で部長の意見を求める。","q":"正しい言い方は？","c":["部長のご意見をお聞かせいただけますでしょうか","意見を聞かせてください","ご意見を申してください","ご意見をお聞きなさいますか"],"a":0,"why":"意見を求める形は「ご意見をお聞かせいただけますでしょうか」。"},
-{"id":"q058","t":3,"tag":"meeting","who":"bucho","scene":"会議の結論を部長にまとめて述べる。","q":"正しい言い方は？","c":["結論を申されます","結論でいらっしゃいます","結論を言わせていただかれます","本日の結論を申し上げます"],"a":3,"why":"自分の発言には謙譲語「申し上げます」。"},
-{"id":"q128","t":3,"tag":"meeting","who":"bucho","scene":"会議で部長に来期の目標を説明する。","q":"正しい言い方は？","c":["来期の目標をご説明いたします","来期の目標をご説明なさいます","目標を説明させていただかれます","来期の目標でございますか"],"a":0,"why":"自分の説明には「ご説明いたします」。「なさる」は相手の動作。"},
-{"id":"q129","t":3,"tag":"report","who":"bucho","scene":"部長に決裁書類を渡す。","q":"添える言葉は？","c":["決裁をお願いいたします","決裁なさいますか","決裁させていただきます","決裁してください"],"a":0,"why":"決裁を仰ぐ際は「決裁をお願いいたします」。「決裁させていただく」は自分が決裁する意味。"},
-{"id":"q130","t":3,"tag":"report","who":"bucho","scene":"部長に会議への同席の許可を求める。","q":"正しい言い方は？","c":["同席させていただけますでしょうか","同席なさいますか","同席させていただかれますか","同席していいですかね"],"a":0,"why":"許可を求める形は「同席させていただけますでしょうか」。"},
-/* ---- 相手: 専務（役員） (13問) ---- */
-{"id":"q073","t":4,"tag":"meeting","who":"senmu","scene":"役員会で専務の発言を伝える。","q":"二重敬語になっていないのは？","c":["専務がおっしゃいました","専務がおっしゃられました","専務が申されました","専務がお言いになりました"],"a":0,"why":"「おっしゃる」自体が尊敬語。「おっしゃられる」は尊敬語を重ねた二重敬語。"},
-{"id":"q074","t":4,"tag":"meeting","who":"senmu","scene":"役員会の資料を読ませてもらう。","q":"「さ」が余分でない正しい形は？","c":["行かさせていただきます","読ませていただきます","書かさせていただきます","読まさせていただきます"],"a":1,"why":"五段活用の動詞に「さ」は付けない（さ入れ言葉）。「読ませていただく」が正しい。"},
-{"id":"q075","t":4,"tag":"meeting","who":"senmu","scene":"役員会を中座して先に帰る。","q":"正しい言い方は？","c":["失礼させてございます","お先に失礼なさいます","帰らさせていただきます","お先に失礼させていただきます"],"a":3,"why":"許可を得た行為に「させていただく」。「帰らさせ」は余分な「さ」が入った誤り。"},
-{"id":"q076","t":4,"tag":"meeting","who":"senmu","scene":"専務に経営数字を報告する。","q":"正しい言い方は？","c":["増益させていただきました","営業利益は前年比で増益となっております","増益でいらっしゃいます","増益なさいました"],"a":1,"why":"数字の報告は「〜となっております」。物事に尊敬語は使わない。"},
-{"id":"q077","t":4,"tag":"meeting","who":"senmu","scene":"専務の指摘に答える。","q":"正しい言い方は？","c":["ご指摘の点について、ご説明申し上げます","ご指摘を説明なさいます","ご指摘について申されます","説明させていただかれます"],"a":0,"why":"自分の説明には「ご説明申し上げます」。"},
-{"id":"q078","t":4,"tag":"meeting","who":"senmu","scene":"専務に案件の検討を仰ぐ。","q":"正しい言い方は？","c":["検討しといてください","ご検討なさいますよう","検討させていただきます","ご検討のほど、よろしくお願い申し上げます"],"a":3,"why":"検討を仰ぐ形は「ご検討のほど、よろしくお願い申し上げます」。"},
-{"id":"q079","t":4,"tag":"meeting","who":"senmu","scene":"専務が会議に出席したことを伝える。","q":"正しい言い方は？","c":["専務が出席申しました","専務がご出席させていただきました","専務がご出席になりました","専務がご出席いたしました"],"a":2,"why":"相手の出席には「ご出席になる」（尊敬）。「いたす」は自分の動作。"},
-{"id":"q080","t":4,"tag":"meeting","who":"senmu","scene":"役員会で予算案を提示する。","q":"正しい言い方は？","c":["予算案でいらっしゃいます","予算案をご提示いたします","予算案をご提示なさいます","予算案を提示させていただかれます"],"a":1,"why":"自分の提示には「ご提示いたします」。"},
-{"id":"q081","t":4,"tag":"meeting","who":"senmu","scene":"役員会資料の誤りを謝る。","q":"正しい言い方は？","c":["資料に誤りがございました。深くお詫び申し上げます","資料間違ってました、すいません","誤りでいらっしゃいました","お詫びなさいます"],"a":0,"why":"改まった謝罪は「深くお詫び申し上げます」。"},
-{"id":"q082","t":4,"tag":"meeting","who":"senmu","scene":"専務に経営方針を尋ねる。","q":"正しい言い方は？","c":["方針を言ってください","方針を申してください","方針をお聞きなさいますか","経営方針をお聞かせいただけますでしょうか"],"a":3,"why":"方針を尋ねる形は「お聞かせいただけますでしょうか」。"},
-{"id":"q084","t":4,"tag":"exec","who":"senmu","scene":"専務への手紙。「拝啓」で始めた場合の結び。","q":"正しい結びの言葉は？","c":["以上です","草々","敬具","かしこ"],"a":2,"why":"「拝啓」には「敬具」。「草々」は「前略」と対になる。"},
-{"id":"q088","t":4,"tag":"exec","who":"senmu","scene":"専務に褒められた。","q":"恐縮の気持ちを表す正しい言い方は？","c":["恐れ入ります","恐縮でいらっしゃいます","恐れなさいます","恐縮いたされます"],"a":0,"why":"「恐れ入ります」が感謝・恐縮を表す定型表現。"},
-{"id":"q092","t":4,"tag":"exec","who":"senmu","scene":"専務を見送る。","q":"正しい言い方は？","c":["貴重なお時間でいらっしゃいました","本日は貴重なお時間をいただき、ありがとうございました","今日はどうもでした","お時間をいただかれまして"],"a":1,"why":"見送りの感謝は「貴重なお時間をいただき、ありがとうございました」。"},
-/* ---- 相手: 取引先・受付（訪問側） (13問) ---- */
-{"id":"q029","t":2,"tag":"reception","who":"uketsuke","scene":"取引先に着いて、受付で挨拶する。","q":"正しい挨拶は？","c":["お世話になっております","どうも、来ました","お世話でいらっしゃいます","お世話様です"],"a":0,"why":"取引先への挨拶は「お世話になっております」が定型。"},
-{"id":"q030","t":2,"tag":"reception","who":"uketsuke","scene":"受付で来訪の要件を伝える。","q":"正しい言い方は？","c":["ゴトウさんと約束してます","ゴトウ様にお約束なさいました","約束させていただかれております","担当のゴトウ様とお約束をいただいております"],"a":3,"why":"「お約束をいただいております」が丁寧。相手に「なさる」を付けた形は不自然。"},
-{"id":"q031","t":2,"tag":"reception","who":"uketsuke","scene":"受付で名刺を渡す。","q":"添える言葉は？","c":["田中でいらっしゃいます","田中と申されます","営業部の田中と申します","田中様と申します"],"a":2,"why":"名刺を渡す際は部署と名前を「〜と申します」と名乗る。"},
-{"id":"q032","t":2,"tag":"reception","who":"uketsuke","scene":"受付で担当者の取り次ぎを頼む。","q":"丁寧な頼み方は？","c":["ゴトウ様を呼ばせていただきます","担当のゴトウ様をお願いできますでしょうか","ゴトウさん呼んでください","ゴトウ様をお呼びなさいますか"],"a":1,"why":"取り次ぎの依頼は「〜をお願いできますでしょうか」。"},
-{"id":"q034","t":2,"tag":"reception","who":"uketsuke","scene":"受付で会議室へ案内される。","q":"お礼の言い方は？","c":["案内どうもです","ご案内なさいまして","案内させていただきありがとうございます","ご案内ありがとうございます"],"a":3,"why":"案内してもらった感謝は「ご案内ありがとうございます」。"},
-{"id":"q035","t":2,"tag":"reception","who":"uketsuke","scene":"受付で少し待つよう言われた。","q":"返事として正しいのは？","c":["お待ちなさいます","待たせていただきます","承知いたしました","待ってますね"],"a":2,"why":"目上・取引先への返事は「承知いたしました」。"},
-{"id":"q131","t":2,"tag":"reception","who":"uketsuke","scene":"受付で担当者不在を告げられた。伝言を頼む。","q":"丁寧な頼み方は？","c":["伝言をお願いできますでしょうか","伝言なさいますか","伝言させていただきますか","伝言しといてください"],"a":0,"why":"受付への依頼は「伝言をお願いできますでしょうか」。"},
-{"id":"q132","t":2,"tag":"reception","who":"uketsuke","scene":"訪問に遅れそうで、受付に電話する。","q":"正しい言い方は？","c":["申し訳ございません、10分ほど遅れます","遅れますんで","お遅れいたします","遅れさせていただきます"],"a":0,"why":"遅れる連絡は謝罪を添えて「申し訳ございません、〜遅れます」。"},
-{"id":"q133","t":2,"tag":"reception","who":"uketsuke","scene":"受付で待合室に通された。","q":"返事として正しいのは？","c":["ありがとうございます。こちらでお待ちいたします","待たせていただきます","お待ちなさいます","待ってます"],"a":0,"why":"案内への感謝と「お待ちいたします」が丁寧。「なさる」は相手の動作。"},
-{"id":"q134","t":2,"tag":"reception","who":"uketsuke","scene":"受付で駐車場の場所を尋ねる。","q":"丁寧な聞き方は？","c":["駐車場はどちらでしょうか","駐車場どこですか","駐車場でいらっしゃいますか","駐車場をお伺いいたします"],"a":0,"why":"場所を尋ねる際は「どちらでしょうか」。物事に「いらっしゃいますか」は使わない。"},
-{"id":"q135","t":2,"tag":"reception","who":"uketsuke","scene":"名刺を切らして受付で謝る。","q":"正しい言い方は？","c":["名刺を切らしており、申し訳ございません","名刺ないんです","名刺を切らしておりますでございます","名刺がございませんでいらっしゃいます"],"a":0,"why":"謝罪は「申し訳ございません」。「おりますでございます」は丁寧語の重ねた誤り。"},
-{"id":"q136","t":2,"tag":"reception","who":"uketsuke","scene":"帰り際、受付に挨拶する。","q":"正しい挨拶は？","c":["本日はありがとうございました","どうもでした","お疲れ様でした","ありがとうございましたです"],"a":0,"why":"取引先の受付への挨拶は「本日はありがとうございました」。「お疲れ様」は社内向け。"},
-{"id":"q137","t":2,"tag":"reception","who":"uketsuke","scene":"受付でエレベーターを譲られた。","q":"返事として正しいのは？","c":["ありがとうございます。失礼いたします","どうもです","お先にどうぞなさいます","失礼でございますか"],"a":0,"why":"譲られた際は感謝を述べて「失礼いたします」。"},
-/* ---- 相手: 取引先・担当 (14問) ---- */
-{"id":"q036","t":3,"tag":"reception","who":"tantou","scene":"電話で、取引先の新しい担当者の名前を聞き取る。","q":"丁寧な聞き方は？","c":["お名前でいらっしゃいますか","失礼ですが、お名前をお伺いしてもよろしいでしょうか","名前は？","お名前を申してください"],"a":1,"why":"「失礼ですが、お名前をお伺いしてもよろしいでしょうか」が定型。"},
-{"id":"q040","t":3,"tag":"reception","who":"tantou","scene":"取引先の担当者からの電話を、自社の担当者につなぐ。","q":"正しい言い方は？","c":["担当におつなぎでございます","少々お待ちくださいませ、担当におつなぎいたします","つなぎますね","おつなぎなさいます"],"a":1,"why":"「少々お待ちくださいませ」が電話取り次ぎの定型。"},
-{"id":"q059","t":3,"tag":"deal","who":"tantou","scene":"商談で取引先の担当者が説明をした。","q":"正しい言い方は？","c":["担当者がお話しいたしました","担当者がお話しになりました","担当者が申し上げました","担当者が申しました"],"a":1,"why":"相手の動作には「お話しになる」（尊敬）。「申し上げる」「いたす」は謙譲で自分の動作。"},
-{"id":"q060","t":3,"tag":"deal","who":"tantou","scene":"取引先の担当者に対応をお願いするメール。","q":"丁寧な依頼は？","c":["ご対応いただけますでしょうか","対応してくれますか","対応しといてください","ご対応なさいますか"],"a":0,"why":"「ご対応いただけますでしょうか」が丁寧な依頼形。"},
-{"id":"q062","t":3,"tag":"deal","who":"tantou","scene":"取引先の担当者に見積もりを送る。","q":"添え書きとして正しいのは？","c":["見積もりを送りますね","お見積もりをお送りなさいます","見積もりを送らせていただかれます","お見積もりをお送りいたします"],"a":3,"why":"自分の動作には「お送りいたします」。"},
-{"id":"q063","t":3,"tag":"deal","who":"tantou","scene":"取引先の担当者に納期を伝える。","q":"正しい言い方は？","c":["納期は来週金曜日でいらっしゃいます","納期を予定なさいました","納期は来週金曜日を予定しております","納期は来週金曜ですよ"],"a":2,"why":"予定を伝える形は「〜を予定しております」。"},
-{"id":"q065","t":3,"tag":"deal","who":"tantou","scene":"商談で担当者の要望を聞く。","q":"正しい言い方は？","c":["ご要望をお聞かせいただけますでしょうか","要望を言ってください","ご要望を申してください","ご要望をお聞きなさいますか"],"a":0,"why":"要望を聞く形は「ご要望をお聞かせいただけますでしょうか」。"},
-{"id":"q067","t":3,"tag":"deal","who":"tantou","scene":"担当者へのメールに資料を添付して送る。","q":"添え書きとして正しいのは？","c":["資料を添付なさいました","ご確認なさいますよう","資料を添付いたしましたので、ご確認ください","資料添付しました、見てください"],"a":2,"why":"「添付いたしましたので、ご確認ください」が定型。"},
-{"id":"q069","t":3,"tag":"deal","who":"tantou","scene":"担当者の提案に感謝する。","q":"正しい言い方は？","c":["ご提案いただき、ありがとうございます","提案どうもです","ご提案なさいましてありがとう","ご提案させていただきありがとうございます"],"a":0,"why":"提案してもらった感謝は「ご提案いただき」。「させていただき」は自分が提案した意味になる。"},
-{"id":"q070","t":3,"tag":"deal","who":"tantou","scene":"担当者に訪問日程の調整をお願いする。","q":"正しい言い方は？","c":["都合いい日を教えて","ご都合をお知らせなさいますか","日時をお知らせさせていただきますか","ご都合のよい日時をお知らせいただけますでしょうか"],"a":3,"why":"日程調整は「ご都合のよい日時をお知らせいただけますでしょうか」。"},
-{"id":"q072","t":3,"tag":"deal","who":"tantou","scene":"明日、取引先の担当が来社する。","q":"正しい言い方は？","c":["明日参られると伺っております","明日、御社からお越しになると伺っております","明日来るそうです","明日お越しなさいますと申しております"],"a":1,"why":"「お越しになる」は尊敬、「伺う」は聞くの謙譲。「参られる」は相手には不適切。"},
-{"id":"q138","t":3,"tag":"deal","who":"tantou","scene":"取引先の担当者に資料の再送を頼む。","q":"丁寧な依頼は？","c":["資料を再送していただけますでしょうか","再送なさいますか","再送させていただきますか","もう一回送ってください"],"a":0,"why":"相手にしてもらう依頼は「再送していただけますでしょうか」。"},
-{"id":"q139","t":3,"tag":"deal","who":"tantou","scene":"取引先の担当者に打ち合わせのお礼を伝える。","q":"正しい言い方は？","c":["本日はお時間をいただき、ありがとうございました","時間どうもでした","お時間をいただかれました","ありがとうございましたです"],"a":0,"why":"お礼は「お時間をいただき、ありがとうございました」。"},
-{"id":"q140","t":3,"tag":"deal","who":"tantou","scene":"取引先の担当者に請求書を送る。","q":"添え書きとして正しいのは？","c":["請求書をお送りいたします","請求書をお送りなさいます","請求書を送らせていただかれます","請求書でございますか"],"a":0,"why":"自分の送付には「お送りいたします」。「なさる」は相手の動作。"},
-/* ---- 相手: 取引先・課長 (13問) ---- */
-{"id":"q033","t":3,"tag":"reception","who":"tkacho","scene":"取引先の課長から電話。自社の課長は不在だ。","q":"取り次ぎの言い方は？","c":["鈴木課長様は席を外していらっしゃいます","鈴木課長はお留守です","課長様は不在でございます","課長の鈴木は席を外しております"],"a":3,"why":"社外の人に対して身内（自社の課長）に敬称や尊敬語は使わない。「おります」は謙譲。"},
-{"id":"q037","t":3,"tag":"reception","who":"tkacho","scene":"取引先の課長が来社し、お茶を出す。","q":"添える言葉は？","c":["お茶をお持ちいたしました","お茶を持ってきましたよ","お茶をお持ちなさいました","お茶でございますか"],"a":0,"why":"自分の動作には「お持ちいたしました」。「なさる」は相手の動作。"},
-{"id":"q038","t":3,"tag":"reception","who":"tkacho","scene":"帰る取引先の課長を見送る。","q":"正しい挨拶は？","c":["どうもでした","ありがとうございましたです","お疲れ様でした","本日はありがとうございました"],"a":3,"why":"来客への見送りは「本日はありがとうございました」。「お疲れ様」は社内向け。"},
-{"id":"q039","t":3,"tag":"reception","who":"tkacho","scene":"アポなしで来た取引先の課長に、自社の担当不在を伝える。","q":"正しい言い方は？","c":["担当は不在でいらっしゃいます","あいにく担当がお留守です","あいにく担当の者が不在でございます","担当いません"],"a":2,"why":"身内に尊敬語は使わない。「あいにく〜でございます」が丁寧。"},
-{"id":"q061","t":3,"tag":"deal","who":"tkacho","scene":"納品ミスをして取引先の課長に謝る。","q":"改まった謝罪は？","c":["すいません","申し訳ございません","ごめんなさい","悪かったです"],"a":1,"why":"改まった謝罪は「申し訳ございません」。「すいません」は「すみません」のくだけた形。"},
-{"id":"q064","t":3,"tag":"deal","who":"tkacho","scene":"納期遅れを取引先の課長に謝る。","q":"正しい言い方は？","c":["納期を遅らせていただきます","納期が遅れ、誠に申し訳ございません","納期遅れます、すいません","納期が遅れでいらっしゃいます"],"a":1,"why":"謝罪は「誠に申し訳ございません」。勝手に遅らせる言い方はNG。"},
-{"id":"q066","t":3,"tag":"deal","who":"tkacho","scene":"取引先の課長に自社の担当を紹介する。","q":"正しい言い方は？","c":["担当の佐藤様でございます","佐藤担当がいらっしゃいます","担当の佐藤様です","担当の佐藤でございます"],"a":3,"why":"社外への紹介では身内に敬称を付けない。"},
-{"id":"q068","t":3,"tag":"deal","who":"tkacho","scene":"取引先の課長に価格の交渉を持ちかける。","q":"正しい言い方は？","c":["相談させていただかれますか","価格についてご相談させていただけますでしょうか","値引きしてください","価格をご相談なさいますか"],"a":1,"why":"交渉の切り出しは「ご相談させていただけますでしょうか」。"},
-{"id":"q071","t":3,"tag":"deal","who":"tkacho","scene":"取引先の課長に契約書の確認をお願いする。","q":"正しい言い方は？","c":["契約書をご確認なさいますか","契約書を確認させていただきますか","契約書の内容をご確認いただけますでしょうか","契約書見てください"],"a":2,"why":"確認の依頼は「ご確認いただけますでしょうか」。"},
-{"id":"q141","t":3,"tag":"deal","who":"tkacho","scene":"取引先の課長に提案の検討を頼む。","q":"丁寧な依頼は？","c":["ご検討いただけますでしょうか","ご検討なさいますか","検討させていただきますか","検討してください"],"a":0,"why":"相手にしてもらう依頼は「ご検討いただけますでしょうか」。"},
-{"id":"q142","t":3,"tag":"deal","who":"tkacho","scene":"取引先の課長に新製品を説明する。","q":"正しい言い方は？","c":["新製品についてご説明いたします","新製品をご説明なさいます","新製品を説明させていただかれます","新製品でございますか"],"a":0,"why":"自分の説明には「ご説明いたします」。"},
-{"id":"q143","t":3,"tag":"deal","who":"tkacho","scene":"取引先の課長から指摘を受けた。","q":"正しい言い方は？","c":["ご指摘ありがとうございます。改善いたします","指摘どうもです","ご指摘なさいまして","改善させていただかれます"],"a":0,"why":"指摘への返答は感謝と「改善いたします」。"},
-{"id":"q144","t":3,"tag":"deal","who":"tkacho","scene":"取引先の課長に次回訪問の約束をする。","q":"正しい言い方は？","c":["来週、改めてお伺いいたします","来週、お伺いなさいます","来週、伺わせていただかれます","来週行きますね"],"a":0,"why":"自分の訪問には謙譲語「お伺いいたします」。"},
-/* ---- 相手: 取引先・部長 (13問) ---- */
-{"id":"q093","t":4,"tag":"deal","who":"tbucho","scene":"取引先の部長に提案内容を説明する。","q":"正しい言い方は？","c":["ご提案の内容について、ご説明申し上げます","ご説明なさいます","ご説明させていただかれます","説明申されます"],"a":0,"why":"自分の説明には「ご説明申し上げます」。"},
-{"id":"q094","t":4,"tag":"deal","who":"tbucho","scene":"取引先の部長に条件の相談を持ちかける。","q":"正しい言い方は？","c":["ご相談なさいます","相談させていただかれます","ご相談でいらっしゃいます","条件につきましては、改めてご相談申し上げます"],"a":3,"why":"相談を持ちかける形は「ご相談申し上げます」。"},
-{"id":"q095","t":4,"tag":"deal","who":"tbucho","scene":"取引先の部長に決裁を仰ぐ。","q":"正しい言い方は？","c":["ご決裁なさいますか","決裁させていただきます","ご決裁いただけますでしょうか","決裁してください"],"a":2,"why":"決裁を仰ぐ形は「ご決裁いただけますでしょうか」。自分で決裁する言い方は誤り。"},
-{"id":"q096","t":4,"tag":"deal","who":"tbucho","scene":"取引先の部長と契約締結の挨拶をする。","q":"正しい言い方は？","c":["ご契約させていただきありがとうございます","このたびはご契約いただき、誠にありがとうございます","契約どうもです","ご契約なさいまして"],"a":1,"why":"契約してもらった感謝は「ご契約いただき」。"},
-{"id":"q097","t":4,"tag":"deal","who":"tbucho","scene":"取引先の部長が来社したことを伝える。","q":"正しい言い方は？","c":["部長がお越しになりました","部長が参られました","部長が伺いました","部長がお越しさせていただきました"],"a":0,"why":"相手の来訪には「お越しになる」（尊敬）。「参る」「伺う」は謙譲で自分の動作。"},
-{"id":"q098","t":4,"tag":"deal","who":"tbucho","scene":"取引先の部長に見積もりの有効期限を伝える。","q":"正しい言い方は？","c":["有効期限は今月末ですよ","有効期限でいらっしゃいます","有効期限を予定なさいました","お見積もりの有効期限は今月末までとなっております"],"a":3,"why":"期限を伝える形は「〜までとなっております」。"},
-{"id":"q145","t":4,"tag":"deal","who":"tbucho","scene":"取引先の部長に提案書を送る。","q":"添え書きとして正しいのは？","c":["提案書をお送りいたしますので、ご査収ください","提案書をご査収なさいます","提案書を送らせていただかれます","提案書でございますか"],"a":0,"why":"書類送付の添え書きは「ご査収ください」。「なさる」は相手の動作だが形が不自然。"},
-{"id":"q146","t":4,"tag":"deal","who":"tbucho","scene":"取引先の部長に日程変更を謝る。","q":"正しい言い方は？","c":["日程変更となり、誠に申し訳ございません","日程を変更させていただきます","日程が変わられました","すいません、日程変わります"],"a":0,"why":"変更の謝罪は「誠に申し訳ございません」。勝手に決める「させていただきます」は不適切。"},
-{"id":"q147","t":4,"tag":"deal","who":"tbucho","scene":"取引先の部長に報告書を提出する。","q":"正しい言い方は？","c":["報告書を提出いたします。ご査収のほどお願い申し上げます","報告書を提出なさいます","報告書を提出させていただかれます","報告書でございます"],"a":0,"why":"提出の際は「ご査収のほどお願い申し上げます」が改まった言い方。"},
-{"id":"q148","t":4,"tag":"deal","who":"tbucho","scene":"取引先の部長に同行者を紹介する。","q":"正しい言い方は？","c":["同行の佐藤でございます","同行の佐藤様です","同行の佐藤でいらっしゃいます","同行の佐藤と申されます"],"a":0,"why":"社外の人に対して身内に敬称や尊敬語は使わない。「でございます」が丁寧。"},
-{"id":"q149","t":4,"tag":"deal","who":"tbucho","scene":"取引先の部長からの指摘に答える。","q":"正しい言い方は？","c":["ご指摘の点、早急に対応いたします","ご指摘なさいまして","対応させていただかれます","分かりました、やります"],"a":0,"why":"指摘への返答は「早急に対応いたします」。"},
-{"id":"q150","t":4,"tag":"deal","who":"tbucho","scene":"取引先の部長に面談の機会を求める。","q":"丁寧な依頼は？","c":["面談の機会をいただけますでしょうか","面談なさいますか","面談させていただきますか","会ってください"],"a":0,"why":"機会を求める際は「面談の機会をいただけますでしょうか」。"},
-{"id":"q151","t":4,"tag":"deal","who":"tbucho","scene":"取引先の部長に契約条件の最終確認をする。","q":"正しい言い方は？","c":["契約条件について、最終確認をさせていただけますでしょうか","最終確認なさいますか","確認させていただかれますか","条件これでいいですか"],"a":0,"why":"許可を求める形は「確認をさせていただけますでしょうか」。"},
-/* ---- 相手: 取引先・常務 (13問) ---- */
-{"id":"q083","t":4,"tag":"exec","who":"joumu","scene":"取引先の常務に自社の部長を紹介する。","q":"正しい言い方は？","c":["山田部長がいらっしゃいます","部長の山田様です","部長の山田でございます","山田部長様でございます"],"a":2,"why":"社外への紹介では身内に敬称を付けない。「部長の山田でございます」が正しい。"},
-{"id":"q085","t":4,"tag":"exec","who":"joumu","scene":"常務との会話で、相手の会社を指す（話し言葉）。","q":"正しい言い方は？","c":["貴社","弊社","御社","当社"],"a":2,"why":"話し言葉では「御社」、書き言葉では「貴社」。「弊社」「当社」は自社のこと。"},
-{"id":"q086","t":4,"tag":"exec","who":"joumu","scene":"常務との会話で、自分の会社をへりくだって指す。","q":"正しい言い方は？","c":["貴社","御社様","弊社","御社"],"a":2,"why":"自社を謙譲に言うのは「弊社」。「御社」「貴社」は相手の会社。"},
-{"id":"q087","t":4,"tag":"exec","who":"joumu","scene":"常務に初めて連絡する。","q":"適切な挨拶は？","c":["お世話様です","毎度です","初めてご連絡いたします","いつもお世話になっております"],"a":2,"why":"面識のない相手に「いつもお世話になって」は不自然。「初めてご連絡いたします」が適切。"},
-{"id":"q089","t":4,"tag":"exec","who":"joumu","scene":"常務を食事に招く。","q":"正しい言い方は？","c":["ぜひ一度、お食事をご一緒させていただけますでしょうか","食事に行きましょう","お食事をご一緒なさいますか","ご一緒させていただかれますか"],"a":0,"why":"招待の形は「ご一緒させていただけますでしょうか」。"},
-{"id":"q090","t":4,"tag":"exec","who":"joumu","scene":"常務の来訪を迎える。","q":"正しい言い方は？","c":["今日はどうもです","お越しいただかれまして","お越しさせていただきありがとうございます","本日はお越しいただき、誠にありがとうございます"],"a":3,"why":"来てもらった感謝は「お越しいただき」。「させていただき」は自分が行く意味になる。"},
-{"id":"q091","t":4,"tag":"exec","who":"joumu","scene":"常務に名刺を渡して名乗る。","q":"正しい言い方は？","c":["田中でいらっしゃいます","田中と申されます","私、営業部の田中と申します","田中様と申します"],"a":2,"why":"名乗りは「〜と申します」。自分に「様」や尊敬語は使わない。"},
-{"id":"q152","t":4,"tag":"exec","who":"joumu","scene":"常務に経営方針を尋ねる。","q":"正しい言い方は？","c":["経営方針についてお聞かせいただけますでしょうか","お聞かせなさいますか","聞かせていただかれますか","方針を教えてください"],"a":0,"why":"方針を尋ねる形は「お聞かせいただけますでしょうか」。"},
-{"id":"q153","t":4,"tag":"exec","who":"joumu","scene":"常務への手紙。「前略」で始めた場合の結び。","q":"正しい結びの言葉は？","c":["草々","敬具","謹白","かしこ"],"a":0,"why":"「前略」には「草々」。「敬具」「謹白」は「拝啓」と対になる。"},
-{"id":"q154","t":4,"tag":"exec","who":"joumu","scene":"常務に面談のお礼を伝える。","q":"正しい言い方は？","c":["本日はお時間をいただき、誠にありがとうございました","時間どうもでした","お時間をいただかれました","ありがとうございましたです"],"a":0,"why":"お礼は「お時間をいただき、誠にありがとうございました」。"},
-{"id":"q155","t":4,"tag":"exec","who":"joumu","scene":"常務に資料を送る。","q":"添え書きとして正しいのは？","c":["資料をお送りいたします。ご査収ください","資料をご査収なさいます","資料を送らせていただかれます","資料でございますか"],"a":0,"why":"書類送付の添え書きは「ご査収ください」。"},
-{"id":"q156","t":4,"tag":"exec","who":"joumu","scene":"常務に提案の承認を仰ぐ。","q":"正しい言い方は？","c":["ご承認いただけますでしょうか","ご承認なさいますか","承認させていただきますか","承認してください"],"a":0,"why":"承認を仰ぐ際は「ご承認いただけますでしょうか」。"},
-{"id":"q157","t":4,"tag":"exec","who":"joumu","scene":"常務を見送る。","q":"正しい言い方は？","c":["本日はありがとうございました。またのご来社をお待ち申し上げております","また来てください","お待ちなさいます","ありがとうございましたです"],"a":0,"why":"見送りは「またのご来社をお待ち申し上げております」が改まった言い方。"},
-/* ---- 相手: 取引先・社長 (14問) ---- */
-{"id":"q099","t":5,"tag":"exec","who":"shacho","scene":"社長の前で意見を述べる。","q":"改まった切り出しは？","c":["僭越ながらおっしゃいます","恐れ多くも申されます","僭越ながら、申し上げます","生意気ですが言います"],"a":2,"why":"「僭越ながら申し上げます」が目上に意見を述べる際の定型。"},
-{"id":"q100","t":5,"tag":"exec","who":"shacho","scene":"社長へのお礼の手紙で配慮に感謝する。","q":"正しい言い方は？","c":["ご高配させていただき","ご高配をいただかれて","格別のご高配を賜り、厚く御礼申し上げます","ご高配なさいまして"],"a":2,"why":"「賜る」は「もらう」の謙譲語。「ご高配を賜り」が定型表現。"},
-{"id":"q101","t":5,"tag":"exec","who":"shacho","scene":"社長から重要書類を受け取ったことを伝える。","q":"正しい言い方は？","c":["拝受なさいました","お受け取りになりました","確かに拝受いたしました","拝受でいらっしゃいます"],"a":2,"why":"「拝受する」は「受け取る」の謙譲語。自分の動作に使う。"},
-{"id":"q102","t":5,"tag":"exec","who":"shacho","scene":"社長に資料をメールで送る。","q":"添え書きとして正しいのは？","c":["ご査収なさいますよう","査収のほどお願いしますね","ご査収のほど、よろしくお願いいたします","査収しといてください"],"a":2,"why":"「ご査収のほど、よろしくお願いいたします」が文書の定型。"},
-{"id":"q103","t":5,"tag":"exec","who":"shacho","scene":"社長に検討をお願いする手紙。","q":"正しい言い方は？","c":["幸甚なさいます","幸甚いたされます","ご検討いただけますと幸甚に存じます","幸甚でいらっしゃいます"],"a":2,"why":"「幸甚に存じます」は「大変ありがたく思います」という改まった表現。"},
-{"id":"q104","t":5,"tag":"exec","who":"shacho","scene":"社長からの依頼をやむを得ずお断りする。","q":"正しい言い方は？","c":["悪しからずなさいます","悪しからず了承しといて","悪しからずご了承ください","悪しからずでございます"],"a":2,"why":"「悪しからずご了承ください」は、悪く思わないでほしいと頼む定型表現。"},
-{"id":"q105","t":5,"tag":"exec","who":"shacho","scene":"久しぶりに社長に会って挨拶する（改まった場）。","q":"正しい言い方は？","c":["拝眉なさいまして","拝眉でいらっしゃいます","拝眉の上、ご挨拶申し上げます","拝眉させていただかれます"],"a":2,"why":"「拝眉」はお目にかかること。「拝眉の上、ご挨拶申し上げます」が定型。"},
-{"id":"q106","t":5,"tag":"exec","who":"shacho","scene":"社長への手紙の結びで健康を気遣う。","q":"正しい言い方は？","c":["ご自愛いただけますよう","自愛でございます","どうぞご自愛ください","自愛しといてください"],"a":2,"why":"「ご自愛ください」は相手の健康を願う結びの定型表現。"},
-{"id":"q107","t":5,"tag":"exec","who":"shacho","scene":"社長の意向を尋ねる。","q":"正しい言い方は？","c":["ご意向を申してください","ご意向をお伺いなさいますか","社長のご意向をお伺いできますでしょうか","意向を言ってください"],"a":2,"why":"意向を尋ねる形は「ご意向をお伺いできますでしょうか」。"},
-{"id":"q108","t":5,"tag":"exec","who":"shacho","scene":"式典で社長に招かれた感謝を述べる。","q":"正しい言い方は？","c":["お招きさせていただきありがとうございます","本日はお招きいただき、誠にありがとうございます","招いてくれてどうも","お招きなさいまして"],"a":1,"why":"招いてもらった感謝は「お招きいただき」。"},
-{"id":"q109","t":5,"tag":"exec","who":"shacho","scene":"社長への手紙で日頃の厚情に感謝する。","q":"正しい言い方は？","c":["日頃より格別のご厚情を賜り、厚く御礼申し上げます","ご厚情なさいまして","ご厚情させていただき","ご厚情でいらっしゃいます"],"a":0,"why":"「ご厚情を賜り、厚く御礼申し上げます」が定型表現。"},
-{"id":"q110","t":5,"tag":"exec","who":"shacho","scene":"社長への手紙の結びで健勝を祈る。","q":"正しい言い方は？","c":["ご健勝なさいます","ご健勝させていただきます","ご健勝でいらっしゃいます","末筆ながら、社長のご健勝をお祈り申し上げます"],"a":3,"why":"「末筆ながら、ご健勝をお祈り申し上げます」が結びの定型。"},
-{"id":"q111","t":5,"tag":"exec","who":"shacho","scene":"社長に報告の機会を求める。","q":"正しい言い方は？","c":["ご報告なさいますか","機会を賜らさせていただきます","ご報告の機会を賜れますでしょうか","報告させてください"],"a":2,"why":"機会をもらう形は「機会を賜れますでしょうか」。「賜らさせ」はさ入れ言葉。"},
-{"id":"q112","t":5,"tag":"exec","who":"shacho","scene":"社長を会場へ案内する。","q":"正しい言い方は？","c":["会場でいらっしゃいます","こちらが会場でございます。ご案内申し上げます","ご案内なさいます","案内させていただかれます"],"a":1,"why":"案内は「ご案内申し上げます」。場所に「いらっしゃいます」は使わない。"}
+var WEAPONS = [
+{id:"w1",ic:"🖊️",name:"支給のボールペン",price:0,atk:0,desc:"初期装備。言葉はペンより強し。"},
+{id:"w2",ic:"✒️",name:"万年筆『拝啓』",price:120000,atk:7,desc:"攻撃力+7。手紙の書き出しが冴える。"},
+{id:"w3",ic:"🖋️",name:"黄金の万年筆『敬具』",price:450000,atk:15,desc:"攻撃力+15。締めの言葉に重みが出る。"},
+{id:"w4",ic:"⚔️",name:"伝説のペン『至高の謙譲』",price:1200000,atk:26,desc:"攻撃力+26。へりくだるほど強くなる剣。"}
 ];
+var ARMORS = [
+{id:"a1",ic:"👕",name:"量販店のスーツ",price:0,def:0,desc:"初期装備。サイズは少し大きい。"},
+{id:"a2",ic:"👔",name:"ブランドスーツ",price:150000,def:5,desc:"防御+5。見た目の説得力が違う。"},
+{id:"a3",ic:"🧥",name:"オーダーメイドスーツ",price:550000,def:10,desc:"防御+10。無礼な言葉を跳ね返す。"},
+{id:"a4",ic:"👑",name:"魔王討伐者の礼装",price:1500000,def:17,desc:"防御+17。着るだけで場が締まる。"}
+];
+var SKILLS = [
+{id:"s_hint",ic:"👀",name:"空気を読む",price:180000,desc:"毎バトル1回、無料で選択肢を2つ消せる。"},
+{id:"s_shield",ic:"🙇",name:"謝罪の盾",price:250000,desc:"毎バトル最初の誤答はダメージ0。「申し訳ございません！」"},
+{id:"s_crit",ic:"⚡",name:"早口の心得",price:300000,desc:"会心率+15%。速く丁寧に。"},
+{id:"s_gauge",ic:"🔥",name:"敬意の泉",price:350000,desc:"敬意ゲージの溜まりが50%速くなる。"},
+{id:"s_exp",ic:"📚",name:"資格マニア",price:400000,desc:"経験値+30%。勉強は裏切らない。"},
+{id:"s_pay",ic:"🤝",name:"交渉術",price:500000,desc:"勝利時の給与+30%。"}
+];
+var ITEMS = [
+{id:"heal",ic:"🧃",name:"聖水エナジードリンク",price:20000,desc:"精神力を50回復。バトル中使用可。"},
+{id:"heal2",ic:"🍵",name:"部長の秘蔵のお茶",price:60000,desc:"精神力を全回復。バトル中使用可。"},
+{id:"hint",ic:"👀",name:"空気読みドリンク",price:30000,desc:"選択肢を2つ消す。バトル中使用可。"}
+];
+var STOCKS = [
+{id:"st1",name:"敬語堂ホールディングス",ic:"🏢",base:1000,vol:.14,desc:"老舗マナー企業。安定感あり。"},
+{id:"st2",name:"タメ口フーズ",ic:"🍔",base:600,vol:.30,desc:"若者向け飲食。値動きが激しい。"},
+{id:"st3",name:"ライオン丸重工",ic:"🦁",base:3000,vol:.22,desc:"魔王CEOの会社。倒すとどうなる？"}
+];
+var BIZ = [
+{lv:0,name:"自分の机",cost:0,div:0},
+{lv:1,name:"小さな部署",cost:200000,div:15000},
+{lv:2,name:"課に昇格",cost:500000,div:40000},
+{lv:3,name:"部に昇格",cost:1200000,div:100000},
+{lv:4,name:"子会社設立",cost:3000000,div:260000},
+{lv:5,name:"グループ企業",cost:8000000,div:700000}
+];
+var TITLES = [
+{id:"t_first",name:"初出勤",desc:"初めて敵を倒した",cond:function(s){return s.wins>=1}},
+{id:"t_combo10",name:"敬語の連撃",desc:"10コンボ達成",cond:function(s){return s.maxCombo>=10}},
+{id:"t_nodmg",name:"完璧な応対",desc:"ノーダメージで勝利",cond:function(s){return s.noDmgWins>=1}},
+{id:"t_rich",name:"億り人への道",desc:"所持金100万円突破",cond:function(s){return s.maxMoney>=1000000}},
+{id:"t_ally5",name:"人望の勇者",desc:"仲間を5人雇用",cond:function(s){return s.allies.length>=5}},
+{id:"t_zk50",name:"敬語コレクター",desc:"図鑑50問習得",cond:function(s){return Object.keys(s.mastered).length>=50}},
+{id:"t_zk100",name:"敬語マスター",desc:"図鑑100問習得",cond:function(s){return Object.keys(s.mastered).length>=100}},
+{id:"t_stock",name:"敏腕投資家",desc:"株式で合計50万円の利益",cond:function(s){return s.stockProfit>=500000}},
+{id:"t_biz",name:"起業家",desc:"事業をLv.3まで育てた",cond:function(s){return s.biz>=3}},
+{id:"t_clear",name:"ビジネシアの救世主",desc:"魔王CEOを倒した",cond:function(s){return!!s.clearedGame}},
+{id:"t_dark",name:"新魔王CEO",desc:"会社を乗っ取った",cond:function(s){return s.ending==="dark"}},
+{id:"t_ng",name:"二周目の勇者",desc:"強くてニューゲーム開始",cond:function(s){return s.ng>=1}}
+];
+var EVENTS = [
+{face:"🎉",title:"社内イベント：誕生日会",text:"同僚の誕生日会に誘われた。どうする？",
+choices:[{t:"全力で祝う（精神力+25）",fx:function(s){heal(25);return "みんな笑顔になった！"}},
+{t:"幹事を引き受ける（給与+¥30,000）",fx:function(s){gain(30000);return "幹事手当をもらった！"}},
+{t:"仕事に戻る（経験値+20）",fx:function(s){gainExp(20);return "集中して仕事が進んだ。"}}]},
+{face:"📈",title:"臨時ボーナス査定",text:"人事部から査定面談の連絡。アピールする？",
+choices:[{t:"敬語の上達をアピール（給与+¥50,000）",fx:function(s){gain(50000);return "査定アップ！"}},
+{t:"謙虚に辞退する（精神力+30）",fx:function(s){heal(30);return "心が洗われた。"}}]},
+{face:"🍜",title:"深夜のラーメン",text:"残業帰り、同僚がラーメンに誘ってきた。",
+choices:[{t:"付き合う（¥5,000・精神力全回復）",fx:function(s){if(s.money<5000)return "お金が足りなかった…";s.money-=5000;s.hp=maxHp();return "最高の一杯だった。"}},
+{t:"帰って寝る（精神力+20）",fx:function(s){heal(20);return "ぐっすり眠れた。"}}]},
+{face:"🧚",title:"敬語の精霊マナ",text:"「勇者さま、ご褒美に何がほしいですか？」",
+choices:[{t:"お金（給与+¥40,000）",fx:function(s){gain(40000);return "マナが小切手をくれた。"}},
+{t:"知識（経験値+35）",fx:function(s){gainExp(35);return "頭が冴え渡る！"}},
+{t:"回復（精神力+40）",fx:function(s){heal(40);return "光に包まれた。"}}]}
+];
+
 /* ================= 状態 ================= */
-var SAVE_KEY = "shakaijin_save_v1";
-var state = null;
-function newState() {
-  return { lv:1, exp:0, hp:50, money:0, cleared:{}, suit:0, expBuff:0, seen:[],
-           wins:0, correct:0, wrong:0, president:false, dead:false };
+var SAVE_KEY="shakaijin_save_v2";
+var state=null;
+function newState(keep){
+var s={lv:1,exp:0,hp:100,money:50000,cleared:{},seen:[],mastered:{},
+weapon:0,armor:0,skills:{},items:{heal:2,heal2:0,hint:1},allies:[],
+stocks:{},biz:0,wins:0,correct:0,wrong:0,maxCombo:0,noDmgWins:0,
+maxMoney:50000,stockProfit:0,titles:{},clearedGame:false,ending:null,ng:0,muted:false,started:false};
+STOCKS.forEach(function(st){s.stocks[st.id]={price:st.base,hold:0,avg:0,hist:[st.base]};});
+if(keep){s.mastered=keep.mastered;s.titles=keep.titles;s.ng=keep.ng;s.clearedGame=keep.clearedGame;s.ending=keep.ending;s.muted=keep.muted;}
+return s;
 }
-function maxHp() { return 50 + (state.lv - 1) * 6 + (state.bonusHp || 0); }
-function expNext(lv) { return 15 + 10 * lv; }
-function rankIdx() {
-  var idx = 0;
-  for (var i = 0; i < RANKS.length; i++) if (state.lv >= RANKS[i].lv) idx = i;
-  if (!state.president && idx > 6) idx = 6; /* 社長は最終ボス撃破で就任 */
-  return idx;
+function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(state));}catch(e){}}
+function load(){try{var r=localStorage.getItem(SAVE_KEY);return r?JSON.parse(r):null;}catch(e){return null;}}
+function allyFxSum(key){var v=0;state.allies.forEach(function(id){var e=ENEMIES.filter(function(x){return x.id===id})[0];if(e&&e.allyFx[key])v+=e.allyFx[key];});return v;}
+function maxHp(){return 100+(state.lv-1)*10+allyFxSum("maxhp");}
+function expNext(lv){return 40+lv*35;}
+function rank(){var r=RANKS[0];RANKS.forEach(function(x){if(state.lv>=x.lv)r=x;});return r;}
+function atkPow(){return 20+WEAPONS[state.weapon].atk+allyFxSum("atk");}
+function defPow(){return ARMORS[state.armor].def;}
+function yen(n){return "¥"+Math.round(n).toLocaleString("ja-JP");}
+function gain(n){state.money+=n;if(state.money>state.maxMoney)state.maxMoney=state.money;}
+function heal(n){state.hp=Math.min(maxHp(),state.hp+n);}
+function gainExp(n){
+var mult=1+(state.skills.s_exp?.30:0)+allyFxSum("exp");
+state.exp+=Math.round(n*mult);var ups=[];
+while(state.exp>=expNext(state.lv)){state.exp-=expNext(state.lv);state.lv++;state.hp=maxHp();
+var bonus=rank().salary;gain(bonus);ups.push("Lv."+state.lv+"「"+rank().name+"」に昇進！給与日ボーナス "+yen(bonus));}
+return ups;
 }
-function rank() { return RANKS[rankIdx()]; }
-function suitDef() {
-  var d = 0;
-  SHOP.forEach(function (it) { if (it.kind === "suit" && it.tier <= state.suit) d = it.def; });
-  return d;
+function checkTitles(){
+TITLES.forEach(function(t){if(!state.titles[t.id]&&t.cond(state)){state.titles[t.id]=1;toast("🏅 称号獲得「"+t.name+"」");sfx("title");}});
 }
-function expMult() {
-  var m = 1;
-  SHOP.forEach(function (it) { if (it.kind === "expbuff" && it.tier <= state.expBuff) m = it.mult; });
-  return m;
-}
-function yen(n) { return "¥" + n.toLocaleString("ja-JP"); }
-function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {} }
-function load() {
-  try {
-    var s = localStorage.getItem(SAVE_KEY);
-    if (!s) return null;
-    var o = JSON.parse(s);
-    if (!o || typeof o.lv !== "number") return null;
-    return o;
-  } catch (e) { return null; }
-}
-
 /* ================= 音 ================= */
-var audioCtx = null;
-function beep(freq, dur, type) {
-  try {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    var o = audioCtx.createOscillator(), g = audioCtx.createGain();
-    o.type = type || "sine"; o.frequency.value = freq;
-    g.gain.setValueAtTime(0.12, audioCtx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
-    o.connect(g); g.connect(audioCtx.destination);
-    o.start(); o.stop(audioCtx.currentTime + dur);
-  } catch (e) {}
+var AC=null;
+function sfx(kind){
+if(state&&state.muted)return;
+try{
+AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+var notes={hit:[660,880],crit:[880,1174,1568],hurt:[196,147],win:[523,659,784,1046],lose:[392,330,262,196],coin:[988,1319],title:[784,988,1174],ult:[523,784,1046,1568]}[kind]||[660];
+notes.forEach(function(f,i){var o=AC.createOscillator(),g=AC.createGain();o.type="triangle";o.frequency.value=f;
+g.gain.setValueAtTime(.12,AC.currentTime+i*.09);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+i*.09+.22);
+o.connect(g);g.connect(AC.destination);o.start(AC.currentTime+i*.09);o.stop(AC.currentTime+i*.09+.24);});
+}catch(e){}
 }
-function sndGood() { beep(880, .12); setTimeout(function(){ beep(1320, .16); }, 90); }
-function sndBad()  { beep(180, .25, "sawtooth"); }
-function sndWin()  { [523,659,784,1047].forEach(function(f,i){ setTimeout(function(){ beep(f,.22); }, i*130); }); }
-function sndLevel(){ [784,988,1175,1568].forEach(function(f,i){ setTimeout(function(){ beep(f,.25); }, i*110); }); }
-
 /* ================= 画面 ================= */
-function show(id) {
-  ["scr-title","scr-home","scr-shop","scr-battle","scr-result"].forEach(function (s) {
-    document.getElementById(s).classList.toggle("on", s === id);
-  });
-  window.scrollTo(0, 0);
+function $(id){return document.getElementById(id);}
+var curScreen="title";
+function show(name){
+curScreen=name;
+["title","map","battle","result","shop","zukan","status"].forEach(function(n){$("scr-"+n).classList.toggle("on",n===name);});
+var inGame=["map","shop","zukan","status"].indexOf(name)>=0;
+$("hud").classList.toggle("on",inGame||name==="battle"||name==="result");
+$("nav").classList.toggle("on",inGame);
+document.querySelectorAll("#nav button").forEach(function(b){b.classList.toggle("sel",b.dataset.go===name);});
+window.scrollTo(0,0);renderHud();
+if(name==="map")renderMap();if(name==="shop")renderShop();if(name==="zukan")renderZukan();if(name==="status")renderStatus();
 }
-function statusHtml() {
-  var r = rank(), mh = maxHp(), need = expNext(state.lv);
-  var hpPct = Math.max(0, Math.min(100, state.hp / mh * 100));
-  var expPct = Math.max(0, Math.min(100, state.exp / need * 100));
-  return '<div class="row1"><span class="rank-badge">' + r.name + '</span>' +
-    '<span class="lv">Lv.' + state.lv + '</span>' +
-    '<span class="money">💰 ' + yen(state.money) + '</span></div>' +
-    '<div class="bar-wrap">メンタル（HP） ' + state.hp + ' / ' + mh +
-    '<div class="bar hp"><div style="width:' + hpPct + '%"></div></div></div>' +
-    '<div class="bar-wrap">経験値 ' + state.exp + ' / ' + need +
-    '（月給 ' + yen(r.salary) + '）' +
-    '<div class="bar exp"><div style="width:' + expPct + '%"></div></div></div>';
+function renderHud(){
+if(!state)return;
+$("hud-rank").textContent="🧑‍💼 "+rank().name+(state.ng?"（"+(state.ng+1)+"周目）":"");
+$("hud-lv").textContent="Lv."+state.lv;
+$("hud-money").textContent=yen(state.money);
+$("hud-hp").style.width=Math.max(0,state.hp/maxHp()*100)+"%";
+$("hud-hp-num").textContent="精神力 "+Math.ceil(state.hp)+"/"+maxHp();
+$("hud-exp-num").textContent="経験値 "+state.exp+"/"+expNext(state.lv);
+$("hud-exp").style.width=(state.exp/expNext(state.lv)*100)+"%";
 }
-function renderStatus() {
-  ["status-home","status-shop","status-battle"].forEach(function (id) {
-    var el = document.getElementById(id);
-    if (el) el.innerHTML = statusHtml();
-  });
+var toastTimer=null;
+function toast(msg){var t=$("toast");t.textContent=msg;t.classList.add("on");clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("on");},2600);}
+/* ================= 会話 ================= */
+var dlgQueue=[],dlgDone=null;
+function dialogue(lines,done){dlgQueue=lines.slice();dlgDone=done||null;$("dlg-wrap").classList.add("on");nextDlg();}
+function nextDlg(){
+if(!dlgQueue.length){$("dlg-wrap").classList.remove("on");var d=dlgDone;dlgDone=null;if(d)d();return;}
+var l=dlgQueue.shift();
+$("dlg-face").textContent=l.face;$("dlg-name").textContent=l.name;$("dlg-text").textContent=l.text;
 }
-function toast(msg) {
-  var t = document.createElement("div");
-  t.className = "toast"; t.textContent = msg;
-  document.body.appendChild(t);
-  setTimeout(function () { t.remove(); }, 2400);
-}
-function popText(msg, hurt) {
-  var t = document.createElement("div");
-  t.className = "dmg-pop" + (hurt ? " hurt" : "");
-  t.textContent = msg;
-  document.body.appendChild(t);
-  setTimeout(function () { t.remove(); }, 1050);
-}
-
-/* ================= ホーム ================= */
-function enemyUnlocked(i) {
-  if (i === 0) return true;
-  return !!state.cleared[ENEMIES[i - 1].id];
-}
-function renderHome() {
-  renderStatus();
-  var html = "", lastChapter = "";
-  ENEMIES.forEach(function (e, i) {
-    if (e.chapter !== lastChapter) {
-      html += '<div class="chapter">' + e.chapter + '</div>';
-      lastChapter = e.chapter;
-    }
-    var unlocked = enemyUnlocked(i), cleared = !!state.cleared[e.id];
-    html += '<button class="card enemy-card' + (unlocked ? "" : " locked") + '" data-enemy="' + i + '"' +
-      (unlocked ? "" : " disabled") + '>' +
-      '<div class="face">' + (unlocked ? e.face : "❓") + '</div><div>' +
-      '<div class="nm">' + (unlocked ? e.name : "？？？") +
-      '<span class="tag">' + e.title + '</span>' +
-      (e.boss ? '<span class="tag boss">BOSS</span>' : "") +
-      (cleared ? '<span class="tag clear">攻略済・再戦可</span>' : "") + '</div>' +
-      '<div class="ds">' + (unlocked ? e.desc : "前の相手を攻略すると現れる。") + '</div>' +
-      '</div></button>';
-  });
-  document.getElementById("enemy-list").innerHTML = html;
-  Array.prototype.forEach.call(document.querySelectorAll("[data-enemy]"), function (b) {
-    b.addEventListener("click", function () { startBattle(parseInt(b.getAttribute("data-enemy"), 10)); });
-  });
-}
-
-/* ================= ショップ ================= */
-function renderShop() {
-  renderStatus();
-  var html = "";
-  SHOP.forEach(function (it) {
-    var owned = (it.kind === "suit" && it.tier <= state.suit) ||
-                (it.kind === "expbuff" && it.tier <= state.expBuff);
-    var canBuy = state.money >= it.price;
-    html += '<div class="card shop-item"><div class="ic">' + it.icon + '</div><div style="flex:1">' +
-      '<div class="nm">' + it.name + '</div><div class="ds">' + it.desc + '</div></div>' +
-      (owned ? '<div class="owned">所有中</div>'
-             : '<button class="buy" data-buy="' + it.id + '"' + (canBuy ? "" : " disabled") + '>' +
-               yen(it.price) + '<br>買う</button>') +
-      '</div>';
-  });
-  document.getElementById("shop-list").innerHTML = html;
-  Array.prototype.forEach.call(document.querySelectorAll("[data-buy]"), function (b) {
-    b.addEventListener("click", function () { buy(b.getAttribute("data-buy")); });
-  });
-}
-function buy(id) {
-  var it = null;
-  SHOP.forEach(function (x) { if (x.id === id) it = x; });
-  if (!it || state.money < it.price) return;
-  state.money -= it.price;
-  if (it.kind === "suit") state.suit = Math.max(state.suit, it.tier);
-  if (it.kind === "expbuff") state.expBuff = Math.max(state.expBuff, it.tier);
-  if (it.kind === "heal") state.hp = Math.min(maxHp(), state.hp + it.amount);
-  if (it.kind === "maxhp") { state.bonusHp = (state.bonusHp || 0) + it.amount; state.hp += it.amount; }
-  sndGood(); save(); renderShop();
-  toast(it.name + " を購入した！");
-}
-
-/* ================= バトル ================= */
-var battle = null;
-function shuffle(arr) {
-  var a = arr.slice();
-  for (var i = a.length - 1; i > 0; i--) {
-    var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t;
-  }
-  return a;
-}
-/* 相手ごとの出題プール: 相手の立場(who)が対戦相手と一致する問題だけを、
-   難易度帯(qmin〜qmax)の中で出す。場面文の人物も対戦相手に合わせてある。 */
-function poolFor(e) {
-  return QUESTIONS.filter(function (q) {
-    return q.who === e.who && q.t >= e.qmin && q.t <= e.qmax;
-  });
-}
-/* 重複防止: 直近20問（プールが小さい場合はプール-1問）に出た問題は出さない。
-   履歴 state.seen はセーブに保存され、バトル・セーブを跨いで保持される。 */
-function drawQuestion(e) {
-  var pool = poolFor(e);
-  if (!Array.isArray(state.seen)) state.seen = [];
-  var win = Math.min(20, pool.length - 1);
-  var recent = state.seen.slice(-win);
-  var cand = pool.filter(function (q) { return recent.indexOf(q.id) < 0; });
-  if (!cand.length) cand = pool;
-  var q = cand[Math.floor(Math.random() * cand.length)];
-  state.seen.push(q.id);
-  if (state.seen.length > 300) state.seen = state.seen.slice(-300);
-  save();
-  return q;
-}
-function startBattle(idx) {
-  var e = ENEMIES[idx];
-  battle = { enemy: e, idx: idx, ehp: e.hp, emax: e.hp,
-             rematch: !!state.cleared[e.id], answered: false, cur: null, order: null };
-  document.getElementById("enemy-face").textContent = e.face;
-  document.getElementById("enemy-name").innerHTML =
-    e.name + '<span class="tag">' + e.title + '</span>' + (e.boss ? '<span class="tag boss">BOSS</span>' : "");
-  document.getElementById("enemy-quote").textContent = e.quote;
-  show("scr-battle");
-  renderStatus();
-  nextQuestion();
-}
-function nextQuestion() {
-  var q = drawQuestion(battle.enemy);
-  battle.cur = q; battle.answered = false;
-  battle.order = shuffle([0, 1, 2, 3]);
-  document.getElementById("enemy-hp-bar").style.width = (battle.ehp / battle.emax * 100) + "%";
-  document.getElementById("scene-who").textContent =
-    "場面：" + (TAG_LABELS[q.tag] || q.tag) + "　難易度 " + "★".repeat(q.t);
-  document.getElementById("scene-text").innerHTML = q.scene + "<br><b>" + q.q + "</b>";
-  document.getElementById("feedback-area").innerHTML = "";
-  document.getElementById("btn-next").style.display = "none";
-  document.getElementById("btn-flee").style.display = "";
-  var html = "";
-  battle.order.forEach(function (ci, pos) {
-    html += '<button class="choice" data-pos="' + pos + '">「' + q.c[ci] + '」</button>';
-  });
-  document.getElementById("choices").innerHTML = html;
-  Array.prototype.forEach.call(document.querySelectorAll(".choice"), function (b) {
-    b.addEventListener("click", function () { answer(parseInt(b.getAttribute("data-pos"), 10)); });
-  });
-  renderStatus();
-}
-function gainExp(amount) {
-  var leveled = [];
-  state.exp += amount;
-  while (state.exp >= expNext(state.lv)) {
-    state.exp -= expNext(state.lv);
-    state.lv++;
-    state.hp = Math.min(maxHp(), state.hp + Math.ceil(maxHp() * 0.5));
-    leveled.push(state.lv);
-  }
-  return leveled;
-}
-function answer(pos) {
-  if (!battle || battle.answered) return;
-  battle.answered = true;
-  var q = battle.cur, chosen = battle.order[pos], correct = (chosen === q.a);
-  var btns = document.querySelectorAll(".choice");
-  Array.prototype.forEach.call(btns, function (b, i) {
-    b.disabled = true;
-    if (battle.order[i] === q.a) b.classList.add("good");
-    else if (i === pos) b.classList.add("bad");
-  });
-  var fb = document.getElementById("feedback-area");
-  if (correct) {
-    state.correct++;
-    var crit = Math.random() < 0.18;
-    var dmg = crit ? 2 : 1;
-    battle.ehp -= dmg;
-    var expGain = Math.round(2 * q.t * expMult());
-    var lvUps = gainExp(expGain);
-    sndGood();
-    popText(crit ? "会心の敬語！ 好印象 -" + dmg : "好印象 -" + dmg, false);
-    document.getElementById("enemy-quote").textContent = crit ? "「おお……！」" : "「なるほど」";
-    fb.innerHTML = '<div class="feedback good"><span class="verdict">⭕ 正解！</span> ' +
-      (crit ? "会心の一言で好印象が大きく上がった！" : "相手の好印象が上がった。") +
-      "<br>" + q.why + "<br>経験値 +" + expGain +
-      (lvUps.length ? "<br><b>レベルアップ！ Lv." + state.lv + "（" + rank().name + "）</b>" : "") + "</div>";
-    if (lvUps.length) sndLevel();
-  } else {
-    state.wrong++;
-    var dmgTaken = Math.max(3, battle.enemy.atk - suitDef());
-    state.hp -= dmgTaken;
-    sndBad();
-    popText("精神ダメージ -" + dmgTaken, true);
-    var fl = document.createElement("div"); fl.className = "flash-red";
-    document.body.appendChild(fl); setTimeout(function () { fl.remove(); }, 500);
-    var face = document.getElementById("enemy-face");
-    face.classList.remove("hurt"); void face.offsetWidth; face.classList.add("hurt");
-    document.getElementById("enemy-quote").textContent = "「……その言い方は、どうかな」";
-    fb.innerHTML = '<div class="feedback bad"><span class="verdict">❌ まずい敬語！</span> ' +
-      "場が凍りつき、精神ダメージ " + dmgTaken + " を受けた。<br>" + q.why + "</div>";
-  }
-  document.getElementById("enemy-hp-bar").style.width =
-    Math.max(0, battle.ehp / battle.emax * 100) + "%";
-  renderStatus();
-  save();
-  var nextBtn = document.getElementById("btn-next");
-  nextBtn.style.display = "";
-  document.getElementById("btn-flee").style.display = "none";
-  if (state.hp <= 0) nextBtn.textContent = "……";
-  else if (battle.ehp <= 0) nextBtn.textContent = "攻略！ 結果を見る";
-  else nextBtn.textContent = "つぎへ";
-}
-function battleNext() {
-  if (state.hp <= 0) { gameOver(); return; }
-  if (battle.ehp <= 0) { victory(); return; }
-  nextQuestion();
-}
-function victory() {
-  var e = battle.enemy;
-  var firstClear = !state.cleared[e.id];
-  state.cleared[e.id] = true;
-  state.wins++;
-  var rate = battle.rematch ? 0.3 : 1;
-  var expGain = Math.round(e.exp * rate * expMult());
-  var salaryRank = rank();
-  var salary = Math.round(salaryRank.salary * rate);
-  var rankBefore = rankIdx();
-  var lvUps = gainExp(expGain);
-  state.money += salary;
-  var isFinal = (e.id === "shacho" && firstClear);
-  if (isFinal) state.president = true;
-  save();
-  sndWin(); if (lvUps.length) setTimeout(sndLevel, 500);
-  var rankAfter = rankIdx();
-  document.getElementById("result-emoji").textContent = isFinal ? "👑" : "🎉";
-  document.getElementById("result-title").textContent =
-    isFinal ? "社長就任！" : e.name + " を攻略した！";
-  var text = e.win + "<br><br>";
-  if (isFinal) {
-    text += "取引先の社長をも唸らせた敬語の達人は、役員会の満場一致で自社の社長に就任した。" +
-      "ひよっこだった新入社員は、言葉の力で会社の頂点に立ったのである。<br><b>〜 完 〜</b><br>" +
-      "（クリア後も再戦や買い物で遊び続けられる）";
-  } else if (e.id === "senmu" && firstClear) {
-    text += "社内を制した君に、専務から新たな任務が下った。次は取引先ダンジョン――" +
-      "株式会社ライオン商会の攻略である。";
-  } else {
-    text += "正しい敬語が、またひとつ信頼を勝ち取った。";
-  }
-  document.getElementById("result-text").innerHTML = text;
-  var rew = '<div class="card" style="text-align:left">' +
-    "経験値 +" + expGain + (lvUps.length ? "　<b>レベルアップ！ Lv." + state.lv + "</b>" : "") + "<br>" +
-    "💰 給与日！ " + salaryRank.name + "の給与 " + yen(salary) + " が支給された" +
-    (battle.rematch ? "（再戦のため3割）" : "") + "<br>" +
-    "所持金 " + yen(state.money);
-  if (rankAfter > rankBefore) {
-    rew += "<br><b>🎊 役職アップ！ " + RANKS[rankBefore].name + " → " + RANKS[rankAfter].name +
-      "（月給 " + yen(RANKS[rankAfter].salary) + "）</b>";
-  }
-  rew += "</div>";
-  document.getElementById("result-rewards").innerHTML = rew;
-  show("scr-result");
-}
-function gameOver() {
-  state.hp = 0; state.dead = true; save();
-  document.getElementById("result-emoji").textContent = "🏠";
-  document.getElementById("result-title").textContent = "退職……ひきこもりエンド";
-  document.getElementById("result-text").innerHTML =
-    "度重なる敬語の失敗にメンタルが尽き、君は退職届を出した。" +
-    "実家の自室で布団にくるまる日々――。<br><br>" +
-    "しかし、敬語は学べば身につく。もう一度、社会へ出てみないか？";
-  document.getElementById("result-rewards").innerHTML =
-    '<div class="card" style="text-align:left">到達レベル Lv.' + state.lv +
-    "（" + rank().name + "）／ 勝利 " + state.wins + "回 ／ 正解 " + state.correct +
-    "問・誤答 " + state.wrong + "問</div>";
-  document.getElementById("btn-result-ok").textContent = "タイトルへ戻る";
-  show("scr-result");
-}
-
-/* ================= 起動・配線 ================= */
-function refreshTitle() {
-  var s = load();
-  document.getElementById("btn-continue").style.display = (s && !s.dead) ? "" : "none";
-  show("scr-title");
-}
-document.getElementById("btn-how").addEventListener("click", function () {
-  var b = document.getElementById("how-box");
-  b.style.display = (b.style.display === "none") ? "" : "none";
-});
-document.getElementById("btn-new").addEventListener("click", function () {
-  if (load() && !confirm("セーブデータを消して、はじめから出社しますか？")) return;
-  state = newState(); save();
-  document.getElementById("btn-result-ok").textContent = "オフィスへ戻る";
-  renderHome(); show("scr-home");
-  toast("入社おめでとう！ まずは同期に挨拶しよう");
-});
-document.getElementById("btn-continue").addEventListener("click", function () {
-  state = load() || newState();
-  document.getElementById("btn-result-ok").textContent = "オフィスへ戻る";
-  renderHome(); show("scr-home");
-});
-document.getElementById("btn-shop").addEventListener("click", function () { renderShop(); show("scr-shop"); });
-document.getElementById("btn-shop-back").addEventListener("click", function () { renderHome(); show("scr-home"); });
-document.getElementById("btn-title-back").addEventListener("click", refreshTitle);
-document.getElementById("btn-next").addEventListener("click", battleNext);
-document.getElementById("btn-flee").addEventListener("click", function () {
-  toast("今日は退社した……（HPはそのまま）");
-  renderHome(); show("scr-home");
-});
-document.getElementById("btn-result-ok").addEventListener("click", function () {
-  if (state && state.dead) { refreshTitle(); return; }
-  renderHome(); show("scr-home");
-});
-state = load() || newState();
-refreshTitle();
-
-/* QA用フック */
-window.SHAKAIJIN = {
-  get state() { return state; },
-  get battle() { return battle; },
-  questions: QUESTIONS, enemies: ENEMIES, ranks: RANKS, shop: SHOP,
-  rank: rank, maxHp: maxHp, startBattle: startBattle, poolFor: poolFor, drawQuestion: drawQuestion
+$("dlg-box").addEventListener("click",nextDlg);
+$("dlg-face").addEventListener("click",nextDlg);
+$("dlg-skip").addEventListener("click",function(){dlgQueue=[];nextDlg();});
+function openingLines(){return [
+{face:"🌌",name:"？？？",text:"——目覚めなさい、勇者さま。"},
+{face:"🧚",name:"敬語の精霊マナ",text:"私はマナ。言葉に魔力が宿る世界『ビジネシア』の精霊です。あなたは現代日本から召喚された、新入社員の勇者さまです！"},
+{face:"🦁",name:"魔王CEOライオン丸",text:"ガハハ！敬語など滅びよ！全員タメ口で話せ！それが我が社の掟だ！"},
+{face:"🧚",name:"敬語の精霊マナ",text:"魔王CEOが『タメ口の呪い』をかけ、社員みんなが無礼な言葉しか話せなくなってしまいました…。"},
+{face:"🧚",name:"敬語の精霊マナ",text:"でも大丈夫。正しい敬語を浴びせれば、呪いは解けて正気に戻ります。倒した相手は仲間にスカウトもできますよ！"},
+{face:"🧑‍💼",name:"あなた",text:"（入社初日に異世界転生…。でも、敬語なら勉強してきた。やってやる！）"},
+{face:"🧚",name:"敬語の精霊マナ",text:"給与は装備や仲間、株式投資や事業にも使えます。主軸はマナーの勉強、他はぶっとんでいきましょう！"},
+{face:"🏰",name:"ナレーション",text:"こうして敬語勇者の冒険が始まった。目指すは役員塔の頂、魔王CEOライオン丸！"}
+];}
+/* ================= タイトル ================= */
+function renderTitle(){
+var saved=load(),html="";
+if(saved&&saved.started)html+='<button class="btn" id="btn-continue">▶ つづきから（Lv.'+saved.lv+'・'+yen(saved.money)+'）</button>';
+html+='<button class="btn '+(saved&&saved.started?"sub":"")+'" id="btn-new">🌅 はじめから</button>';
+if(saved)html+='<button class="btn sub" id="btn-mute">'+(saved.muted?"🔇 音：OFF":"🔊 音：ON")+'</button>';
+$("title-btns").innerHTML=html;
+if($("btn-continue"))$("btn-continue").onclick=function(){state=saved;show("map");};
+$("btn-new").onclick=function(){
+if(saved&&saved.started&&!confirm("セーブデータを消して最初から始めますか？"))return;
+state=newState();state.started=true;save();
+dialogue(openingLines(),function(){show("map");toast("第一章「入社の儀」スタート！");});
 };
+if($("btn-mute"))$("btn-mute").onclick=function(){saved.muted=!saved.muted;localStorage.setItem(SAVE_KEY,JSON.stringify(saved));renderTitle();};
+}
+/* ================= マップ ================= */
+function enemyUnlocked(i){return i===0||!!state.cleared[ENEMIES[i-1].id];}
+function renderMap(){
+$("map-sub").textContent="敵を倒すと次のエリアが開く。正しい敬語が最強の武器だ。";
+var html="",lastCh=-1;
+ENEMIES.forEach(function(e,i){
+if(e.ch!==lastCh){lastCh=e.ch;html+='<div class="chapter">'+CHAPTERS[e.ch].name+'<span class="small">'+CHAPTERS[e.ch].sub+'</span></div>';}
+var un=enemyUnlocked(i),cl=!!state.cleared[e.id];
+html+='<button class="node '+(un?"":"locked")+" "+(cl?"cleared":"")+" "+(e.boss?"boss":"")+'" data-enemy="'+i+'">'
++'<span class="face">'+(un?e.face:"❓")+'</span><span><span class="nm">'+(un?e.name:"？？？")+'</span><br>'
++'<span class="tt">'+(un?e.title+"　難易度 "+"★".repeat(e.tier):"前の敵を倒すと出現")+'</span></span>'
++'<span class="st">'+(cl?"✅ 浄化済み<br><span class='small'>再戦可</span>":un?"⚔️ 挑む":"🔒")+'</span></button>';
+});
+$("map-list").innerHTML=html;
+document.querySelectorAll("[data-enemy]").forEach(function(b){b.onclick=function(){
+var i=+b.dataset.enemy;if(!enemyUnlocked(i)){toast("🔒 まだ進めない。前の敵を倒そう");return;}
+startBattle(i);
+};});
+}
+$("btn-heal-home").onclick=function(){state.hp=maxHp();save();renderHud();sfx("win");toast("🏠 ぐっすり眠った。精神力 全回復！");};
+document.querySelectorAll("#nav button").forEach(function(b){b.onclick=function(){show(b.dataset.go);};});
+/* ================= バトル ================= */
+var B=null;
+function poolFor(e){return QUESTIONS.filter(function(q){return q.who===e.who;});}
+function pickQuestion(e){
+var pool=poolFor(e);
+var recent=state.seen.slice(-20);
+var cand=pool.filter(function(q){return recent.indexOf(q.id)<0;});
+if(!cand.length)cand=pool.filter(function(q){return q.id!==state.seen[state.seen.length-1];});
+if(!cand.length)cand=pool;
+var q=cand[Math.floor(Math.random()*cand.length)];
+state.seen.push(q.id);if(state.seen.length>300)state.seen=state.seen.slice(-300);
+return q;
+}
+function startBattle(idx){
+var e=ENEMIES[idx],ngMul=1+state.ng*.6;
+B={e:e,idx:idx,foeHp:Math.round(e.hp*ngMul),foeMax:Math.round(e.hp*ngMul),
+combo:0,gauge:0,ultReady:false,answered:false,q:null,qStart:0,
+shieldUsed:false,hintUsed:false,comboKeepUsed:false,dmgTaken:0,turns:0,rematch:!!state.cleared[e.id]};
+show("battle");
+$("foe-face").textContent=e.face;$("foe-name").textContent=e.name;
+$("foe-title").textContent=e.title+"　難易度 "+"★".repeat(e.tier);
+say(e.intro);updateBattleUI();nextQuestion();
+}
+function say(t){$("foe-say").textContent="「"+t+"」";}
+function updateBattleUI(){
+$("foe-hp").style.width=Math.max(0,B.foeHp/B.foeMax*100)+"%";
+$("foe-hp-num").textContent="好印象度 "+Math.max(0,Math.ceil(B.foeHp))+" / "+B.foeMax;
+$("gauge").style.width=Math.min(100,B.gauge)+"%";
+$("combo").textContent=B.combo>=2?"🔥 "+B.combo+" コンボ！（攻撃力+"+Math.min(100,B.combo*10)+"%）":"";
+$("btn-ult").disabled=!(B.gauge>=100&&!B.answered);
+$("btn-ult").textContent=B.ultReady?"✨ 必殺 発動中！次の正解が3倍":"✨ 必殺：至高の謙譲";
+$("btn-item-heal").textContent="🧃 回復 ×"+(state.items.heal+state.items.heal2);
+$("btn-item-hint").textContent="👀 空気を読む ×"+state.items.hint+((state.skills.s_hint&&!B.hintUsed)?"+無料1":"");
+renderHud();
+}
+function nextQuestion(){
+B.answered=false;B.q=pickQuestion(B.e);B.qStart=Date.now();B.turns++;
+var q=B.q;
+$("q-meta").textContent="場面："+TAG_LABELS[q.tag]+"　難易度 "+"★".repeat(q.t);
+$("q-scene").textContent=q.scene;$("q-text").textContent=q.q;
+$("explain").className="";$("explain").innerHTML="";$("btn-next").style.display="none";
+var order=q.c.map(function(_,i){return i;});
+for(var i=order.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=order[i];order[i]=order[j];order[j]=t;}
+B.order=order;
+$("choices").innerHTML=order.map(function(ci,pos){
+return '<button class="choice" data-pos="'+pos+'">'+q.c[ci]+'</button>';}).join("");
+document.querySelectorAll(".choice").forEach(function(b){b.onclick=function(){answer(+b.dataset.pos);};});
+updateBattleUI();
+}
+function fxNum(text,cls){
+var d=document.createElement("div");d.className="dmgnum "+(cls||"");d.textContent=text;
+d.style.left=(38+Math.random()*24)+"%";$("foe-zone").appendChild(d);
+setTimeout(function(){d.remove();},1050);
+}
+function sparks(n,emoji){
+for(var i=0;i<n;i++){var s=document.createElement("span");s.className="spark";s.textContent=emoji;
+s.style.left=(42+Math.random()*16)+"%";s.style.top=(18+Math.random()*22)+"%";
+s.style.setProperty("--dx",(Math.random()*180-90)+"px");s.style.setProperty("--dy",(Math.random()*-130-20)+"px");
+$("foe-zone").appendChild(s);(function(el){setTimeout(function(){el.remove();},850);})(s);}
+}
+function answer(pos){
+if(B.answered)return;B.answered=true;
+var q=B.q,ci=B.order[pos],correct=ci===q.a,secs=(Date.now()-B.qStart)/1000;
+document.querySelectorAll(".choice").forEach(function(b){
+var p=+b.dataset.pos;b.disabled=true;
+if(B.order[p]===q.a)b.classList.add("right");
+else if(p===pos)b.classList.add("wrong");else b.classList.add("dim");
+});
+var ex=$("explain");ex.className="on";
+if(correct){
+state.correct++;state.mastered[q.id]=1;B.combo++;
+if(B.combo>state.maxCombo)state.maxCombo=B.combo;
+var critRate=.12+allyFxSum("crit")+(state.skills.s_crit?.15:0)+(secs<5?.18:0);
+var crit=Math.random()<critRate;
+var dmg=atkPow()*(1+Math.min(1,B.combo*.1))*(0.9+Math.random()*.2);
+if(crit)dmg*=1.8+allyFxSum("critDmg");
+var ult=false;
+if(B.ultReady){dmg*=3;ult=true;B.ultReady=false;B.gauge=0;heal(15);}
+else B.gauge=Math.min(100,B.gauge+22*(1+(state.skills.s_gauge?.5:0)+allyFxSum("gauge")));
+dmg=Math.round(dmg);B.foeHp-=dmg;
+var face=$("foe-face");face.classList.remove("hurt");void face.offsetWidth;face.classList.add("hurt");
+var sl=$("slash");sl.classList.remove("go");void sl.offsetWidth;sl.classList.add("go");
+fxNum((ult?"至高の謙譲！ ":"")+(crit?"会心！ ":"")+dmg,crit||ult?"crit":"");
+sparks(crit||ult?10:5,ult?"🌸":crit?"⭐":"✨");
+say(B.e.hurt[Math.floor(Math.random()*B.e.hurt.length)]);
+sfx(ult?"ult":crit?"crit":"hit");
+ex.innerHTML="<b class='gold'>正解！</b>「"+q.c[q.a]+"」<br>"+q.why+(ult?"<br>✨ 必殺技で精神力も15回復！":"");
+}else{
+state.wrong++;
+var keepCombo=false;
+if(allyFxSum("comboKeep")>0&&!B.comboKeepUsed&&B.combo>0){keepCombo=true;B.comboKeepUsed=true;}
+if(!keepCombo)B.combo=0;
+B.gauge=Math.max(0,B.gauge-10);
+var dmg2;
+if(state.skills.s_shield&&!B.shieldUsed){B.shieldUsed=true;dmg2=0;}
+else dmg2=Math.max(1,Math.round((B.e.atk*(1+state.ng*.35)-defPow())*(1-allyFxSum("defRate"))*(0.9+Math.random()*.2)));
+state.hp-=dmg2;B.dmgTaken+=dmg2;
+var face2=$("foe-face");face2.classList.remove("atk");void face2.offsetWidth;face2.classList.add("atk");
+var app=$("app");app.classList.remove("shake","flashred");void app.offsetWidth;app.classList.add("shake","flashred");
+say(B.e.atkSay);sfx("hurt");
+ex.innerHTML="<b style='color:#ff8fa3'>不正解…</b>正解は「"+q.c[q.a]+"」<br>"+q.why
++(dmg2===0?"<br>🙇 謝罪の盾がダメージを防いだ！":"<br>💥 精神力に "+dmg2+" ダメージ！")
++(keepCombo?"<br>🎩 常務ササキの援護でコンボ維持！":"");
+}
+save();checkTitles();updateBattleUI();
+var nb=$("btn-next");nb.style.display="block";
+nb.textContent=B.foeHp<=0?"🏆 勝利！":state.hp<=0?"💀 …":"つぎの問題 ▶";
+nb.onclick=function(){
+if(B.foeHp<=0)winBattle();
+else if(state.hp<=0)loseBattle();
+else nextQuestion();
+};
+}
+$("btn-ult").onclick=function(){if(B&&B.gauge>=100&&!B.answered){B.ultReady=true;B.gauge=100;sfx("ult");toast("✨ 必殺『至高の謙譲』構え完了！次の正解が3倍ダメージ");updateBattleUI();}};
+$("btn-item-heal").onclick=function(){
+if(!B||B.answered)return;
+if(state.items.heal2>0&&state.hp<maxHp()*.5){state.items.heal2--;state.hp=maxHp();fxNum("全回復！","heal");}
+else if(state.items.heal>0){state.items.heal--;heal(50);fxNum("+50","heal");}
+else if(state.items.heal2>0){state.items.heal2--;state.hp=maxHp();fxNum("全回復！","heal");}
+else{toast("回復アイテムがない！モールで買おう");return;}
+sfx("coin");save();updateBattleUI();
+};
+$("btn-item-hint").onclick=function(){
+if(!B||B.answered)return;
+var free=state.skills.s_hint&&!B.hintUsed;
+if(!free&&state.items.hint<=0){toast("空気読みドリンクがない！");return;}
+if(free)B.hintUsed=true;else state.items.hint--;
+var wrongs=[];document.querySelectorAll(".choice").forEach(function(b){
+if(B.order[+b.dataset.pos]!==B.q.a&&!b.classList.contains("dim"))wrongs.push(b);});
+wrongs.sort(function(){return Math.random()-.5;}).slice(0,2).forEach(function(b){b.classList.add("dim");b.disabled=true;});
+toast("👀 空気を読んだ！選択肢が2つ消えた");save();updateBattleUI();
+};
+$("btn-flee").onclick=function(){if(B&&!B.answered){toast("🏃 上手く逃げ切れた…");B=null;show("map");}};
+function moveStocks(){
+STOCKS.forEach(function(st){var s=state.stocks[st.id];
+var ch=(Math.random()*2-1)*st.vol+(Math.random()<.52?.02:-.01);
+s.price=Math.max(50,Math.round(s.price*(1+ch)));s.hist.push(s.price);
+if(s.hist.length>14)s.hist=s.hist.slice(-14);});
+}
+function winBattle(){
+var e=B.e,first=!state.cleared[e.id];
+state.cleared[e.id]=1;state.wins++;
+if(B.dmgTaken===0)state.noDmgWins++;
+var payMul=(B.rematch?.35:1)*(1+state.ng*.5)*(1+(state.skills.s_pay?.3:0)+allyFxSum("pay"));
+var pay=Math.round(e.pay*payMul),div=BIZ[state.biz].div;
+gain(pay+div);
+var ups=gainExp(e.exp*(B.rematch?.4:1));
+var dropMsg="";
+if(Math.random()<allyFxSum("drop")){state.items.heal++;dropMsg="<br>💁‍♀️ ミサキが回復ドリンクを拾ってきた！";}
+moveStocks();save();checkTitles();sfx("win");
+var isFinal=e.final&&first;
+var html='<div class="bigface">'+e.face+'</div><div class="result-big">🏆 浄化成功！</div>'
++'<div class="card center">「'+e.win+'」</div>'
++'<div class="card">💰 給与 '+yen(pay)+(div?"<br>🏢 事業配当 "+yen(div):"")
++'<br>⭐ 経験値 +'+Math.round(e.exp*(B.rematch?.4:1))+(ups.length?"<br><span class='gold'>"+ups.join("<br>")+"</span>":"")
++dropMsg+'<br><span class="small">株価が動いた！モールの投資タブをチェック</span></div>';
+if(first&&state.allies.indexOf(e.id)<0)
+html+='<div class="card">🤝 <b>'+e.name+'</b>を仲間にスカウトできる！<br><span class="small">'+e.ally+'</span>'
++'<button class="btn" id="btn-scout">スカウトする（'+yen(hireCost(e))+'）</button></div>';
+html+='<button class="btn" id="btn-result-next">'+(isFinal?"🌅 物語の結末へ":"🗺️ マップへ戻る")+'</button>';
+$("result-body").innerHTML=html;show("result");
+var scout=$("btn-scout");
+if(scout)scout.onclick=function(){
+var c=hireCost(e);
+if(state.money<c){toast("給与が足りない…（必要 "+yen(c)+"）");return;}
+state.money-=c;state.allies.push(e.id);if(e.allyFx.maxhp)heal(e.allyFx.maxhp);
+save();checkTitles();sfx("title");scout.disabled=true;scout.textContent="✅ 仲間になった！";renderHud();
+toast("🤝 "+e.name+"が仲間になった！");
+};
+$("btn-result-next").onclick=function(){
+B=null;
+if(isFinal){finalChoice();return;}
+if(Math.random()<.3)randomEvent(function(){show("map");});
+else show("map");
+};
+}
+function hireCost(e){return Math.round(e.hire*(1-allyFxSum("discount")));}
+function loseBattle(){
+sfx("lose");
+$("result-body").innerHTML='<div class="bigface">💀</div><div class="result-big">精神力が尽きた…</div>'
++'<div class="card center">「もう無理…会社、辞めたい…」<br><span class="small">だが勇者は立ち上がる。社員寮で休んで再挑戦だ。</span></div>'
++'<button class="btn" id="btn-revive">🏠 社員寮で休む（全回復）</button>';
+show("result");
+$("btn-revive").onclick=function(){state.hp=maxHp();save();B=null;show("map");};
+}
+function randomEvent(done){
+var ev=EVENTS[Math.floor(Math.random()*EVENTS.length)];
+$("result-body").innerHTML='<div class="bigface">'+ev.face+'</div><div class="result-big" style="font-size:22px">'+ev.title+'</div>'
++'<div class="card center">'+ev.text+'</div><div id="ev-choices"></div>';
+show("result");
+$("ev-choices").innerHTML=ev.choices.map(function(c,i){return '<button class="btn sub" data-ev="'+i+'">'+c.t+'</button>';}).join("");
+document.querySelectorAll("[data-ev]").forEach(function(b){b.onclick=function(){
+var msg=ev.choices[+b.dataset.ev].fx(state);save();checkTitles();sfx("coin");
+$("result-body").innerHTML='<div class="bigface">'+ev.face+'</div><div class="card center">'+msg+'</div>'
++'<button class="btn" id="ev-ok">🗺️ マップへ</button>';
+renderHud();$("ev-ok").onclick=done;
+};});
+}
+function finalChoice(){
+dialogue([
+{face:"🦁",name:"魔王CEOライオン丸",text:"わしは若い頃、敬語を間違えて大勢の前で笑われた。それ以来、敬語が怖くてたまらんかった…。"},
+{face:"🦁",name:"魔王CEOライオン丸",text:"だから世界から敬語を消そうとした。タメ口なら、誰も間違えんからな…。"},
+{face:"🧚",name:"敬語の精霊マナ",text:"勇者さま…。魔王をどうしますか？あなたの言葉で、結末が決まります。"}
+],function(){
+$("result-body").innerHTML='<div class="bigface">🦁</div><div class="result-big" style="font-size:23px">魔王CEOの運命は？</div>'
++'<button class="btn" id="end-true">🤝 許して、一緒に働こうと伝える</button>'
++'<button class="btn danger" id="end-dark">👑 会社を乗っ取り、新魔王CEOになる</button>';
+show("result");
+$("end-true").onclick=function(){ending("true");};
+$("end-dark").onclick=function(){ending("dark");};
+});
+}
+function ending(kind){
+state.clearedGame=true;state.ending=kind;gain(kind==="true"?2000000:5000000);save();checkTitles();sfx("win");
+var lines=kind==="true"?[
+{face:"🧑‍💼",name:"あなた",text:"ライオン丸さん。敬語は、相手を立てるための言葉です。間違えても、気持ちが伝われば大丈夫ですよ。"},
+{face:"🦁",name:"ライオン丸",text:"…ありがとう。わしも、もう一度敬語を学び直す。よろしくお願い…いたします。"},
+{face:"🧚",name:"敬語の精霊マナ",text:"呪いが解けました！ビジネシアに、丁寧な言葉が戻ってきました！"},
+{face:"🏰",name:"ナレーション",text:"あなたは新社長に就任し、ライオン丸は名誉会長に。敬語の夜明けが訪れた——"}
+]:[
+{face:"🧑‍💼",name:"あなた",text:"ふっ…魔王の座、いただきます。明日から全員、私に最上級の敬語で話すように。"},
+{face:"🦁",name:"ライオン丸",text:"な、なんと…わしより恐ろしい魔王が誕生した…！"},
+{face:"🧚",name:"敬語の精霊マナ",text:"ゆ、勇者さま…？敬語は人を立てるための言葉だったはずでは…"},
+{face:"🏰",name:"ナレーション",text:"ビジネシアは『敬語絶対主義』の新たな恐怖に包まれた——"}
+];
+dialogue(lines,function(){
+$("result-body").innerHTML='<div class="bigface">'+(kind==="true"?"🌅":"👑")+'</div>'
++'<div class="result-big">'+(kind==="true"?"真エンディング":"闇エンディング")+'</div>'
++'<div class="card center">'+(kind==="true"?"「敬語の夜明け」<br>クリアボーナス "+yen(2000000):"「新魔王CEO」<br>乗っ取り資金 "+yen(5000000))
++'<br><span class="small">図鑑 '+Object.keys(state.mastered).length+'/'+QUESTIONS.length+'問習得・称号 '+Object.keys(state.titles).length+'/'+TITLES.length+'</span></div>'
++'<button class="btn" id="btn-ng">🔄 強くてニューゲーム（図鑑・称号を引き継ぐ）</button>'
++'<button class="btn sub" id="btn-keep">🗺️ このまま遊び続ける（再戦・投資・図鑑）</button>';
+show("result");
+$("btn-ng").onclick=function(){
+var keep={mastered:state.mastered,titles:state.titles,ng:state.ng+1,clearedGame:true,ending:state.ending,muted:state.muted};
+state=newState(keep);state.started=true;save();checkTitles();
+toast("🔄 "+(state.ng+1)+"周目スタート！敵は強く、給与は美味い");show("map");
+};
+$("btn-keep").onclick=function(){show("map");};
+});
+}
+/* ================= ショップ ================= */
+var shopTab="equip";
+var SHOP_TABS=[["equip","⚔️ 装備"],["ally","🤝 仲間"],["skill","✨ スキル"],["stock","📈 投資"],["biz","🏢 事業"],["item","🧃 アイテム"]];
+function priceWithDiscount(p){return Math.round(p*(1-allyFxSum("discount")));}
+function renderShop(){
+$("shop-tabs").innerHTML=SHOP_TABS.map(function(t){
+return '<button data-tab="'+t[0]+'" class="'+(shopTab===t[0]?"sel":"")+'">'+t[1]+'</button>';}).join("");
+document.querySelectorAll("[data-tab]").forEach(function(b){b.onclick=function(){shopTab=b.dataset.tab;renderShop();};});
+var h="";
+if(shopTab==="equip"){
+h+='<div class="chapter">武器（攻撃力）</div>'+WEAPONS.map(function(w,i){return equipRow(w,i,"weapon");}).join("");
+h+='<div class="chapter">防具（防御力）</div>'+ARMORS.map(function(a,i){return equipRow(a,i,"armor");}).join("");
+}else if(shopTab==="ally"){
+h+='<div class="small">浄化した敵をスカウトできる。仲間の効果は全部重なる。</div>';
+ENEMIES.forEach(function(e){
+var owned=state.allies.indexOf(e.id)>=0,un=!!state.cleared[e.id];
+h+='<div class="card shopitem"><div class="ic">'+(un?e.face:"❓")+'</div><div class="grow"><div class="nm">'+(un?e.name:"？？？")+'</div>'
++'<div class="small">'+(un?e.ally:"倒すとスカウト可能")+'</div></div>'
++(owned?'<span class="gold">仲間</span>':un?'<button class="buy" data-hire="'+e.id+'" '+(state.money<hireCost(e)?"disabled":"")+'>'+yen(hireCost(e))+'</button>':"")
++'</div>';
+});
+}else if(shopTab==="skill"){
+SKILLS.forEach(function(s){
+var owned=!!state.skills[s.id],p=priceWithDiscount(s.price);
+h+='<div class="card shopitem"><div class="ic">'+s.ic+'</div><div class="grow"><div class="nm">'+s.name+'</div>'
++'<div class="small">'+s.desc+'</div></div>'
++(owned?'<span class="gold">習得済</span>':'<button class="buy" data-skill="'+s.id+'" '+(state.money<p?"disabled":"")+'>'+yen(p)+'</button>')+'</div>';
+});
+}else if(shopTab==="stock"){
+h+='<div class="small">株価はバトルに勝つたびに動く。安く買って高く売ろう。※投資は自己責任、勇者。</div>';
+STOCKS.forEach(function(st){
+var s=state.stocks[st.id],prev=s.hist.length>1?s.hist[s.hist.length-2]:s.price;
+var diff=s.price-prev,pct=prev?Math.round(diff/prev*100):0;
+var spark=s.hist.map(function(v){var mn=Math.min.apply(null,s.hist),mx=Math.max.apply(null,s.hist);
+var lv=mx===mn?3:Math.round((v-mn)/(mx-mn)*7);return "▁▂▃▄▅▆▇█"[lv];}).join("");
+h+='<div class="card"><div class="stock-row"><div class="ic" style="font-size:32px">'+st.ic+'</div><div class="grow" style="flex:1">'
++'<div class="nm" style="font-weight:900">'+st.name+'</div><div class="small">'+st.desc+'</div>'
++'<div>株価 <b>'+yen(s.price)+'</b> <span class="'+(diff>=0?"up":"down")+'">'+(diff>=0?"▲":"▼")+Math.abs(pct)+'%</span> <span class="small">'+spark+'</span></div>'
++'<div class="small">保有 '+s.hold+'株'+(s.hold?"（平均 "+yen(s.avg)+"・評価損益 "+yen((s.price-s.avg)*s.hold)+"）":"")+'</div></div></div>'
++'<div style="display:flex;gap:6px;margin-top:10px">'
++'<button class="qtybtn" data-buy="'+st.id+':10">10株買う</button>'
++'<button class="qtybtn" data-buy="'+st.id+':100">100株買う</button>'
++'<button class="qtybtn" data-sell="'+st.id+'" '+(s.hold?"":"disabled")+'>全部売る</button></div></div>';
+});
+}else if(shopTab==="biz"){
+var cur=BIZ[state.biz],next=BIZ[state.biz+1];
+h+='<div class="card center"><div style="font-size:52px">🏢</div><div class="nm" style="font-weight:900;font-size:18px">'+cur.name+'（Lv.'+cur.lv+'）</div>'
++'<div class="small">勝利ごとに配当 '+yen(cur.div)+'</div>'
++(next?'<button class="btn" id="btn-biz" '+(state.money<next.cost?"disabled":"")+'>「'+next.name+'」に拡大（'+yen(next.cost)+'・配当 '+yen(next.div)+'）</button>'
+:'<div class="gold" style="margin-top:10px">最大規模に到達！</div>')+'</div>'
++'<div class="small">給与を自分の事業に投資すると、勝つたびに配当が入る。勇者兼経営者だ。</div>';
+}else if(shopTab==="item"){
+ITEMS.forEach(function(it){
+var p=priceWithDiscount(it.price);
+h+='<div class="card shopitem"><div class="ic">'+it.ic+'</div><div class="grow"><div class="nm">'+it.name+' ×'+state.items[it.id]+'</div>'
++'<div class="small">'+it.desc+'</div></div>'
++'<button class="buy" data-item="'+it.id+'" '+(state.money<p?"disabled":"")+'>'+yen(p)+'</button></div>';
+});
+}
+$("shop-body").innerHTML=h;
+bindShop();
+}
+function equipRow(it,i,kind){
+var cur=kind==="weapon"?state.weapon:state.armor,p=priceWithDiscount(it.price);
+var btn=i===cur?'<span class="gold">装備中</span>':i<cur?'<span class="small">所有</span>'
+:'<button class="buy" data-equip="'+kind+":"+i+'" '+(state.money<p?"disabled":"")+'>'+yen(p)+'</button>';
+return '<div class="card shopitem"><div class="ic">'+it.ic+'</div><div class="grow"><div class="nm">'+it.name+'</div>'
++'<div class="small">'+it.desc+'</div></div>'+btn+'</div>';
+}
+function bindShop(){
+document.querySelectorAll("[data-equip]").forEach(function(b){b.onclick=function(){
+var p=b.dataset.equip.split(":"),kind=p[0],i=+p[1];
+var it=kind==="weapon"?WEAPONS[i]:ARMORS[i],price=priceWithDiscount(it.price);
+if(state.money<price)return;state.money-=price;
+if(kind==="weapon")state.weapon=i;else state.armor=i;
+save();sfx("coin");toast(it.ic+"「"+it.name+"」を装備した！");renderShop();renderHud();};});
+document.querySelectorAll("[data-hire]").forEach(function(b){b.onclick=function(){
+var e=ENEMIES.filter(function(x){return x.id===b.dataset.hire})[0],c=hireCost(e);
+if(state.money<c)return;state.money-=c;state.allies.push(e.id);
+if(e.allyFx.maxhp)heal(e.allyFx.maxhp);
+save();checkTitles();sfx("title");toast("🤝 "+e.name+"が仲間になった！");renderShop();renderHud();};});
+document.querySelectorAll("[data-skill]").forEach(function(b){b.onclick=function(){
+var s=SKILLS.filter(function(x){return x.id===b.dataset.skill})[0],p=priceWithDiscount(s.price);
+if(state.money<p)return;state.money-=p;state.skills[s.id]=1;
+save();sfx("title");toast("✨ スキル「"+s.name+"」習得！");renderShop();renderHud();};});
+document.querySelectorAll("[data-item]").forEach(function(b){b.onclick=function(){
+var it=ITEMS.filter(function(x){return x.id===b.dataset.item})[0],p=priceWithDiscount(it.price);
+if(state.money<p)return;state.money-=p;state.items[it.id]++;
+save();sfx("coin");renderShop();renderHud();};});
+document.querySelectorAll("[data-buy]").forEach(function(b){b.onclick=function(){
+var p=b.dataset.buy.split(":"),st=STOCKS.filter(function(x){return x.id===p[0]})[0],n=+p[1],s=state.stocks[st.id];
+var cost=s.price*n;if(state.money<cost){toast("給与が足りない…（必要 "+yen(cost)+"）");return;}
+state.money-=cost;s.avg=Math.round((s.avg*s.hold+cost)/(s.hold+n));s.hold+=n;
+save();sfx("coin");toast(st.ic+" "+n+"株購入！");renderShop();renderHud();};});
+document.querySelectorAll("[data-sell]").forEach(function(b){b.onclick=function(){
+var st=STOCKS.filter(function(x){return x.id===b.dataset.sell})[0],s=state.stocks[st.id];
+var profit=(s.price-s.avg)*s.hold;gain(s.price*s.hold);state.stockProfit+=profit;
+s.hold=0;s.avg=0;save();checkTitles();sfx("coin");
+toast(st.ic+" 売却！損益 "+yen(profit));renderShop();renderHud();};});
+var biz=$("btn-biz");if(biz)biz.onclick=function(){
+var next=BIZ[state.biz+1];if(!next||state.money<next.cost)return;
+state.money-=next.cost;state.biz++;save();checkTitles();sfx("title");
+toast("🏢 事業が「"+next.name+"」に拡大！");renderShop();renderHud();};
+}
+/* ================= 図鑑 ================= */
+function renderZukan(){
+var got=Object.keys(state.mastered).length;
+$("zukan-sub").textContent="正解した敬語がここに集まる。習得 "+got+" / "+QUESTIONS.length+" 問（"+Math.round(got/QUESTIONS.length*100)+"%）";
+var h="";
+ENEMIES.forEach(function(e){
+var pool=poolFor(e),g=pool.filter(function(q){return state.mastered[q.id];}).length;
+h+='<div class="chapter">'+e.face+" "+e.name+'（'+g+"/"+pool.length+'）</div>';
+pool.forEach(function(q){
+var ok=!!state.mastered[q.id];
+h+='<div class="card zk '+(ok?"":"locked")+'"><div class="phrase">'+(ok?"「"+q.c[q.a]+"」":"？？？")+'</div>'
++'<div class="small">'+(ok?q.scene+"<br>"+q.why:"まだ正解していない。"+e.name+"と戦って覚えよう。")+'</div></div>';
+});
+});
+$("zukan-body").innerHTML=h;
+}
+/* ================= ステータス ================= */
+function renderStatus(){
+var acc=state.correct+state.wrong?Math.round(state.correct/(state.correct+state.wrong)*100):0;
+var allies=state.allies.map(function(id){var e=ENEMIES.filter(function(x){return x.id===id})[0];return e.face+" "+e.name;}).join("、")||"まだいない";
+var skills=SKILLS.filter(function(s){return state.skills[s.id];}).map(function(s){return s.ic+s.name;}).join("、")||"まだない";
+$("status-body").innerHTML=
+'<div class="card"><div class="nm" style="font-weight:900;font-size:17px">🧑‍💼 '+rank().name+'　Lv.'+state.lv+(state.ng?"（"+(state.ng+1)+"周目）":"")+'</div>'
++'<div class="small">精神力 '+Math.ceil(state.hp)+"/"+maxHp()+"　攻撃力 "+atkPow()+"　防御力 "+defPow()
++'<br>所持金 '+yen(state.money)+'　月給（昇進ボーナス） '+yen(rank().salary)
++'<br>武器 '+WEAPONS[state.weapon].ic+WEAPONS[state.weapon].name+'　防具 '+ARMORS[state.armor].ic+ARMORS[state.armor].name
++'<br>事業 '+BIZ[state.biz].name+'（配当 '+yen(BIZ[state.biz].div)+'/勝）'
++'<br>戦績 '+state.wins+'勝　正解率 '+acc+'%（'+state.correct+'/'+(state.correct+state.wrong)+'）　最大コンボ '+state.maxCombo
++'<br>図鑑 '+Object.keys(state.mastered).length+"/"+QUESTIONS.length+'問</div></div>'
++'<div class="card"><b>🤝 仲間（'+state.allies.length+'人）</b><div class="small">'+allies+'</div></div>'
++'<div class="card"><b>✨ スキル</b><div class="small">'+skills+'</div></div>'
++'<div class="card"><b>🏅 称号（'+Object.keys(state.titles).length+"/"+TITLES.length+'）</b><div style="margin-top:6px">'
++TITLES.map(function(t){var has=!!state.titles[t.id];
+return '<span class="titlechip '+(has?"":"locked")+'" title="'+t.desc+'">'+(has?t.name:"？？？")+'</span>';}).join("")
++'</div><div class="small">'+TITLES.filter(function(t){return state.titles[t.id];}).map(function(t){return t.name+"："+t.desc;}).join("<br>")+'</div></div>'
++'<button class="btn sub" id="btn-mute2">'+(state.muted?"🔇 音：OFF":"🔊 音：ON")+'</button>'
++'<button class="btn sub" id="btn-title-back">🏰 タイトルへ戻る</button>';
+$("btn-mute2").onclick=function(){state.muted=!state.muted;save();renderStatus();};
+$("btn-title-back").onclick=function(){save();renderTitle();show("title");};
+}
+/* ================= 起動 ================= */
+state=load()||newState();
+renderTitle();show("title");
+window.__SJ={get state(){return state;},set state(v){state=v;},QUESTIONS:QUESTIONS,ENEMIES:ENEMIES,
+startBattle:startBattle,answer:answer,show:show,save:save,newState:newState,
+get B(){return B;},poolFor:poolFor,pickQuestion:pickQuestion,winBattle:winBattle,ending:ending};
+
 </script>
 </body>
 </html>
