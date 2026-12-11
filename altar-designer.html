@@ -95,6 +95,17 @@
   .ui-btn:active {
     transform: scale(0.96);
   }
+  /* v15: パーツ仮置きバー（静的Tailwindに無いクラス分をプレーンCSSで補う） */
+  #part-place-bar {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: 84px;
+    width: 94%;
+    max-width: 430px;
+    z-index: 40;
+  }
+  #part-place-bar.hidden { display: none !important; }
 </style>
 </head>
 <body class="flex flex-col h-full w-full bg-[#0b0f17] text-slate-100">
@@ -171,6 +182,27 @@
         <span class="text-xl leading-none">↪</span>
         <span class="text-[11px] font-bold leading-tight">進む</span>
       </button>
+    </div>
+
+
+    <!-- v15: パーツ仮置き中の操作バー -->
+    <div id="part-place-bar" class="hidden absolute left-1/2 -translate-x-1/2 bottom-20 z-40 w-[94%] max-w-[430px] bg-[#151c28]/95 border-2 border-sky-500 rounded-2xl shadow-2xl p-2 space-y-2">
+      <div class="flex items-center justify-between px-1">
+        <span id="part-place-name" class="text-[13px] font-bold text-sky-200">パーツ</span>
+        <span class="text-[11px] text-slate-400">ドラッグ移動／2本指で拡大・回転</span>
+      </div>
+      <div class="flex items-center gap-2 px-1">
+        <span class="text-[11px] font-bold text-slate-300 shrink-0">大きさ</span>
+        <input type="range" id="inp-part-scale" min="30" max="220" step="5" value="100" class="flex-1">
+        <span id="val-part-scale" class="text-[11px] font-bold text-sky-300 w-10 text-right">100%</span>
+      </div>
+      <div class="grid grid-cols-5 gap-1.5">
+        <button id="btn-part-flip" class="ui-btn py-2.5 rounded-lg bg-[#232b38] border border-slate-500 text-[13px] font-bold text-slate-100">⇄ 反転</button>
+        <button id="btn-part-rot-l" class="ui-btn py-2.5 rounded-lg bg-[#232b38] border border-slate-500 text-[13px] font-bold text-slate-100">↺ 15°</button>
+        <button id="btn-part-rot-r" class="ui-btn py-2.5 rounded-lg bg-[#232b38] border border-slate-500 text-[13px] font-bold text-slate-100">↻ 15°</button>
+        <button id="btn-part-cancel" class="ui-btn py-2.5 rounded-lg bg-rose-950/80 border border-rose-700/70 text-[13px] font-bold text-rose-200">やめる</button>
+        <button id="btn-part-confirm" class="ui-btn py-2.5 rounded-lg bg-blue-600 border border-blue-400 text-[13px] font-bold text-white">貼る</button>
+      </div>
     </div>
 
     <!-- 開閉式コンテンツ領域 -->
@@ -553,6 +585,35 @@
       </section>
 
       <!-- ================= タブ3: レイヤー管理 ================= -->
+
+      <!-- ================= タブ: パーツ貼り付け（v15） ================= -->
+      <section id="tab-panel-parts" class="tab-panel hidden space-y-3">
+        <div class="text-[11px] text-slate-400 leading-relaxed">パーツをタップするとキャンバスに仮置きされます。ドラッグで移動、2本指ピンチで拡大縮小・回転、下のボタンで反転・回転・大きさ調整をして「貼る」で確定します。対称ONの時は左右反転した分も一緒に貼られます（中央に置いた時は1つだけ）。</div>
+        <div>
+          <div class="text-xs font-bold text-slate-300 mb-1.5">⛰️ かまぼこ土台（白菊ベース）</div>
+          <div id="parts-grid-base" class="grid grid-cols-3 gap-2"></div>
+        </div>
+        <div>
+          <div class="text-xs font-bold text-slate-300 mb-1.5">🌊 色流れ（帯グラデーション）</div>
+          <div id="parts-grid-band" class="grid grid-cols-3 gap-2"></div>
+        </div>
+        <div>
+          <div class="text-xs font-bold text-slate-300 mb-1.5">💐 花束・飛び出し</div>
+          <div id="parts-grid-bouquet" class="grid grid-cols-3 gap-2"></div>
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-bold text-slate-300">⭐ マイパーツ（自分で作った部分）</span>
+          </div>
+          <button id="btn-mypart-capture" class="ui-btn w-full py-2.5 px-3 rounded-xl bg-emerald-800/80 hover:bg-emerald-700 border border-emerald-500/70 text-[13px] font-bold text-emerald-100">
+            ✂️ 範囲を選んでマイパーツに保存
+          </button>
+          <div class="text-[11px] text-slate-400 mt-1">押したあと、キャンバスを四角くドラッグすると、その範囲の花（表示中の全レイヤー）を名前付きで保存します。</div>
+          <div id="parts-grid-mine" class="grid grid-cols-3 gap-2 mt-2"></div>
+          <div id="parts-mine-empty" class="text-[11px] text-slate-500 mt-1">まだマイパーツはありません。</div>
+        </div>
+      </section>
+
       <section id="tab-panel-layers" class="tab-panel hidden space-y-3">
         <div class="flex items-center justify-between">
           <span class="text-xs font-bold text-slate-300">🗂️ レイヤー管理（上が手前・下が奥）</span>
@@ -715,6 +776,9 @@
       </button>
       <button data-tab="tools" class="drawer-tab-btn ui-btn flex-[1.3] min-w-0 py-2.5 px-0.5 text-[13px] font-bold text-slate-200 hover:bg-slate-800/70 border-r border-slate-800 border-t-2 border-t-transparent flex flex-col items-center justify-center gap-0.5">
         <span class="text-base leading-none">🖌️</span><span>ペン・筆・スロープ</span>
+      </button>
+      <button data-tab="parts" class="drawer-tab-btn ui-btn flex-[0.85] min-w-0 py-2.5 px-0.5 text-[13px] font-bold text-slate-200 hover:bg-slate-800/70 border-r border-slate-800 border-t-2 border-t-transparent flex flex-col items-center justify-center gap-0.5">
+        <span class="text-base leading-none">🧩</span><span>パーツ</span>
       </button>
       <button data-tab="layers" class="drawer-tab-btn ui-btn flex-[0.85] min-w-0 py-2.5 px-0.5 text-[13px] font-bold text-slate-200 hover:bg-slate-800/70 border-r border-slate-800 border-t-2 border-t-transparent flex flex-col items-center justify-center gap-0.5">
         <span class="text-base leading-none">🗂️</span><span>レイヤー</span>
@@ -3909,6 +3973,19 @@ function renderMainCanvas() {
     drawFillDragPreview();
   }
 
+  // 5.55 v15: パーツ仮置きプレビュー＋選択枠（保存時は描かない）
+  if (exportRenderMode === null && partPlacement) {
+    drawFlowerStampList(partPlacementStamps(partPlacement));
+    if (state.mirror && Math.abs(partPlacement.xCm) > 2) {
+      drawFlowerStampList(partPlacementStamps(partPlacement, true));
+    }
+    drawPartSelectionBox();
+  }
+  // 5.56 v15: マイパーツ範囲選択プレビュー
+  if (exportRenderMode === null && myPartCaptureDrag) {
+    drawMyPartCapturePreview();
+  }
+
   // 5.6 v11: 直線ツールのガイド線（始点→現在点、対称時はミラー側も）（保存時は描かない）
   if (exportRenderMode === null && state.strokeTool === "line" && isPointerDown && activeStrokePts.length === 2) {
     ctx.save();
@@ -4415,6 +4492,20 @@ mainCanvas.addEventListener("pointerdown", (ev) => {
   activePointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
   try { mainCanvas.setPointerCapture(ev.pointerId); } catch (e) {}
 
+  // v15: パーツ仮置き中の2本指はパーツの拡大縮小・回転
+  if (activePointers.size === 2 && partPlacement) {
+    isPointerDown = false;
+    const pts2 = Array.from(activePointers.values());
+    partPinch = {
+      dist: Math.max(10, Math.hypot(pts2[1].x - pts2[0].x, pts2[1].y - pts2[0].y)),
+      ang: Math.atan2(pts2[1].y - pts2[0].y, pts2[1].x - pts2[0].x),
+      scale: partPlacement.scale,
+      rotDeg: partPlacement.rotDeg
+    };
+    renderMainCanvas();
+    return;
+  }
+
   // 2本指ピンチズーム＆パン開始
   if (activePointers.size === 2) {
     isPointerDown = false;
@@ -4431,6 +4522,22 @@ mainCanvas.addEventListener("pointerdown", (ev) => {
   }
 
   const wPt = screenToWorldCm(ev.clientX, ev.clientY);
+
+  // v15: マイパーツ範囲選択の開始
+  if (myPartCaptureArmed) {
+    isPointerDown = true;
+    myPartCaptureDrag = { start: wPt, cur: wPt };
+    renderMainCanvas();
+    return;
+  }
+
+  // v15: パーツ仮置き中はドラッグでパーツ移動
+  if (partPlacement) {
+    isPointerDown = true;
+    partDragOffset = { x: wPt.x - partPlacement.xCm, y: wPt.y - partPlacement.yCm };
+    renderMainCanvas();
+    return;
+  }
 
   // 移動モード中：遺影ドラッグまたはキャンバス全体パン
   if (state.panMode) {
@@ -4476,6 +4583,18 @@ mainCanvas.addEventListener("pointermove", (ev) => {
     activePointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
   }
 
+  // v15: パーツ仮置き中の2本指ピンチ（拡大縮小・回転）
+  if (activePointers.size === 2 && partPlacement && partPinch) {
+    const pts2 = Array.from(activePointers.values());
+    const dist2 = Math.max(10, Math.hypot(pts2[1].x - pts2[0].x, pts2[1].y - pts2[0].y));
+    const ang2 = Math.atan2(pts2[1].y - pts2[0].y, pts2[1].x - pts2[0].x);
+    partPlacement.scale = Math.max(0.3, Math.min(2.2, partPinch.scale * (dist2 / partPinch.dist)));
+    partPlacement.rotDeg = partPinch.rotDeg + ((ang2 - partPinch.ang) * 180) / Math.PI;
+    syncPartPlaceBar();
+    renderMainCanvas();
+    return;
+  }
+
   // 2本指ピンチ操作
   if (activePointers.size === 2) {
     const pts = Array.from(activePointers.values());
@@ -4500,6 +4619,21 @@ mainCanvas.addEventListener("pointermove", (ev) => {
   }
 
   if (!isPointerDown) return;
+
+  // v15: マイパーツ範囲選択中
+  if (myPartCaptureDrag) {
+    myPartCaptureDrag.cur = screenToWorldCm(ev.clientX, ev.clientY);
+    renderMainCanvas();
+    return;
+  }
+  // v15: パーツ仮置きのドラッグ移動
+  if (partPlacement && partDragOffset) {
+    const wp2 = screenToWorldCm(ev.clientX, ev.clientY);
+    partPlacement.xCm = Math.round((wp2.x - partDragOffset.x) * 10) / 10;
+    partPlacement.yCm = Math.round((wp2.y - partDragOffset.y) * 10) / 10;
+    renderMainCanvas();
+    return;
+  }
 
   if (state.panMode) {
     if (isDraggingPortrait) {
@@ -4556,7 +4690,25 @@ mainCanvas.addEventListener("pointermove", (ev) => {
 
 function finishPointer(ev) {
   activePointers.delete(ev.pointerId);
+  if (activePointers.size < 2) partPinch = null;
   if (!isPointerDown) return;
+  // v15: マイパーツ範囲選択の確定
+  if (myPartCaptureDrag) {
+    const drag2 = myPartCaptureDrag;
+    myPartCaptureDrag = null;
+    myPartCaptureArmed = false;
+    isPointerDown = false;
+    finishMyPartCapture(drag2);
+    renderMainCanvas();
+    return;
+  }
+  // v15: パーツ仮置きのドラッグ終了（確定は「貼る」ボタン）
+  if (partPlacement) {
+    isPointerDown = false;
+    partDragOffset = null;
+    renderMainCanvas();
+    return;
+  }
   isPointerDown = false;
   isDraggingPortrait = false;
 
@@ -6482,6 +6634,465 @@ function applyStartupReset() {
   scheduleAutoSave();
 }
 
+
+/* ============================================================================
+   v15: パーツ貼り付け（かまぼこ土台／色流れ／花束・マイパーツ）
+   パーツ = 花スタンプの集まり（相対座標cm、原点=パーツ中心付近）。
+   仮置き → ドラッグ移動・ピンチ拡大回転・反転 → 「貼る」でレイヤーへ確定。
+   確定後は通常の花と同じなので、ペン・消すでの手直し／アンドゥ／自動保存／
+   案件保存／透過PNG保存にそのまま含まれる。
+   ============================================================================ */
+const LS_MYPARTS_KEY = "altarDesigner.myParts.v1";
+let partPlacement = null;      // { part, xCm, yCm, scale, flip, rotDeg }
+let partDragOffset = null;
+let partPinch = null;
+let myPartCaptureArmed = false;
+let myPartCaptureDrag = null;
+
+function partStamp(flowerId, color, dx, dy, sizeCm, angleDeg, rollRad, azDeg) {
+  return { flowerId, color, dx, dy, sizeCm, angleDeg, rollRad: rollRad || 0, azDeg: azDeg || 0 };
+}
+
+// かまぼこ土台: topFn(u) が上面プロファイル（u=-1..1、戻り値=高さcm）。下端 dy=0、上方向マイナス
+function genKamabokoPart(widthCm, topFn, seed) {
+  const rand = mulberry32(seed);
+  const stamps = [];
+  const sizeCm = 8.6;
+  const step = 6.4;
+  const half = widthCm / 2;
+  for (let x = -half + 3; x <= half - 3; x += step) {
+    const u = x / half;
+    const topH = topFn(u);
+    if (topH < 6) continue;
+    const colOff = (Math.round((x + half) / step) % 2) * step * 0.5;
+    for (let d = 2.5; d <= topH; d += step * 0.82) {
+      const y = -d + (colOff && d > step ? 0 : 0);
+      const depthT = Math.min(1, d / Math.max(10, topH)); // 0=前面下端, 1=頂上
+      const angle = 90 - depthT * 72; // 前面は正面(90°)、頂上ほど上向き
+      const slope = (topFn(Math.min(1, u + 0.05)) - topFn(Math.max(-1, u - 0.05))) / (0.1 * half);
+      const roll = Math.max(-0.7, Math.min(0.7, -Math.atan(slope) * depthT * 0.8));
+      const jx = (rand() - 0.5) * 2.4;
+      const jy = (rand() - 0.5) * 2.0;
+      const sz = sizeCm * (0.82 + depthT * 0.28) * (0.92 + rand() * 0.16);
+      stamps.push(partStamp("kik_white", "#ffffff", x + jx, y + jy, sz, angle, roll));
+    }
+  }
+  // 下端の前面列を正面で締める
+  for (let x = -half + 4; x <= half - 4; x += 6.8) {
+    if (topFn(x / half) < 8) continue;
+    stamps.push(partStamp("kik_white", "#ffffff", x + (rand() - 0.5) * 2, -2.2, 8.8, 90, 0));
+  }
+  return stamps;
+}
+
+// 色流れ: S字カーブに沿う帯。colors は帯の上→下（または流れ方向）のグラデーション
+function genBandPart(colors, flowerIds, seed, waveAmp, widthCm) {
+  const rand = mulberry32(seed);
+  const stamps = [];
+  const half = (widthCm || 280) / 2;
+  const rows = colors.length;
+  for (let x = -half; x <= half; x += 6.2) {
+    const u = x / half;
+    const cy = Math.sin(u * Math.PI * 0.92) * (waveAmp || 16) - Math.abs(u) * 6;
+    const slope = Math.cos(u * Math.PI * 0.92) * (waveAmp || 16) * Math.PI * 0.92 / half;
+    const roll = Math.max(-0.8, Math.min(0.8, -Math.atan(slope)));
+    for (let r = 0; r < rows; r++) {
+      const off = (r - (rows - 1) / 2) * 6.4;
+      const fid = flowerIds[r % flowerIds.length];
+      const sz = (fid === "sp_carnation" ? 6.2 : 7.6) * (0.9 + rand() * 0.2);
+      stamps.push(partStamp(fid, colors[r],
+        x + (rand() - 0.5) * 2.2 + Math.sin(roll) * off * -1,
+        cy + off + (rand() - 0.5) * 2.0,
+        sz, 78 - Math.abs(r - (rows - 1) / 2) * 7, roll));
+    }
+  }
+  return stamps;
+}
+
+// 花束・飛び出し: 扇状に開く束
+function genBouquetPart(specs, seed) {
+  const rand = mulberry32(seed);
+  const stamps = [];
+  for (const sp of specs) {
+    const n = sp.n || 5;
+    for (let i = 0; i < n; i++) {
+      const t = n === 1 ? 0.5 : i / (n - 1);
+      const spread = (t - 0.5) * (sp.spreadDeg || 70);
+      const len = (sp.lenCm || 34) * (1 - Math.abs(t - 0.5) * 0.35) * (0.9 + rand() * 0.2);
+      const rad = (spread * Math.PI) / 180;
+      const dx = Math.sin(rad) * len + (sp.dx || 0);
+      const dy = -Math.cos(rad) * len + (sp.dy || 0);
+      stamps.push(partStamp(sp.flowerId, sp.color, dx, dy,
+        (sp.sizeCm || 10) * (0.9 + rand() * 0.2),
+        sp.angleDeg != null ? sp.angleDeg : 55,
+        -rad * 0.9));
+    }
+  }
+  return stamps;
+}
+
+function builtinParts() {
+  const parts = [];
+  // ① かまぼこ土台
+  parts.push({ id: "base_wave", cat: "base", name: "波かまぼこ（S字）",
+    stamps: genKamabokoPart(300, u => 34 + 26 * Math.cos(u * Math.PI * 0.85) + 10 * Math.sin(u * Math.PI * 1.7), 101) });
+  parts.push({ id: "base_mountain", cat: "base", name: "山かまぼこ",
+    stamps: genKamabokoPart(280, u => 58 * Math.cos(u * Math.PI * 0.5) + 8, 102) });
+  parts.push({ id: "base_twin", cat: "base", name: "二山かまぼこ",
+    stamps: genKamabokoPart(300, u => 30 + 30 * Math.abs(Math.cos(u * Math.PI * 0.95)), 103) });
+  parts.push({ id: "base_low", cat: "base", name: "平かまぼこ（低め）",
+    stamps: genKamabokoPart(320, u => 30 * Math.cos(u * Math.PI * 0.42) + 6, 104) });
+  parts.push({ id: "base_wave_color", cat: "base", name: "波かまぼこ＋ピンク帯",
+    stamps: genKamabokoPart(300, u => 34 + 26 * Math.cos(u * Math.PI * 0.85) + 10 * Math.sin(u * Math.PI * 1.7), 105)
+      .concat(genBandPart(["#fbcfe8", "#f472b6", "#db2777"], ["sp_carnation", "carnation", "rose"], 205, 15, 280)
+        .map(s => ({ ...s, dy: s.dy - 26 }))) });
+  // ② 色流れ
+  parts.push({ id: "band_pink", cat: "band", name: "ピンクの流れ",
+    stamps: genBandPart(["#fbcfe8", "#f472b6", "#db2777"], ["sp_carnation", "carnation", "rose"], 201, 16, 280) });
+  parts.push({ id: "band_purple", cat: "band", name: "紫の流れ",
+    stamps: genBandPart(["#e9d5ff", "#c084fc", "#9333ea"], ["lisianthus", "sp_carnation", "carnation"], 202, 16, 280) });
+  parts.push({ id: "band_blue", cat: "band", name: "青の流れ",
+    stamps: genBandPart(["#dbeafe", "#60a5fa", "#2563eb"], ["sp_carnation", "lisianthus", "carnation"], 203, 16, 280) });
+  parts.push({ id: "band_yellow", cat: "band", name: "黄の流れ",
+    stamps: genBandPart(["#fef9c3", "#fde047", "#f59e0b"], ["sp_carnation", "carnation", "rose"], 204, 16, 280) });
+  parts.push({ id: "band_white_pink", cat: "band", name: "白〜ピンクの流れ",
+    stamps: genBandPart(["#ffffff", "#fbcfe8", "#f472b6"], ["spray_mum", "sp_carnation", "carnation"], 206, 13, 280) });
+  // ③ 花束・飛び出し
+  parts.push({ id: "bq_lily", cat: "bouquet", name: "ユリ束",
+    stamps: genBouquetPart([
+      { flowerId: "areca", color: "#2d6a4f", n: 5, lenCm: 40, sizeCm: 15, spreadDeg: 95, angleDeg: 40 },
+      { flowerId: "lily", color: "#ffffff", n: 7, lenCm: 34, sizeCm: 11.5, spreadDeg: 80, angleDeg: 60 },
+      { flowerId: "kasumi", color: "#ffffff", n: 5, lenCm: 26, sizeCm: 8.5, spreadDeg: 60, angleDeg: 70 }
+    ], 301) });
+  parts.push({ id: "bq_delphi", cat: "bouquet", name: "デルフィニウムの穂",
+    stamps: genBouquetPart([
+      { flowerId: "stock", color: "#2563eb", n: 5, lenCm: 42, sizeCm: 17, spreadDeg: 46, angleDeg: 35 },
+      { flowerId: "stock", color: "#60a5fa", n: 4, lenCm: 36, sizeCm: 15, spreadDeg: 60, angleDeg: 40 },
+      { flowerId: "leather_fern", color: "#1f5130", n: 4, lenCm: 24, sizeCm: 12, spreadDeg: 90, angleDeg: 45 }
+    ], 302) });
+  parts.push({ id: "bq_gerbera", cat: "bouquet", name: "ガーベラ束",
+    stamps: genBouquetPart([
+      { flowerId: "leather_fern", color: "#1f5130", n: 5, lenCm: 26, sizeCm: 12, spreadDeg: 100, angleDeg: 45 },
+      { flowerId: "carnation", color: "#f472b6", n: 5, lenCm: 28, sizeCm: 9.5, spreadDeg: 75, angleDeg: 80 },
+      { flowerId: "carnation", color: "#fda4af", n: 4, lenCm: 22, sizeCm: 9, spreadDeg: 55, angleDeg: 85 },
+      { flowerId: "rose", color: "#db2777", n: 3, lenCm: 18, sizeCm: 8.5, spreadDeg: 40, angleDeg: 85 }
+    ], 303) });
+  parts.push({ id: "bq_orchid", cat: "bouquet", name: "胡蝶蘭の枝",
+    stamps: genBouquetPart([
+      { flowerId: "areca", color: "#2d6a4f", n: 4, lenCm: 36, sizeCm: 14, spreadDeg: 85, angleDeg: 40 },
+      { flowerId: "phalaenopsis", color: "#ffffff", n: 6, lenCm: 32, sizeCm: 10.5, spreadDeg: 70, angleDeg: 75 }
+    ], 304) });
+  parts.push({ id: "bq_areca", cat: "bouquet", name: "アレカヤシ束", leaf: true,
+    stamps: genBouquetPart([
+      { flowerId: "areca", color: "#2d6a4f", n: 7, lenCm: 44, sizeCm: 16, spreadDeg: 110, angleDeg: 35 }
+    ], 305) });
+  parts.push({ id: "bq_fern", cat: "bouquet", name: "レザーファン束", leaf: true,
+    stamps: genBouquetPart([
+      { flowerId: "leather_fern", color: "#1f5130", n: 7, lenCm: 34, sizeCm: 13, spreadDeg: 105, angleDeg: 40 }
+    ], 306) });
+  parts.push({ id: "bq_kasumi", cat: "bouquet", name: "カスミの雲",
+    stamps: genBouquetPart([
+      { flowerId: "kasumi", color: "#ffffff", n: 9, lenCm: 26, sizeCm: 10, spreadDeg: 120, angleDeg: 65 }
+    ], 307) });
+  parts.push({ id: "bq_rose", cat: "bouquet", name: "バラ束",
+    stamps: genBouquetPart([
+      { flowerId: "foliage", color: "#2d6a4f", n: 5, lenCm: 28, sizeCm: 11, spreadDeg: 95, angleDeg: 45 },
+      { flowerId: "rose", color: "#ec4899", n: 6, lenCm: 26, sizeCm: 9.5, spreadDeg: 70, angleDeg: 80 },
+      { flowerId: "sp_carnation", color: "#f9a8d4", n: 5, lenCm: 20, sizeCm: 7, spreadDeg: 55, angleDeg: 85 }
+    ], 308) });
+  return parts;
+}
+let builtinPartsCache = null;
+function getBuiltinParts() {
+  if (!builtinPartsCache) builtinPartsCache = builtinParts();
+  return builtinPartsCache;
+}
+
+function loadMyParts() {
+  try {
+    const raw = localStorage.getItem(LS_MYPARTS_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr.filter(p => p && Array.isArray(p.stamps) && p.stamps.length) : [];
+  } catch (e) { return []; }
+}
+function saveMyParts(list) {
+  try { localStorage.setItem(LS_MYPARTS_KEY, JSON.stringify(list)); } catch (e) { /* ignore */ }
+}
+
+// パーツの相対スタンプ → ワールド座標スタンプ（仮置き・確定共通）。mirrorCopy=true で左右反転コピー
+function partPlacementStamps(pl, mirrorCopy) {
+  const rot = (pl.rotDeg * Math.PI) / 180;
+  const cosR = Math.cos(rot), sinR = Math.sin(rot);
+  const cx = mirrorCopy ? -pl.xCm : pl.xCm;
+  const flip = mirrorCopy ? !pl.flip : pl.flip;
+  const rotEff = mirrorCopy ? -rot : rot;
+  const cosE = Math.cos(rotEff), sinE = Math.sin(rotEff);
+  return pl.part.stamps.map(s => {
+    let dx = (flip ? -s.dx : s.dx) * pl.scale;
+    let dy = s.dy * pl.scale;
+    const rx = dx * cosE - dy * sinE;
+    const ry = dx * sinE + dy * cosE;
+    return {
+      flowerId: s.flowerId,
+      color: s.color,
+      xCm: cx + rx,
+      yCm: pl.yCm + ry,
+      sizeCm: s.sizeCm * pl.scale,
+      angleDeg: s.angleDeg,
+      azDeg: flip ? (360 - (s.azDeg || 0)) % 360 : (s.azDeg || 0),
+      rollRad: (flip ? -(s.rollRad || 0) : (s.rollRad || 0)) + rotEff
+    };
+  });
+}
+
+function partBBoxCm(part) {
+  let xMin = Infinity, xMax = -Infinity, yMin = Infinity, yMax = -Infinity;
+  for (const s of part.stamps) {
+    const r = s.sizeCm * 0.66;
+    xMin = Math.min(xMin, s.dx - r); xMax = Math.max(xMax, s.dx + r);
+    yMin = Math.min(yMin, s.dy - r); yMax = Math.max(yMax, s.dy + r);
+  }
+  return { xMin, xMax, yMin, yMax };
+}
+
+function drawPartSelectionBox() {
+  const pl = partPlacement;
+  const bb = partBBoxCm(pl.part);
+  const corners = [
+    [bb.xMin, bb.yMin], [bb.xMax, bb.yMin], [bb.xMax, bb.yMax], [bb.xMin, bb.yMax]
+  ].map(([dx, dy]) => {
+    const fx = (pl.flip ? -dx : dx) * pl.scale;
+    const fy = dy * pl.scale;
+    const rot = (pl.rotDeg * Math.PI) / 180;
+    const rx = fx * Math.cos(rot) - fy * Math.sin(rot);
+    const ry = fx * Math.sin(rot) + fy * Math.cos(rot);
+    return worldCmToScreen(pl.xCm + rx, pl.yCm + ry);
+  });
+  ctx.save();
+  ctx.strokeStyle = "rgba(56,189,248,0.95)";
+  ctx.lineWidth = 2;
+  ctx.setLineDash([7, 5]);
+  ctx.beginPath();
+  corners.forEach((c, i) => { if (i === 0) ctx.moveTo(c.x, c.y); else ctx.lineTo(c.x, c.y); });
+  ctx.closePath();
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawMyPartCapturePreview() {
+  const d = myPartCaptureDrag;
+  const a = worldCmToScreen(d.start.x, d.start.y);
+  const b = worldCmToScreen(d.cur.x, d.cur.y);
+  ctx.save();
+  ctx.strokeStyle = "rgba(52,211,153,0.95)";
+  ctx.fillStyle = "rgba(52,211,153,0.15)";
+  ctx.lineWidth = 2;
+  ctx.setLineDash([7, 5]);
+  const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y);
+  const w = Math.abs(b.x - a.x), h = Math.abs(b.y - a.y);
+  ctx.fillRect(x, y, w, h);
+  ctx.strokeRect(x, y, w, h);
+  ctx.restore();
+}
+
+function startPartPlacement(part) {
+  const { totalAltarHeightCm } = getAltarDimensionsCm();
+  const bb = partBBoxCm(part);
+  const hCm = bb.yMax - bb.yMin;
+  // 土台は最上段の上に下端が載る位置、花束・帯は祭壇中央やや上
+  const yCm = part.cat === "base"
+    ? -totalAltarHeightCm - bb.yMax
+    : -totalAltarHeightCm + hCm * 0.35;
+  partPlacement = { part, xCm: 0, yCm: Math.round(yCm), scale: 1, flip: false, rotDeg: 0 };
+  state.activeTab = null;
+  syncDrawerUI();
+  syncPartPlaceBar();
+  document.getElementById("part-place-bar").classList.remove("hidden");
+  showToast(`「${part.name}」を仮置き中：ドラッグで位置調整、「貼る」で確定`);
+  renderMainCanvas();
+}
+
+function endPartPlacement() {
+  partPlacement = null;
+  partDragOffset = null;
+  partPinch = null;
+  document.getElementById("part-place-bar").classList.add("hidden");
+  renderMainCanvas();
+}
+
+function syncPartPlaceBar() {
+  if (!partPlacement) return;
+  document.getElementById("part-place-name").textContent = partPlacement.part.name;
+  const pct = Math.round(partPlacement.scale * 100);
+  document.getElementById("inp-part-scale").value = pct;
+  document.getElementById("val-part-scale").textContent = `${pct}%`;
+}
+
+function confirmPartPlacement() {
+  if (!partPlacement) return;
+  const pl = partPlacement;
+  pushUndoSnapshot();
+  let layer = getActiveLayerObj();
+  if (pl.part.leaf) {
+    const leafLayer = getLayerById("foliage");
+    if (leafLayer) layer = leafLayer;
+  }
+  let stamps = partPlacementStamps(pl);
+  let mirrored = false;
+  if (state.mirror && Math.abs(pl.xCm) > 2) {
+    stamps = stamps.concat(partPlacementStamps(pl, true));
+    mirrored = true;
+  }
+  layer.stamps.push(...stamps);
+  scheduleAutoSave();
+  rebuildLayerUI();
+  showToast(`「${pl.part.name}」を${mirrored ? "左右対称で" : ""}「${layer.name}」に貼りました（${stamps.length}輪）`);
+  endPartPlacement();
+}
+
+function finishMyPartCapture(drag) {
+  const xMin = Math.min(drag.start.x, drag.cur.x);
+  const xMax = Math.max(drag.start.x, drag.cur.x);
+  const yTop = Math.min(drag.start.y, drag.cur.y);
+  const yBottom = Math.max(drag.start.y, drag.cur.y);
+  if (xMax - xMin < 6 || yBottom - yTop < 6) {
+    showToast("範囲が小さすぎます（6cm以上で指定してください）");
+    return;
+  }
+  const cx = (xMin + xMax) / 2;
+  const cy = (yTop + yBottom) / 2;
+  const stamps = [];
+  for (const layer of state.layers) {
+    if (!layer.visible) continue;
+    for (const st of layer.stamps) {
+      if (st.xCm >= xMin && st.xCm <= xMax && st.yCm >= yTop && st.yCm <= yBottom) {
+        stamps.push(partStamp(st.flowerId, st.color, st.xCm - cx, st.yCm - cy,
+          st.sizeCm, st.angleDeg, st.rollRad || 0, st.azDeg || 0));
+      }
+    }
+  }
+  if (!stamps.length) {
+    showToast("その範囲に花がありませんでした");
+    return;
+  }
+  const name = window.prompt(`マイパーツの名前（${stamps.length}輪）`, "マイパーツ");
+  if (name === null) return;
+  const list = loadMyParts();
+  list.push({
+    id: `my_${Date.now().toString(36)}`,
+    cat: "mine",
+    name: name.trim() || "マイパーツ",
+    stamps
+  });
+  saveMyParts(list);
+  buildPartsPanel();
+  showToast(`マイパーツ「${name.trim() || "マイパーツ"}」を保存しました`);
+}
+
+function drawPartThumbnail(canvas, part) {
+  const c = canvas.getContext("2d");
+  const W = canvas.width, H = canvas.height;
+  c.clearRect(0, 0, W, H);
+  c.fillStyle = "#0b0f17";
+  c.fillRect(0, 0, W, H);
+  const bb = partBBoxCm(part);
+  const bw = Math.max(1, bb.xMax - bb.xMin);
+  const bh = Math.max(1, bb.yMax - bb.yMin);
+  const sc = Math.min((W - 10) / bw, (H - 10) / bh);
+  const ox = W / 2 - ((bb.xMin + bb.xMax) / 2) * sc;
+  const oy = H / 2 - ((bb.yMin + bb.yMax) / 2) * sc;
+  for (const s of part.stamps) {
+    const spr = getFlowerSprite(s.flowerId, s.color, s.angleDeg);
+    const d = s.sizeCm * sc * 1.32;
+    c.save();
+    c.translate(ox + s.dx * sc, oy + s.dy * sc);
+    const rot = (s.rollRad || 0) + ((s.azDeg || 0) * Math.PI) / 180;
+    if (rot) c.rotate(rot);
+    c.drawImage(spr, -d / 2, -d / 2, d, d);
+    c.restore();
+  }
+}
+
+function buildPartGrid(elId, parts, deletable) {
+  const grid = document.getElementById(elId);
+  if (!grid) return;
+  grid.innerHTML = "";
+  for (const part of parts) {
+    const wrap = document.createElement("div");
+    wrap.className = "relative";
+    const btn = document.createElement("button");
+    btn.className = "ui-btn w-full rounded-xl bg-[#1e2636] hover:bg-slate-700 border border-slate-600 p-1.5 flex flex-col items-center gap-1";
+    const cv = document.createElement("canvas");
+    cv.width = 220; cv.height = 150;
+    cv.className = "w-full rounded-lg";
+    cv.style.aspectRatio = "220 / 150";
+    drawPartThumbnail(cv, part);
+    const label = document.createElement("span");
+    label.className = "text-[11px] font-bold text-slate-100 leading-tight text-center";
+    label.textContent = part.name;
+    btn.appendChild(cv);
+    btn.appendChild(label);
+    btn.addEventListener("click", () => startPartPlacement(part));
+    wrap.appendChild(btn);
+    if (deletable) {
+      const del = document.createElement("button");
+      del.className = "ui-btn absolute top-1 right-1 w-7 h-7 rounded-full bg-rose-950/90 border border-rose-500 text-rose-200 text-xs font-bold";
+      del.textContent = "✕";
+      del.title = "マイパーツを削除";
+      del.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        if (!window.confirm(`マイパーツ「${part.name}」を削除しますか？`)) return;
+        saveMyParts(loadMyParts().filter(p => p.id !== part.id));
+        buildPartsPanel();
+      });
+      wrap.appendChild(del);
+    }
+    grid.appendChild(wrap);
+  }
+}
+
+function buildPartsPanel() {
+  const all = getBuiltinParts();
+  buildPartGrid("parts-grid-base", all.filter(p => p.cat === "base"), false);
+  buildPartGrid("parts-grid-band", all.filter(p => p.cat === "band"), false);
+  buildPartGrid("parts-grid-bouquet", all.filter(p => p.cat === "bouquet"), false);
+  const mine = loadMyParts();
+  buildPartGrid("parts-grid-mine", mine, true);
+  const empty = document.getElementById("parts-mine-empty");
+  if (empty) empty.classList.toggle("hidden", mine.length > 0);
+}
+
+document.getElementById("btn-part-confirm").addEventListener("click", confirmPartPlacement);
+document.getElementById("btn-part-cancel").addEventListener("click", () => { endPartPlacement(); showToast("パーツの仮置きをやめました"); });
+document.getElementById("btn-part-flip").addEventListener("click", () => {
+  if (!partPlacement) return;
+  partPlacement.flip = !partPlacement.flip;
+  renderMainCanvas();
+});
+document.getElementById("btn-part-rot-l").addEventListener("click", () => {
+  if (!partPlacement) return;
+  partPlacement.rotDeg -= 15;
+  renderMainCanvas();
+});
+document.getElementById("btn-part-rot-r").addEventListener("click", () => {
+  if (!partPlacement) return;
+  partPlacement.rotDeg += 15;
+  renderMainCanvas();
+});
+document.getElementById("inp-part-scale").addEventListener("input", (ev) => {
+  if (!partPlacement) return;
+  partPlacement.scale = Number(ev.target.value) / 100;
+  document.getElementById("val-part-scale").textContent = `${ev.target.value}%`;
+  renderMainCanvas();
+});
+document.getElementById("btn-mypart-capture").addEventListener("click", () => {
+  myPartCaptureArmed = true;
+  state.activeTab = null;
+  syncDrawerUI();
+  showToast("保存したい範囲を四角くドラッグしてください");
+});
+
+
 function initApp() {
   try {
     syncViewportHeight();
@@ -6503,6 +7114,7 @@ function initApp() {
 
     buildColorSwatches();
     buildFlowerPalette();
+    buildPartsPanel();
     buildClothAndBgControls();
     buildDirPads();
     syncFlowerUI();
