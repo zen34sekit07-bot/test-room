@@ -344,9 +344,11 @@ function commonName(path) {
 }
 
 
-/* ============ 関係の正規化（同じ関係は同じ表示・同じ扱い） ============
-   孫＝息子の子＝娘の子＝長男の子、兄の子＝甥・姪、妻の兄＝義兄 などを通称で統一する。
-   長男/次男などの出生順だけは区別を保持する。 */
+/* ============ 関係表示と重複判定 ============
+   主表示は選択した関係パスのまま（長男の妻・次男の妻・長男の子・次女）。
+   通称（孫・甥・姪・義兄など）は補助情報として併記するだけ。
+   重複警告は同じ関係の可能性: 孫と長男の子は警告対象だが、
+   長男の妻と次男の妻のように出生順が違うものは別扱い（警告なし）。 */
 const CHILD_WORDS = ["長男","次男","三男","四男","五男","長女","次女","三女","四女","五女","息子","娘","子"];
 function canonPath(path) {
   const out = [];
@@ -358,34 +360,48 @@ function canonPath(path) {
   });
   return out;
 }
-function canonLabel(path) {
-  if (path.length === 1) return path[0];       // 長男・妻・孫などはそのまま
-  const cp = canonPath(path);
-  return commonName(cp) || cp.join("の");
+/* 選択した通りの関係パス表示（長男の妻 等） */
+function pathLabel(path) { return path.join("の"); }
+/* 通称の補助表示。主表示と同じ・正規化しただけの言い換えは出さない */
+function auxName(path) {
+  const aux = commonName(path) || commonName(canonPath(path));
+  if (!aux) return null;
+  if (aux === pathLabel(path)) return null;
+  if (aux === canonPath(path).join("の")) return null;  // 子の配偶者 等の言い換えは出さない
+  return aux;
 }
-function canonKey(path) {
-  if (path.length === 1 && CHILD_WORDS.includes(path[0])) {
-    const m = WORD_MAP[path[0]];
-    return "child:" + (m.birth || "?") + (m.sex || "?");
-  }
-  return canonPath(path).join("の");
+/* 重複判定用トークン。子の出生順・性別を保持し、不明（子・息子・孫の展開）は曖昧として扱う */
+function canonTokens(path) {
+  const out = [];
+  path.forEach(w => {
+    if (w === "孫") { out.push("子??", "子??"); }
+    else if (CHILD_WORDS.includes(w)) {
+      const m = WORD_MAP[w] || {};
+      out.push("子" + (m.birth || "?") + (m.sex || "?"));
+    }
+    else if (["夫","妻","配偶者"].includes(w)) out.push("配偶者");
+    else out.push(w);
+  });
+  return out;
 }
-function isSameRelation(pathA, pathB) {
-  const ka = canonKey(pathA), kb = canonKey(pathB);
-  if (ka === kb) return true;
-  // 息子（順序不明）と長男など、片方が曖昧な子同士も同じ可能性として扱う
-  if (ka.startsWith("child:") && kb.startsWith("child:")) {
-    const a = ka.slice(6), b = kb.slice(6);
-    const numOk = a[0] === "?" || b[0] === "?" || a[0] === b[0];
-    const sexOk = a[1] === "?" || b[1] === "?" || a[1] === b[1];
+function tokenMatch(a, b) {
+  if (a === b) return true;
+  if (a.startsWith("子") && b.startsWith("子") && a.length === 3 && b.length === 3) {
+    const numOk = a[1] === "?" || b[1] === "?" || a[1] === b[1];
+    const sexOk = a[2] === "?" || b[2] === "?" || a[2] === b[2];
     return numOk && sexOk;
   }
   return false;
 }
+function isSameRelation(pathA, pathB) {
+  const ta = canonTokens(pathA), tb = canonTokens(pathB);
+  if (ta.length !== tb.length) return false;
+  return ta.every((t, i) => tokenMatch(t, tb[i]));
+}
 function birthOrder(p) {
-  if (p.path.length !== 1) return [0, 0];
+  // 先頭が子（長男・次女など）なら、長男の妻・次男の妻も同列内で出生順に並ぶ
   const m = WORD_MAP[p.path[0]];
-  if (!m || m.kind !== "down" || m.gen !== -1) return [0, 0];
+  if (!m || m.kind !== "down" || m.gen !== -1) return [99, 9];
   return [m.birth || 99, m.sex === "M" ? 0 : m.sex === "F" ? 1 : 2];
 }
 
@@ -432,7 +448,7 @@ function comparePeople(x, y) {
   return (x.seq || 0) - (y.seq || 0);
 }
 function relShort(p) {
-  return canonLabel(p.path);
+  return pathLabel(p.path);
 }
 function degLabel(p) {
   const a = analyze(p.path);
@@ -471,15 +487,15 @@ save();
 
 const $ = id => document.getElementById(id);
 
-/* 表示名: 名前があれば名前、なければ関係名（妻の兄 等）を主表示 */
-function displayName(p) { return p.name ? p.name : canonLabel(p.path); }
-/* （関係・○親等）: 名前があっても関係名は必ず載せる。
-   主表示と関係名が同じ時（名前なしで「兄」等）は親等だけ載せる。 */
+/* 表示名: 名前があれば名前、なければ選択した関係パス（長男の妻 等）を主表示 */
+function displayName(p) { return p.name ? p.name : pathLabel(p.path); }
+/* （関係・通称・○親等）: 選択した関係パスをそのまま載せ、通称は補助併記。
+   名前なしは主表示が関係パスなので、通称（あれば）と親等だけ載せる。 */
 function degSuffix(p) {
-  const rel = relShort(p), deg = degLabel(p);
+  const rel = pathLabel(p.path), aux = auxName(p.path), deg = degLabel(p);
   if (analyze(p.path).spouseOnly) return p.name ? "（" + rel + "）" : "";
-  if (!p.name) return "（" + deg + "）";        // 主表示が関係名そのもの
-  return "（" + rel + "・" + deg + "）";        // 名前ありでも関係名は必ず載せる
+  if (!p.name) return "（" + (aux ? aux + "・" : "") + deg + "）";
+  return "（" + rel + (aux ? "・" + aux : "") + "・" + deg + "）";
 }
 
 /* ワークスペース（下書き／案件）ごとの並び */
@@ -770,7 +786,7 @@ function makeEditor(key, rootId, getWs, opts) {
     const dup = ws.people.filter(x => x.id !== ed.editingId && isSameRelation(x.path, ed.path));
     if (dup.length) {
       const who = dup.map(x => displayName(x)).join("、");
-      if (!confirm("同じ関係（" + canonLabel(ed.path) + "）の人が既にいます（" + who + "）。\n追加しますか？")) return;
+      if (!confirm("同じ関係（" + pathLabel(ed.path) + "）の人が既にいます（" + who + "）。\n追加しますか？")) return;
     }
     normalizeSeq(ws);
     if (ed.editingId) {
