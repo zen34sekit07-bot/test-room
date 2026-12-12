@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>芳名の順番（血縁の近い順）</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html,body { margin:0; padding:0; }
+  body {
+    font-family: "Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;
+    background:#f4f6f9; color:#111; font-size:19px; line-height:1.5;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  header {
+    background:#1565c0; color:#fff; padding:14px 16px 12px;
+    position:sticky; top:0; z-index:20;
+  }
+  header h1 { font-size:24px; margin:0; font-weight:700; }
+  header p { margin:2px 0 0; font-size:16px; opacity:.92; }
+  main { max-width:720px; margin:0 auto; padding:14px 12px 40px; }
+  .card { background:#fff; border-radius:14px; padding:16px 14px; margin-bottom:16px;
+          box-shadow:0 1px 4px rgba(0,0,0,.08); }
+  .card h2 { font-size:21px; margin:0 0 10px; border-left:6px solid #1565c0; padding-left:10px; }
+  label.lbl { display:block; font-size:17px; font-weight:700; margin:12px 0 6px; }
+  input[type=text] {
+    width:100%; font-size:22px; padding:12px; border:2px solid #9db8d2; border-radius:10px;
+    background:#fff; color:#111;
+  }
+  select {
+    font-size:19px; padding:12px; border:2px solid #9db8d2; border-radius:10px;
+    background:#fff; color:#111; max-width:100%;
+  }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  button {
+    font-family:inherit; cursor:pointer; border:none; border-radius:12px;
+    font-size:19px; font-weight:700; padding:14px 18px; min-height:56px;
+  }
+  .btn-primary { background:#1565c0; color:#fff; }
+  .btn-primary:active { background:#0d47a1; }
+  .btn-sub { background:#e3edf7; color:#0d47a1; border:2px solid #1565c0; }
+  .btn-danger { background:#fff; color:#c62828; border:2px solid #c62828; }
+  .btn-small { font-size:17px; padding:10px 14px; min-height:48px; }
+  .btn-block { width:100%; font-size:22px; padding:16px; }
+  .chips { display:flex; flex-wrap:wrap; gap:9px; }
+  .chip {
+    background:#fff; color:#111; border:2px solid #1565c0; border-radius:999px;
+    font-size:20px; font-weight:700; padding:11px 18px; min-height:54px;
+  }
+  .chip:active { background:#bbdefb; }
+  .path-box {
+    background:#eef4fb; border:2px dashed #1565c0; border-radius:12px;
+    padding:14px; font-size:24px; font-weight:700; min-height:64px; word-break:break-all;
+  }
+  .path-box .none { color:#666; font-size:19px; font-weight:400; }
+  .hint { font-size:16px; color:#444; margin-top:8px; }
+  .tabs { display:flex; gap:8px; margin-bottom:14px; }
+  .tab {
+    flex:1; background:#fff; color:#0d47a1; border:2px solid #1565c0;
+    font-size:20px; padding:14px 6px; border-radius:12px;
+  }
+  .tab.on { background:#1565c0; color:#fff; }
+  ol.people { list-style:none; margin:0; padding:0; counter-reset:none; }
+  .person {
+    display:flex; align-items:center; gap:10px; background:#fff;
+    border:2px solid #d5e1ee; border-radius:14px; padding:12px; margin-bottom:10px;
+  }
+  .rank {
+    flex:none; width:52px; height:52px; border-radius:50%;
+    background:#1565c0; color:#fff; font-size:24px; font-weight:700;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .p-main { flex:1; min-width:0; }
+  .p-name { font-size:26px; font-weight:700; word-break:break-all; }
+  .p-rel { font-size:18px; color:#222; }
+  .p-deg {
+    display:inline-block; background:#fff3e0; border:1.5px solid #e65100; color:#bf360c;
+    border-radius:8px; font-size:16px; font-weight:700; padding:1px 8px; margin-left:6px;
+    vertical-align:2px;
+  }
+  .p-btns { flex:none; display:flex; flex-direction:column; gap:6px; }
+  .p-btns button { min-height:44px; min-width:52px; padding:6px 10px; font-size:18px; }
+  .empty { font-size:19px; color:#555; padding:18px 6px; text-align:center; }
+  .gen-row { margin-bottom:6px; }
+  .gen-label { font-size:17px; font-weight:700; color:#0d47a1; margin:14px 0 6px; }
+  .tree-chips { display:flex; flex-wrap:wrap; gap:9px; }
+  .tree-chip {
+    background:#fff; border:2px solid #90a4ae; border-radius:12px;
+    padding:9px 14px; font-size:20px; font-weight:700; text-align:center;
+  }
+  .tree-chip small { display:block; font-size:15px; font-weight:400; color:#444; }
+  .tree-chip.deceased { background:#37474f; color:#fff; border-color:#37474f; }
+  .tree-chip.deceased small { color:#cfd8dc; }
+  .tree-chip.spouse { border-color:#ad1457; background:#fce4ec; }
+  .connector { text-align:center; color:#78909c; font-size:20px; line-height:1; margin:2px 0; }
+  .case-bar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .case-bar select { flex:1; min-width:160px; }
+  .manual-note { background:#fff8e1; border:2px solid #f9a825; border-radius:10px;
+                 padding:10px 12px; font-size:17px; margin-bottom:12px; }
+  .foot-note { font-size:15px; color:#555; margin-top:6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>芳名の順番</h1>
+  <p>故人から見て、血縁の近い順に並べます</p>
+</header>
+<main>
+
+  <div class="card">
+    <h2>案件</h2>
+    <div class="case-bar">
+      <select id="caseSelect" aria-label="案件を選ぶ"></select>
+      <button class="btn-sub btn-small" id="caseNew">＋ 新しい案件</button>
+      <button class="btn-danger btn-small" id="caseDelete">案件を削除</button>
+    </div>
+    <label class="lbl" for="deceasedName">故人のお名前（家系図の中心に出ます）</label>
+    <input type="text" id="deceasedName" placeholder="例：山田 太郎" autocomplete="off">
+  </div>
+
+  <div class="card">
+    <h2>人を追加する</h2>
+
+    <label class="lbl">よくある関係（ワンタップ）</label>
+    <div class="chips" id="presetChips"></div>
+
+    <label class="lbl">関係を組み立てる（故人の □ の □ の □）</label>
+    <div class="path-box" id="pathBox"><span class="none">下の言葉をタップしてつなげてください</span></div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn-sub btn-small" id="pathUndo">↩ 1つ戻す</button>
+      <button class="btn-sub btn-small" id="pathClear">関係を消す</button>
+    </div>
+    <label class="lbl">関係の言葉</label>
+    <div class="chips" id="wordChips"></div>
+    <p class="hint">例：「姉」→「子」とタップすると「故人の姉の子」になります。</p>
+
+    <label class="lbl" for="personName">お名前</label>
+    <input type="text" id="personName" placeholder="例：山田 花子" autocomplete="off">
+    <div style="height:14px"></div>
+    <button class="btn-primary btn-block" id="addBtn">リストに追加する</button>
+    <p class="hint" id="addHint"></p>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button class="tab on" id="tabList" role="tab">近い順リスト</button>
+    <button class="tab" id="tabTree" role="tab">家系図</button>
+  </div>
+
+  <div id="viewList">
+    <div class="manual-note" id="manualNote" hidden>
+      手動で並び替えた順番です。
+      <button class="btn-sub btn-small" id="resortBtn" style="margin-left:8px">近い順に戻す</button>
+    </div>
+    <ol class="people" id="peopleList"></ol>
+    <div class="empty" id="emptyList">まだ誰も登録されていません。<br>上の「人を追加する」から入れてください。</div>
+    <div class="row" style="margin-top:6px">
+      <button class="btn-sub btn-small" id="sampleBtn">サンプルを入れて試す</button>
+      <button class="btn-danger btn-small" id="clearBtn">この案件の人を全員消す</button>
+    </div>
+    <p class="foot-note">順番の決め方：配偶者が先頭。その後は親等（血のつながりの段数）が小さい順。同じ親等では、直系（子・孫・父母・祖父母）を傍系より先に、直系は下の世代を先に、傍系は上の世代を先に並べます。姻族（配偶者の親など）は同じ親等の血族の後ろです。▲▼で手動の入れ替えもできます。最終的な順番は現場の判断で調整してください。</p>
+  </div>
+
+  <div id="viewTree" hidden>
+    <div class="card">
+      <h2>家系図（世代ごと）</h2>
+      <div id="treeBox"></div>
+      <p class="foot-note">故人を中心に、世代ごとに並べています。同じ段は同じ世代です。</p>
+    </div>
+  </div>
+
+</main>
+
+<script>
+"use strict";
+/* ============ 関係の言葉モデル ============
+   gen: 世代の上下（+が上） / blood: 親等の段数 / kind: 種別 */
+const WORDS = [
+  { w:"配偶者", gen:0,  blood:0, kind:"spouse" },
+  { w:"夫",     gen:0,  blood:0, kind:"spouse" },
+  { w:"妻",     gen:0,  blood:0, kind:"spouse" },
+  { w:"父",     gen:1,  blood:1, kind:"up" },
+  { w:"母",     gen:1,  blood:1, kind:"up" },
+  { w:"祖父",   gen:2,  blood:2, kind:"up" },
+  { w:"祖母",   gen:2,  blood:2, kind:"up" },
+  { w:"兄",     gen:0,  blood:2, kind:"sibling" },
+  { w:"姉",     gen:0,  blood:2, kind:"sibling" },
+  { w:"弟",     gen:0,  blood:2, kind:"sibling" },
+  { w:"妹",     gen:0,  blood:2, kind:"sibling" },
+  { w:"息子",   gen:-1, blood:1, kind:"down" },
+  { w:"娘",     gen:-1, blood:1, kind:"down" },
+  { w:"子",     gen:-1, blood:1, kind:"down" },
+  { w:"孫",     gen:-2, blood:2, kind:"down" },
+  { w:"甥",     gen:-1, blood:3, kind:"collateral" },
+  { w:"姪",     gen:-1, blood:3, kind:"collateral" },
+  { w:"伯父",   gen:1,  blood:3, kind:"collateral" },
+  { w:"伯母",   gen:1,  blood:3, kind:"collateral" },
+  { w:"叔父",   gen:1,  blood:3, kind:"collateral" },
+  { w:"叔母",   gen:1,  blood:3, kind:"collateral" },
+  { w:"いとこ", gen:0,  blood:4, kind:"collateral" },
+];
+const WORD_MAP = {};
+WORDS.forEach(x => WORD_MAP[x.w] = x);
+
+/* ワンタップ・プリセット（表示名 → 関係パス） */
+const PRESETS = [
+  ["配偶者", ["配偶者"]],
+  ["長男", ["息子"]], ["長女", ["娘"]],
+  ["次男", ["息子"]], ["次女", ["娘"]],
+  ["息子", ["息子"]], ["娘", ["娘"]],
+  ["孫", ["孫"]],
+  ["父", ["父"]], ["母", ["母"]],
+  ["兄", ["兄"]], ["姉", ["姉"]], ["弟", ["弟"]], ["妹", ["妹"]],
+  ["祖父", ["祖父"]], ["祖母", ["祖母"]],
+  ["甥", ["甥"]], ["姪", ["姪"]],
+  ["叔父", ["叔父"]], ["叔母", ["叔母"]],
+  ["いとこ", ["いとこ"]],
+  ["義父", ["配偶者","父"]], ["義母", ["配偶者","母"]],
+  ["子の配偶者", ["子","配偶者"]],
+];
+
+/* パスの通称（故人から見た呼び方） */
+function commonName(path) {
+  const key = path.join("の");
+  const table = {
+    "配偶者":"配偶者", "夫":"夫", "妻":"妻",
+    "父":"父", "母":"母", "祖父":"祖父", "祖母":"祖母",
+    "父の父":"祖父", "父の母":"祖母", "母の父":"祖父", "母の母":"祖母",
+    "兄":"兄", "姉":"姉", "弟":"弟", "妹":"妹",
+    "息子":"息子", "娘":"娘", "子":"子",
+    "孫":"孫", "子の子":"孫", "息子の子":"孫", "娘の子":"孫",
+    "孫の子":"ひ孫", "子の子の子":"ひ孫",
+    "兄の子":"甥・姪", "姉の子":"甥・姪", "弟の子":"甥・姪", "妹の子":"甥・姪",
+    "兄の息子":"甥", "兄の娘":"姪", "姉の息子":"甥", "姉の娘":"姪",
+    "弟の息子":"甥", "弟の娘":"姪", "妹の息子":"甥", "妹の娘":"姪",
+    "甥":"甥", "姪":"姪",
+    "父の兄":"伯父", "父の弟":"叔父", "父の姉":"伯母", "父の妹":"叔母",
+    "母の兄":"伯父", "母の弟":"叔父", "母の姉":"伯母", "母の妹":"叔母",
+    "伯父":"伯父", "伯母":"伯母", "叔父":"叔父", "叔母":"叔母",
+    "父の兄の子":"いとこ", "父の弟の子":"いとこ", "父の姉の子":"いとこ", "父の妹の子":"いとこ",
+    "母の兄の子":"いとこ", "母の弟の子":"いとこ", "母の姉の子":"いとこ", "母の妹の子":"いとこ",
+    "いとこ":"いとこ",
+    "配偶者の父":"義父", "配偶者の母":"義母",
+    "夫の父":"義父", "夫の母":"義母", "妻の父":"義父", "妻の母":"義母",
+    "子の配偶者":"子の配偶者", "息子の妻":"嫁", "娘の夫":"婿",
+    "兄の妻":"義姉", "弟の妻":"義妹", "姉の夫":"義兄", "妹の夫":"義弟",
+    "祖父の父":"曾祖父", "祖父の母":"曾祖母", "祖母の父":"曾祖父", "祖母の母":"曾祖母",
+  };
+  return table[key] || null;
+}
+
+/* 関係パス → 近さ情報 */
+function analyze(path) {
+  let gen = 0, blood = 0, hasSpouse = false, spouseOnly = false;
+  let allUp = true, allDown = true;
+  path.forEach((w, i) => {
+    const m = WORD_MAP[w];
+    if (!m) return;
+    gen += m.gen; blood += m.blood;
+    if (m.kind === "spouse") hasSpouse = true;
+    if (m.kind !== "up") allUp = false;
+    if (m.kind !== "down") allDown = false;
+  });
+  spouseOnly = (path.length === 1 && WORD_MAP[path[0]] && WORD_MAP[path[0]].kind === "spouse");
+  const direct = allUp || allDown;             // 直系
+  const inLaw = hasSpouse && !spouseOnly;       // 姻族
+  return { gen, blood, spouseOnly, inLaw, direct, down: allDown };
+}
+
+/* 並び順キー（小さいほど先） */
+function sortKey(p) {
+  const a = analyze(p.path);
+  if (a.spouseOnly) return [-1, 0, 0, p.seq];
+  const deg = a.blood + (a.inLaw ? 0.5 : 0);    // 姻族は同じ親等の血族の後ろ
+  let cat;                                      // 同じ親等内の優先
+  if (a.direct && a.down) cat = 0;              // 直系・下の世代（子・孫）
+  else if (a.direct)      cat = 1;              // 直系・上の世代（父母・祖父母）
+  else if (a.gen > 0)     cat = 2;              // 傍系・上の世代（叔父叔母）
+  else if (a.gen === 0)   cat = 3;              // 傍系・同世代（兄弟姉妹・いとこ）
+  else                    cat = 4;              // 傍系・下の世代（甥姪）
+  return [deg, cat, -a.gen, p.seq];
+}
+function comparePeople(x, y) {
+  const kx = sortKey(x), ky = sortKey(y);
+  for (let i = 0; i < kx.length; i++) if (kx[i] !== ky[i]) return kx[i] - ky[i];
+  return 0;
+}
+function relLabel(p) {
+  const pathStr = "故人の" + p.path.join("の");
+  const common = p.preset || commonName(p.path);
+  return common ? (common + "（" + pathStr + "）") : pathStr;
+}
+function degLabel(p) {
+  const a = analyze(p.path);
+  if (a.spouseOnly) return "配偶者";
+  if (a.inLaw) return "姻族" + a.blood + "親等";
+  return a.blood + "親等";
+}
+
+/* ============ 状態（localStorage） ============ */
+const LS_KEY = "houmei-order-v1";
+let state = load();
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(LS_KEY));
+    if (s && Array.isArray(s.cases) && s.cases.length) return s;
+  } catch (e) {}
+  return { cases: [{ id: Date.now(), name: "案件1", deceased: "", people: [], manual: false, seq: 0 }],
+           currentId: null };
+}
+if (!state.currentId) state.currentId = state.cases[0].id;
+function save() { try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) {} }
+function cur() { return state.cases.find(c => c.id === state.currentId) || state.cases[0]; }
+
+let draftPath = [];       // 組み立て中の関係
+let draftPreset = null;   // プリセット名（長男など）
+let editingId = null;     // 編集中の人のid
+
+const $ = id => document.getElementById(id);
+
+/* ============ 描画 ============ */
+function renderCases() {
+  const sel = $("caseSelect");
+  sel.innerHTML = "";
+  state.cases.forEach(c => {
+    const o = document.createElement("option");
+    o.value = c.id; o.textContent = c.name;
+    if (c.id === state.currentId) o.selected = true;
+    sel.appendChild(o);
+  });
+  $("deceasedName").value = cur().deceased || "";
+}
+function renderPath() {
+  const box = $("pathBox");
+  if (!draftPath.length) {
+    box.innerHTML = '<span class="none">下の言葉をタップしてつなげてください</span>';
+  } else {
+    box.textContent = "故人の" + draftPath.join("の");
+  }
+  const hint = $("addHint");
+  if (draftPath.length) {
+    const tmp = { path: draftPath, preset: draftPreset, seq: 0 };
+    hint.textContent = "→ " + relLabel(tmp) + " ／ " + degLabel(tmp);
+  } else hint.textContent = "";
+  $("addBtn").textContent = editingId ? "変更を保存する" : "リストに追加する";
+}
+function sortedPeople() {
+  const c = cur();
+  const arr = c.people.slice();
+  if (!c.manual) arr.sort(comparePeople);
+  return arr;
+}
+function renderList() {
+  const c = cur();
+  const arr = sortedPeople();
+  $("manualNote").hidden = !c.manual;
+  $("emptyList").style.display = arr.length ? "none" : "block";
+  const ol = $("peopleList");
+  ol.innerHTML = "";
+  arr.forEach((p, i) => {
+    const li = document.createElement("li");
+    li.className = "person";
+    li.innerHTML =
+      '<div class="rank">' + (i + 1) + '</div>' +
+      '<div class="p-main"><div class="p-name"></div>' +
+      '<div class="p-rel"></div></div>' +
+      '<div class="p-btns">' +
+      '<button class="btn-sub" data-act="up" aria-label="上へ">▲</button>' +
+      '<button class="btn-sub" data-act="down" aria-label="下へ">▼</button>' +
+      '<button class="btn-sub" data-act="edit">編集</button>' +
+      '<button class="btn-danger" data-act="del">削除</button>' +
+      '</div>';
+    li.querySelector(".p-name").textContent = p.name;
+    const rel = li.querySelector(".p-rel");
+    rel.textContent = relLabel(p);
+    const deg = document.createElement("span");
+    deg.className = "p-deg"; deg.textContent = degLabel(p);
+    rel.appendChild(deg);
+    li.querySelectorAll("button").forEach(b => {
+      b.addEventListener("click", () => personAction(p.id, b.dataset.act));
+    });
+    ol.appendChild(li);
+  });
+}
+function genLabel(g) {
+  if (g >= 3) return "曾祖父母の世代";
+  if (g === 2) return "祖父母の世代";
+  if (g === 1) return "父母の世代";
+  if (g === 0) return "故人と同じ世代";
+  if (g === -1) return "子の世代";
+  if (g === -2) return "孫の世代";
+  return "ひ孫の世代";
+}
+function renderTree() {
+  const c = cur();
+  const box = $("treeBox");
+  box.innerHTML = "";
+  const byGen = new Map();
+  c.people.forEach(p => {
+    const g = analyze(p.path).gen;
+    if (!byGen.has(g)) byGen.set(g, []);
+    byGen.get(g).push(p);
+  });
+  if (!byGen.has(0)) byGen.set(0, []);
+  const gens = Array.from(byGen.keys()).sort((a, b) => b - a);
+  gens.forEach((g, gi) => {
+    if (gi > 0) {
+      const con = document.createElement("div");
+      con.className = "connector"; con.textContent = "│";
+      box.appendChild(con);
+    }
+    const lab = document.createElement("div");
+    lab.className = "gen-label"; lab.textContent = genLabel(g);
+    box.appendChild(lab);
+    const wrap = document.createElement("div");
+    wrap.className = "tree-chips";
+    const people = byGen.get(g).slice().sort(comparePeople);
+    if (g === 0) {
+      const d = document.createElement("div");
+      d.className = "tree-chip deceased";
+      d.innerHTML = "";
+      d.appendChild(document.createTextNode(c.deceased || "故人"));
+      const s = document.createElement("small"); s.textContent = "故人";
+      d.appendChild(s);
+      wrap.appendChild(d);
+    }
+    people.forEach(p => {
+      const chip = document.createElement("div");
+      chip.className = "tree-chip" + (analyze(p.path).spouseOnly ? " spouse" : "");
+      chip.appendChild(document.createTextNode(p.name));
+      const s = document.createElement("small");
+      s.textContent = (p.preset || commonName(p.path) || p.path.join("の")) + "・" + degLabel(p);
+      chip.appendChild(s);
+      wrap.appendChild(chip);
+    });
+    if (!people.length && g !== 0) {
+      const e = document.createElement("div");
+      e.className = "empty"; e.textContent = "（登録なし）";
+      wrap.appendChild(e);
+    }
+    box.appendChild(wrap);
+  });
+}
+function renderAll() { renderCases(); renderPath(); renderList(); renderTree(); }
+
+/* ============ 操作 ============ */
+function personAction(id, act) {
+  const c = cur();
+  const arr = sortedPeople();
+  const idx = arr.findIndex(p => p.id === id);
+  if (idx < 0) return;
+  if (act === "del") {
+    if (!confirm("「" + arr[idx].name + "」を削除しますか？")) return;
+    c.people = c.people.filter(p => p.id !== id);
+    if (editingId === id) { editingId = null; draftPath = []; draftPreset = null; $("personName").value = ""; }
+  } else if (act === "edit") {
+    const p = arr[idx];
+    editingId = id;
+    draftPath = p.path.slice();
+    draftPreset = p.preset || null;
+    $("personName").value = p.name;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } else if (act === "up" || act === "down") {
+    const j = act === "up" ? idx - 1 : idx + 1;
+    if (j < 0 || j >= arr.length) return;
+    const tmp = arr[idx]; arr[idx] = arr[j]; arr[j] = tmp;
+    c.people = arr; c.manual = true;
+  }
+  save(); renderAll();
+}
+
+function buildChips() {
+  const presetBox = $("presetChips");
+  PRESETS.forEach(([label, path]) => {
+    const b = document.createElement("button");
+    b.className = "chip"; b.textContent = label;
+    b.addEventListener("click", () => {
+      draftPath = path.slice();
+      draftPreset = (label !== path.join("の")) ? label : null;
+      renderPath();
+      $("personName").focus();
+    });
+    presetBox.appendChild(b);
+  });
+  const wordBox = $("wordChips");
+  WORDS.forEach(m => {
+    const b = document.createElement("button");
+    b.className = "chip"; b.textContent = m.w;
+    b.addEventListener("click", () => {
+      if (draftPath.length >= 5) { alert("関係は5つまでつなげられます"); return; }
+      draftPath.push(m.w);
+      draftPreset = null;
+      renderPath();
+    });
+    wordBox.appendChild(b);
+  });
+}
+
+$("pathUndo").addEventListener("click", () => { draftPath.pop(); draftPreset = null; renderPath(); });
+$("pathClear").addEventListener("click", () => { draftPath = []; draftPreset = null; renderPath(); });
+
+$("addBtn").addEventListener("click", () => {
+  const name = $("personName").value.trim();
+  if (!draftPath.length) { alert("関係を選んでください（プリセットか、言葉をタップ）"); return; }
+  if (!name) { alert("お名前を入れてください"); $("personName").focus(); return; }
+  const c = cur();
+  if (editingId) {
+    const p = c.people.find(x => x.id === editingId);
+    if (p) { p.name = name; p.path = draftPath.slice(); p.preset = draftPreset; }
+    editingId = null;
+  } else {
+    c.seq = (c.seq || 0) + 1;
+    c.people.push({ id: Date.now() + Math.random(), name, path: draftPath.slice(),
+                    preset: draftPreset, seq: c.seq });
+  }
+  draftPath = []; draftPreset = null; $("personName").value = "";
+  save(); renderAll();
+});
+$("personName").addEventListener("keydown", e => { if (e.key === "Enter") $("addBtn").click(); });
+
+$("resortBtn").addEventListener("click", () => { cur().manual = false; save(); renderAll(); });
+$("clearBtn").addEventListener("click", () => {
+  if (!cur().people.length) return;
+  if (!confirm("この案件の人を全員消しますか？")) return;
+  cur().people = []; cur().manual = false; editingId = null;
+  save(); renderAll();
+});
+$("sampleBtn").addEventListener("click", () => {
+  const c = cur();
+  const sample = [
+    ["山田 花子", ["配偶者"], null],
+    ["山田 一郎", ["息子"], "長男"],
+    ["山田 さくら", ["娘"], "長女"],
+    ["山田 小太郎", ["孫"], null],
+    ["山田 源蔵", ["父"], null],
+    ["山田 梅", ["母"], null],
+    ["山田 健", ["兄"], null],
+    ["山田 翼", ["兄", "子"], null],
+    ["佐藤 葵", ["姉", "子"], null],
+    ["高橋 凛", ["姉", "姉", "子"], null],
+    ["鈴木 大地", ["いとこ"], null],
+    ["山田 幸子", ["配偶者", "母"], "義母"],
+    ["山田 吾郎", ["叔父"], null],
+  ];
+  sample.forEach(([name, path, preset]) => {
+    c.seq = (c.seq || 0) + 1;
+    c.people.push({ id: Date.now() + Math.random(), name, path, preset, seq: c.seq });
+  });
+  if (!c.deceased) c.deceased = "山田 太郎";
+  c.manual = false;
+  save(); renderAll();
+});
+
+$("caseSelect").addEventListener("change", e => {
+  state.currentId = Number(e.target.value);
+  editingId = null; draftPath = []; draftPreset = null;
+  save(); renderAll();
+});
+$("caseNew").addEventListener("click", () => {
+  const name = prompt("新しい案件の名前", "案件" + (state.cases.length + 1));
+  if (!name) return;
+  const c = { id: Date.now(), name: name.trim() || "案件", deceased: "", people: [], manual: false, seq: 0 };
+  state.cases.push(c); state.currentId = c.id;
+  save(); renderAll();
+});
+$("caseDelete").addEventListener("click", () => {
+  if (state.cases.length <= 1) { alert("最後の案件は削除できません"); return; }
+  if (!confirm("案件「" + cur().name + "」を削除しますか？")) return;
+  state.cases = state.cases.filter(c => c.id !== state.currentId);
+  state.currentId = state.cases[0].id;
+  save(); renderAll();
+});
+$("deceasedName").addEventListener("input", e => { cur().deceased = e.target.value; save(); renderTree(); });
+
+$("tabList").addEventListener("click", () => {
+  $("tabList").classList.add("on"); $("tabTree").classList.remove("on");
+  $("viewList").hidden = false; $("viewTree").hidden = true;
+});
+$("tabTree").addEventListener("click", () => {
+  $("tabTree").classList.add("on"); $("tabList").classList.remove("on");
+  $("viewTree").hidden = false; $("viewList").hidden = true;
+  renderTree();
+});
+
+buildChips();
+renderAll();
+</script>
+</body>
+</html>

@@ -1,5 +1,5 @@
 // sw.js (テストルーム)
-const CACHE_NAME = 'test-room-v111';
+const CACHE_NAME = 'test-room-v112';
 
 const ASSETS_TO_CACHE = [
   './',
@@ -21,7 +21,8 @@ const ASSETS_TO_CACHE = [
   './pipe-connect.html',
   './shakaijin.html',
   './konbini.html',
-  './fuda-check.html'
+  './fuda-check.html',
+  './houmei-order.html'
 ];
 
 self.addEventListener('install', (event) => {
