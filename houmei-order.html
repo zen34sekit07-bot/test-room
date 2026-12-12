@@ -129,43 +129,23 @@
     flex:none; max-width:720px; width:100%; margin:0 auto;
     padding:5px 12px 0; font-size:15px; color:#555;
   }
-  details.more {
-    flex:none; max-width:720px; width:100%; margin:0 auto;
-    padding:4px 12px 8px; font-size:16px;
-  }
-  details.more summary { font-weight:700; color:#0d47a1; padding:4px 0; cursor:pointer; }
-  details.more .row { display:flex; gap:8px; margin:6px 0; }
-  details.more .row button { flex:1; min-height:42px; font-size:16px; }
-  .foot-note { font-size:14px; color:#555; margin:6px 0 2px; line-height:1.5; }
-
-  /* ===== 家系図（同じ世代が横並び） ===== */
+  /* ===== 家系図（ツリー図） ===== */
   .tree-bar {
     flex:none; display:flex; gap:6px; align-items:center;
-    padding:8px 10px 2px; max-width:720px; width:100%; margin:0 auto;
+    padding:8px 10px 6px; max-width:720px; width:100%; margin:0 auto;
   }
-  .tree-bar .lbl { font-size:16px; font-weight:700; }
-  .tree-bar button { min-height:40px; font-size:16px; padding:4px 12px; }
+  .tree-bar button { flex:none; min-height:40px; font-size:15px; padding:4px 10px; white-space:nowrap; }
+  #treeSrcCase { flex:0 1 auto; max-width:160px; overflow:hidden; text-overflow:ellipsis; }
   .tree-bar button.on { background:#1565c0; color:#fff; border:2px solid #1565c0; }
+  .tree-bar .spacer { flex:1; }
+  .tree-bar .zoom-btn { min-width:40px; font-size:19px; padding:4px 6px; }
   .tree-scroll {
-    flex:1; min-height:0; overflow:auto; -webkit-overflow-scrolling:touch;
-    padding:8px 10px 16px;
+    flex:1; min-height:0; overflow:auto;
+    padding:4px 6px 16px; cursor:grab; touch-action:none;
+    background:#fff; border-top:2px solid #d5e1ee;
   }
-  .tree-inner { width:max-content; min-width:100%; }
-  .gen-row { display:flex; align-items:stretch; gap:8px; margin-bottom:8px; }
-  .gen-label {
-    flex:none; width:108px; display:flex; align-items:center;
-    font-size:15px; font-weight:700; color:#0d47a1; line-height:1.3;
-  }
-  .gen-chips { display:flex; flex-wrap:nowrap; gap:8px; align-items:stretch; }
-  .tree-chip {
-    background:#fff; border:2px solid #90a4ae; border-radius:11px;
-    padding:5px 11px; font-size:20px; font-weight:700; text-align:center;
-    white-space:nowrap; line-height:1.3;
-  }
-  .tree-chip small { display:block; font-size:14px; font-weight:400; color:#444; }
-  .tree-chip.deceased { background:#37474f; color:#fff; border-color:#37474f; }
-  .tree-chip.deceased small { color:#cfd8dc; }
-  .tree-chip.spouse { border-color:#ad1457; background:#fce4ec; }
+  .tree-scroll:active { cursor:grabbing; }
+  .tree-scroll svg { display:block; }
 </style>
 </head>
 <body>
@@ -190,24 +170,19 @@
       <button class="btn-danger" id="caseDelete">削除</button>
     </div>
     <div class="editor" id="editorCase"></div>
-    <details class="more">
-      <summary>その他（サンプル・全消去・順番の決め方）</summary>
-      <div class="row">
-        <button class="btn-sub" id="sampleBtn">サンプルを入れて試す</button>
-        <button class="btn-danger" id="clearBtn">この案件の人を全員消す</button>
-      </div>
-      <p class="foot-note">順番の決め方：配偶者が先頭。その後は親等（血のつながりの段数）が小さい順。同じ親等では直系（子・孫・父母・祖父母）を傍系より先に、直系は下の世代を先に、傍系は上の世代を先に並べます。姻族（配偶者の親など）は同じ親等の血族の後ろです。ただし親等の数字が優先されるので、姻族1親等（義父・義母など）は血族2親等（孫・祖父母・兄弟姉妹）より前に来ます。同じ順位の人には「※同列あり」が付き、「移動」で同列の中の順番を変えられます。</p>
-    </details>
   </section>
 
   <!-- ===== 家系図 ===== -->
   <section class="view" id="viewTree" hidden>
     <div class="tree-bar">
-      <span class="lbl">表示：</span>
       <button class="btn-sub" id="treeSrcMain">並べる</button>
       <button class="btn-sub" id="treeSrcCase">案件</button>
+      <span class="spacer"></span>
+      <button class="btn-sub zoom-btn" id="treeZoomOut" aria-label="小さく">−</button>
+      <button class="btn-sub zoom-btn" id="treeZoomIn" aria-label="大きく">＋</button>
+      <button class="btn-sub" id="treeZoomFit">全体</button>
     </div>
-    <div class="tree-scroll"><div class="tree-inner" id="treeBox"></div></div>
+    <div class="tree-scroll" id="treeScroll"><div id="treeBox"></div></div>
   </section>
 
 </main>
@@ -870,102 +845,381 @@ $("caseDelete").addEventListener("click", () => {
   edCase.reset();
   save(); renderCases(); edCase.render(); renderTree();
 });
-$("clearBtn").addEventListener("click", () => {
-  const c = curCase();
-  if (!c.people.length) return;
-  if (!confirm("案件「" + c.name + "」の人を全員消しますか？")) return;
-  c.people = []; c.manual = false;
-  edCase.reset();
-  save(); edCase.render(); renderTree();
-});
-$("sampleBtn").addEventListener("click", () => {
-  const c = curCase();
-  const sample = [
-    ["山田 花子", ["配偶者"], null],
-    ["山田 一郎", ["長男"], "長男"],
-    ["山田 さくら", ["長女"], "長女"],
-    ["山田 小太郎", ["孫"], null],
-    ["山田 源蔵", ["父"], null],
-    ["山田 梅", ["母"], null],
-    ["山田 健", ["兄"], null],
-    ["山田 翼", ["兄", "子"], null],
-    ["佐藤 葵", ["姉", "子"], null],
-    ["高橋 凛", ["配偶者", "兄"], null],
-    ["鈴木 大地", ["いとこ"], null],
-    ["山田 幸子", ["配偶者", "母"], "義母"],
-    ["山田 吾郎", ["叔父"], null],
-  ];
-  normalizeSeq(c);
-  sample.forEach(([name, path, preset]) => {
-    c.seq = (c.seq || 0) + 1;
-    c.people.push({ id: Date.now() + Math.random(), name, path, preset, seq: c.seq });
-  });
-  if (!c.deceased) c.deceased = "山田 太郎";
-  save(); edCase.render(); renderTree();
-});
+/* ============ 家系図（ツリー図） ============
+   関係パスから親子・夫婦・兄弟姉妹のつながりを推定し、世代ごとの段に
+   横並びで配置して線で結ぶ。登録されていない中間の人（長男の妻だけ登録
+   された時の長男など）は薄い破線の仮ノードとして置く。 */
+WORD_MAP["兄弟姉妹"] = { w:"兄弟姉妹", gen:0, blood:2, kind:"sibling" };
 
-/* ============ 家系図（同じ世代が横並び） ============ */
-function genLabel(g) {
-  if (g >= 3) return "曾祖父母の世代";
-  if (g === 2) return "祖父母の世代";
-  if (g === 1) return "父母の世代";
-  if (g === 0) return "故人と同じ世代";
-  if (g === -1) return "子の世代";
-  if (g === -2) return "孫の世代";
-  return "ひ孫の世代";
+/* 構造上の展開（ツリー配置用）: 孫=子の子、甥=兄弟姉妹の子、叔父=父の弟 等 */
+function expandPath(path) {
+  const out = [];
+  path.forEach(w => {
+    if (w === "孫") out.push("子", "子");
+    else if (w === "甥" || w === "姪") out.push("兄弟姉妹", "子");
+    else if (w === "伯父") out.push("父", "兄");
+    else if (w === "伯母") out.push("父", "姉");
+    else if (w === "叔父") out.push("父", "弟");
+    else if (w === "叔母") out.push("父", "妹");
+    else if (w === "いとこ") out.push("父", "弟", "子");
+    else if (w === "祖父") out.push("父", "父");
+    else if (w === "祖母") out.push("父", "母");
+    else out.push(w);
+  });
+  return out;
 }
+function sexOfWord(w) {
+  const m = WORD_MAP[w];
+  if (m && m.sex) return m.sex;
+  if (["父","祖父","夫","兄","弟","伯父","叔父","甥","息子"].includes(w)) return "M";
+  if (["母","祖母","妻","姉","妹","伯母","叔母","姪","娘"].includes(w)) return "F";
+  return null;
+}
+
+function buildTree(ws) {
+  const nodes = [];
+  const byId = {};
+  function addNode(n) { nodes.push(n); byId[n.id] = n; return n; }
+  const deceased = addNode({ id:"deceased", person:null, ghost:false, path:[],
+    expanded:[], gen:0, label: ws.deceased || "故人", sub:"故人" });
+  ws.people.forEach(p => {
+    const suffix = degSuffix(p);
+    addNode({ id:"p" + p.id, person:p, ghost:false, path:p.path,
+      expanded: expandPath(p.path), gen: analyze(p.path).gen,
+      label: displayName(p),
+      sub: suffix ? suffix.replace(/^（|）$/g, "") : relShort(p) });
+  });
+  const regByExpanded = {};
+  nodes.forEach(n => {
+    if (n.person && !regByExpanded[n.expanded.join("")]) {
+      regByExpanded[n.expanded.join("")] = n;
+    }
+  });
+  const ghostByKey = {};
+  function prefixNode(exp) {
+    if (!exp.length) return deceased;
+    const key = exp.join("");
+    if (regByExpanded[key]) return regByExpanded[key];
+    if (ghostByKey[key]) return ghostByKey[key];
+    prefixNode(exp.slice(0, -1));   // 祖先の仮ノードも用意
+    const label = commonName(exp) || auxName(exp) || pathLabel(exp);
+    const gen = exp.reduce((a, w) => a + ((WORD_MAP[w] || {}).gen || 0), 0);
+    const n = addNode({ id:"g:" + key, person:null, ghost:true, path:exp.slice(),
+      expanded: exp.slice(), gen, label,
+      sub: (label !== pathLabel(exp) ? pathLabel(exp) + "・" : "") + "未登録" });
+    ghostByKey[key] = n;
+    return n;
+  }
+  nodes.slice().forEach(n => {
+    for (let i = 1; i < n.expanded.length; i++) prefixNode(n.expanded.slice(0, i));
+  });
+
+  /* つながり: 親子 / 夫婦 / 兄弟姉妹 */
+  const parents = {}, children = {}, spousePairs = [];
+  nodes.forEach(n => { parents[n.id] = new Set(); children[n.id] = new Set(); });
+  function addParent(parent, child) {
+    if (parent.id === child.id) return;
+    parents[child.id].add(parent.id);
+    children[parent.id].add(child.id);
+  }
+  const sibParent = {};
+  nodes.forEach(n => { sibParent[n.id] = n.id; });
+  function sibFind(x) { while (sibParent[x] !== x) { sibParent[x] = sibParent[sibParent[x]]; x = sibParent[x]; } return x; }
+  function sibUnion(a, b) { const ra = sibFind(a), rb = sibFind(b); if (ra !== rb) sibParent[rb] = ra; }
+
+  nodes.forEach(n => {
+    if (!n.expanded.length) return;
+    const last = n.expanded[n.expanded.length - 1];
+    const base = prefixNode(n.expanded.slice(0, -1));
+    const kind = (WORD_MAP[last] || {}).kind;
+    if (kind === "down") addParent(base, n);
+    else if (kind === "up") addParent(n, base);
+    else if (kind === "spouse") spousePairs.push([base, n]);
+    else sibUnion(base.id, n.id);   // sibling / collateral / 不明
+  });
+  /* 兄弟姉妹は親を共有する */
+  const sibGroups = {};
+  nodes.forEach(n => { const r = sibFind(n.id); (sibGroups[r] = sibGroups[r] || []).push(n); });
+  Object.values(sibGroups).forEach(group => {
+    if (group.length < 2) return;
+    const all = new Set();
+    group.forEach(n => parents[n.id].forEach(pid => all.add(pid)));
+    group.forEach(n => {
+      parents[n.id] = new Set([...all].filter(pid => pid !== n.id && sibFind(pid) !== sibFind(n.id)));
+    });
+  });
+  nodes.forEach(n => { children[n.id] = new Set(); });
+  nodes.forEach(n => parents[n.id].forEach(pid => children[pid].add(n.id)));
+
+  /* ユニット（夫婦）: 配偶者リンク＋同じ子の父・母 */
+  const unitParent = {};
+  nodes.forEach(n => { unitParent[n.id] = n.id; });
+  function uFind(x) { while (unitParent[x] !== x) { unitParent[x] = unitParent[unitParent[x]]; x = unitParent[x]; } return x; }
+  function uUnion(a, b) { const ra = uFind(a), rb = uFind(b); if (ra !== rb) unitParent[rb] = ra; }
+  spousePairs.forEach(([a, b]) => uUnion(a.id, b.id));
+  nodes.forEach(n => {
+    const ps = [...parents[n.id]].map(id => byId[id]);
+    if (ps.length === 2) {
+      const sa = sexOfWord(ps[0].expanded[ps[0].expanded.length - 1]);
+      const sb = sexOfWord(ps[1].expanded[ps[1].expanded.length - 1]);
+      if (sa && sb && sa !== sb) uUnion(ps[0].id, ps[1].id);
+    }
+  });
+  const unitMap = {};
+  nodes.forEach(n => { const r = uFind(n.id); (unitMap[r] = unitMap[r] || []).push(n); });
+  const units = Object.values(unitMap).map(members => {
+    members.sort((a, b) => {
+      if (a.id === "deceased") return -1;
+      if (b.id === "deceased") return 1;
+      const sa = sexOfWord(a.expanded[a.expanded.length - 1]);
+      const sb = sexOfWord(b.expanded[b.expanded.length - 1]);
+      if (sa !== sb) return sa === "M" ? -1 : 1;
+      return a.expanded.length - b.expanded.length;
+    });
+    return { id: "u:" + members.map(m => m.id).join("+"), members,
+             gen: members[0].gen, childrenUnits: [], primaryParent: null };
+  });
+  const unitOf = {};
+  units.forEach(u => u.members.forEach(m => { unitOf[m.id] = u; }));
+
+  /* 主たる親ユニット（配置用）。故人の側・血族の側を優先 */
+  units.forEach(u => {
+    const memberOrder = u.members.slice().sort((a, b) => {
+      const rank = n => n.id === "deceased" ? 0
+        : (WORD_MAP[n.expanded[n.expanded.length - 1]] || {}).kind === "spouse" ? 2 : 1;
+      return rank(a) - rank(b);
+    });
+    for (const m of memberOrder) {
+      const cand = [...parents[m.id]].map(pid => unitOf[pid]).filter(pu => pu && pu !== u);
+      if (cand.length) { u.primaryParent = cand[0]; break; }
+    }
+    if (u.primaryParent) u.primaryParent.childrenUnits.push(u);
+  });
+
+  function unitOrderKey(u) {
+    if (u.members.some(m => m.id === "deceased")) return 50;
+    const main = u.members.find(m =>
+      (WORD_MAP[m.expanded[m.expanded.length - 1]] || {}).kind !== "spouse") || u.members[0];
+    const last = main.expanded[main.expanded.length - 1];
+    if (["兄","姉","伯父","伯母"].includes(last)) return 20;
+    if (["弟","妹","叔父","叔母"].includes(last)) return 80;
+    if (["父","母","祖父","祖母"].includes(last)) return 50;
+    const m = WORD_MAP[last];
+    if (m && m.kind === "down") return 60 + (m.birth || 9) * 2 + (m.sex === "F" ? 1 : 0);
+    return 65;
+  }
+  units.forEach(u => u.childrenUnits.sort((a, b) => unitOrderKey(a) - unitOrderKey(b)));
+
+  /* 配置（スロット単位の tidy tree） */
+  function subtreeWidth(u) {
+    const own = u.members.length;
+    if (!u.childrenUnits.length) return own;
+    const kids = u.childrenUnits.reduce((a, c) => a + subtreeWidth(c), 0);
+    return Math.max(own, kids);
+  }
+  function rootRank(u) {
+    const firsts = u.members.map(m => m.path[0]);
+    if (firsts.some(w => (WORD_MAP[w] || {}).kind === "spouse")) return 65;  // 義父母など配偶者側
+    const lasts = u.members.map(m => m.expanded[m.expanded.length - 1]);
+    if (lasts.some(w => ["伯父","伯母"].includes(w))) return 30;
+    if (lasts.some(w => ["叔父","叔母"].includes(w))) return 70;
+    if (lasts.some(w => ["父","母","祖父","祖母"].includes(w))) return 50;
+    return 60;
+  }
+  const roots = units.filter(u => !u.primaryParent)
+    .sort((a, b) => rootRank(a) - rootRank(b) || b.gen - a.gen);
+  function place(u, left) {
+    const w = subtreeWidth(u);
+    const kidsW = u.childrenUnits.reduce((a, c) => a + subtreeWidth(c), 0);
+    let cx = left + (w - kidsW) / 2;
+    u.childrenUnits.forEach(c => { place(c, cx); cx += subtreeWidth(c); });
+    u.center = u.childrenUnits.length
+      ? (u.childrenUnits[0].center + u.childrenUnits[u.childrenUnits.length - 1].center) / 2
+      : left + w / 2;
+    /* 自分の幅が子より広い場合は中心を自分の範囲に寄せる */
+    u.center = Math.max(left + u.members.length / 2,
+               Math.min(left + w - u.members.length / 2, u.center));
+    u.members.forEach((m, i) => { m.x = u.center - u.members.length / 2 + i + 0.5; });
+  }
+  let cursor = 0;
+  roots.forEach(r => { place(r, cursor); cursor += subtreeWidth(r); });
+
+  /* 義父母など「副の親」ルートを、つながる子の真上へ寄せる（重ならない範囲で） */
+  roots.forEach(r => {
+    const subtree = [];
+    (function collect(u) { subtree.push(u); u.childrenUnits.forEach(collect); })(r);
+    const subIds = new Set(subtree.flatMap(u => u.members.map(m => m.id)));
+    let target = null;
+    subtree.forEach(u => u.members.forEach(m => {
+      children[m.id].forEach(cid => {
+        if (!subIds.has(cid) && target === null) target = byId[cid].x;
+      });
+    }));
+    if (target === null) return;
+    const own = subtree.flatMap(u => u.members);
+    const cur = own.reduce((a, m) => a + m.x, 0) / own.length;
+    let delta = target - cur;
+    if (Math.abs(delta) < 0.01) return;
+    const step = Math.sign(delta) * 0.05;
+    let applied = 0;
+    while (Math.abs(applied) < Math.abs(delta)) {
+      const next = applied + step;
+      const clash = own.some(m => nodes.some(o =>
+        !subIds.has(o.id) && o.gen === m.gen && Math.abs((o.x) - (m.x + next)) < 1));
+      if (clash) break;
+      applied = next;
+    }
+    if (applied) own.forEach(m => { m.x += applied; });
+  });
+
+  return { nodes, byId, parents, children, spousePairs, sibGroups, deceased };
+}
+
+let treeScale = null;      // null = 初回（故人を中心に表示）
+let treeSize = { w: 0, h: 0, deceasedX: 0 };
 function renderTree() {
   $("treeSrcMain").classList.toggle("on", state.treeSource === "main");
   $("treeSrcCase").classList.toggle("on", state.treeSource === "case");
   const ws = state.treeSource === "case" ? curCase() : state.draft;
   const box = $("treeBox");
-  box.innerHTML = "";
-  const byGen = new Map();
-  ws.people.forEach(p => {
-    const g = analyze(p.path).gen;
-    if (!byGen.has(g)) byGen.set(g, []);
-    byGen.get(g).push(p);
-  });
-  if (!byGen.has(0)) byGen.set(0, []);
-  const gens = Array.from(byGen.keys()).sort((a, b) => b - a);
-  gens.forEach(g => {
-    const row = document.createElement("div");
-    row.className = "gen-row";
-    const lab = document.createElement("div");
-    lab.className = "gen-label"; lab.textContent = genLabel(g);
-    row.appendChild(lab);
-    const chips = document.createElement("div");
-    chips.className = "gen-chips";
-    const people = byGen.get(g).slice().sort(comparePeople);
-    if (g === 0) {
-      const d = document.createElement("div");
-      d.className = "tree-chip deceased";
-      d.appendChild(document.createTextNode(ws.deceased || "故人"));
-      const s = document.createElement("small"); s.textContent = "故人";
-      d.appendChild(s);
-      chips.appendChild(d);
-    }
-    people.forEach(p => {
-      const chip = document.createElement("div");
-      chip.className = "tree-chip" + (analyze(p.path).spouseOnly ? " spouse" : "");
-      chip.appendChild(document.createTextNode(displayName(p)));
-      const s = document.createElement("small");
-      const suffix = degSuffix(p);
-      s.textContent = suffix ? suffix.replace(/^（|）$/g, "") : relShort(p);
-      chip.appendChild(s);
-      chips.appendChild(chip);
-    });
-    row.appendChild(chips);
-    box.appendChild(row);
-  });
   if (!ws.people.length) {
-    const e = document.createElement("div");
-    e.className = "empty"; e.textContent = "まだ誰も登録されていません。";
-    box.appendChild(e);
+    box.innerHTML = '<div class="empty">まだ誰も登録されていません。</div>';
+    treeSize = { w: 0, h: 0, deceasedX: 0 };
+    return;
+  }
+  const t = buildTree(ws);
+  const SLOT = 138, NW = 126, NH = 54, ROW = 106, PAD = 26;
+  const gens = [...new Set(t.nodes.map(n => n.gen))].sort((a, b) => b - a);
+  const genY = {};
+  gens.forEach((g, i) => { genY[g] = PAD + i * ROW; });
+  const maxX = Math.max(...t.nodes.map(n => n.x));
+  const W = Math.ceil((maxX + 0.6) * SLOT) + PAD;
+  const H = PAD + gens.length * ROW + 6;
+  const cx = n => PAD + (n.x - 0.5) * SLOT + SLOT / 2;
+  const cy = n => genY[n.gen];
+  treeSize = { w: W, h: H, deceasedX: cx(t.deceased) };
+
+  const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const trunc = (s, n) => s.length > n ? s.slice(0, n - 1) + "…" : s;
+  let lines = "", boxes = "";
+
+  /* 夫婦の横線 */
+  t.spousePairs.forEach(([a, b]) => {
+    lines += '<line x1="' + cx(a) + '" y1="' + (cy(a) + NH / 2) +
+             '" x2="' + cx(b) + '" y2="' + (cy(b) + NH / 2) +
+             '" stroke="#ad1457" stroke-width="2.5"/>';
+  });
+  /* 親子線（同じ親を持つ子をまとめてバス配線） */
+  const childGroups = {};
+  t.nodes.forEach(n => {
+    if (!t.parents[n.id].size) return;
+    const key = [...t.parents[n.id]].sort().join("+");
+    (childGroups[key] = childGroups[key] || []).push(n);
+  });
+  Object.entries(childGroups).forEach(([key, kids]) => {
+    const ps = key.split("+").map(id => t.byId[id]);
+    const ax = ps.reduce((a, p) => a + cx(p), 0) / ps.length;
+    const ay = Math.max(...ps.map(p => cy(p))) + NH;
+    const busY = Math.min(...kids.map(k => cy(k))) - 24;
+    const xs = kids.map(k => cx(k)).concat([ax]);
+    lines += '<path d="M' + ax + ' ' + ay + ' V' + busY +
+             ' M' + Math.min(...xs) + ' ' + busY + ' H' + Math.max(...xs) +
+             kids.map(k => ' M' + cx(k) + ' ' + busY + ' V' + cy(k)).join("") +
+             '" fill="none" stroke="#455a64" stroke-width="2"/>';
+  });
+  /* 親が未登録の兄弟姉妹は上の横棒で結ぶ */
+  Object.values(t.sibGroups).forEach(group => {
+    if (group.length < 2) return;
+    if (group.some(n => t.parents[n.id].size)) return;
+    const y = Math.min(...group.map(n => cy(n))) - 14;
+    const xs = group.map(n => cx(n));
+    lines += '<path d="M' + Math.min(...xs) + ' ' + y + ' H' + Math.max(...xs) +
+             group.map(n => ' M' + cx(n) + ' ' + y + ' V' + cy(n)).join("") +
+             '" fill="none" stroke="#455a64" stroke-width="2"/>';
+  });
+  /* ノード */
+  t.nodes.forEach(n => {
+    const x = cx(n) - NW / 2, y = cy(n);
+    let fill = "#fff", stroke = "#607d8b", dash = "", main = "#111", sub = "#555";
+    if (n.id === "deceased") { fill = "#37474f"; stroke = "#37474f"; main = "#fff"; sub = "#cfd8dc"; }
+    else if (n.ghost) { fill = "#eceff1"; stroke = "#90a4ae"; dash = ' stroke-dasharray="5 4"'; main = "#546e7a"; }
+    else if (analyze(n.path).spouseOnly) { fill = "#fce4ec"; stroke = "#ad1457"; }
+    boxes += '<g><rect x="' + x + '" y="' + y + '" width="' + NW + '" height="' + NH +
+      '" rx="10" fill="' + fill + '" stroke="' + stroke + '" stroke-width="2"' + dash + '/>' +
+      '<text x="' + cx(n) + '" y="' + (y + 24) + '" text-anchor="middle" font-size="17" ' +
+      'font-weight="700" fill="' + main + '">' + esc(trunc(n.label, 8)) + '</text>' +
+      '<text x="' + cx(n) + '" y="' + (y + 43) + '" text-anchor="middle" font-size="12" ' +
+      'fill="' + sub + '">' + esc(trunc(n.sub, 13)) + '</text></g>';
+  });
+
+  const scale = treeScale === null ? 0.85 : treeScale;
+  box.innerHTML = '<svg width="' + Math.round(W * scale) + '" height="' + Math.round(H * scale) +
+    '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="家系図">' + lines + boxes + '</svg>';
+}
+function centerTreeOnDeceased() {
+  const sc = $("treeScroll");
+  const scale = treeScale === null ? 0.85 : treeScale;
+  sc.scrollLeft = Math.max(0, treeSize.deceasedX * scale - sc.clientWidth / 2);
+  sc.scrollTop = 0;
+}
+function setTreeScale(s, keepCenter) {
+  const sc = $("treeScroll");
+  const old = treeScale === null ? 0.85 : treeScale;
+  treeScale = Math.max(0.2, Math.min(2.5, s));
+  const cxr = (sc.scrollLeft + sc.clientWidth / 2) / old;
+  const cyr = (sc.scrollTop + sc.clientHeight / 2) / old;
+  renderTree();
+  if (keepCenter) {
+    sc.scrollLeft = cxr * treeScale - sc.clientWidth / 2;
+    sc.scrollTop = cyr * treeScale - sc.clientHeight / 2;
   }
 }
-$("treeSrcMain").addEventListener("click", () => { state.treeSource = "main"; save(); renderTree(); });
-$("treeSrcCase").addEventListener("click", () => { state.treeSource = "case"; save(); renderTree(); });
+$("treeZoomIn").addEventListener("click", () =>
+  setTreeScale((treeScale === null ? 0.85 : treeScale) * 1.25, true));
+$("treeZoomOut").addEventListener("click", () =>
+  setTreeScale((treeScale === null ? 0.85 : treeScale) / 1.25, true));
+$("treeZoomFit").addEventListener("click", () => {
+  const sc = $("treeScroll");
+  if (!treeSize.w) return;
+  treeScale = Math.min(1.2, (sc.clientWidth - 12) / treeSize.w);
+  renderTree();
+  sc.scrollLeft = 0; sc.scrollTop = 0;
+});
+/* ドラッグでスクロール、2本指ピンチで拡大縮小 */
+(function () {
+  const sc = $("treeScroll");
+  const pointers = new Map();
+  let lastDist = 0;
+  sc.addEventListener("pointerdown", e => {
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    sc.setPointerCapture(e.pointerId);
+    if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      lastDist = Math.hypot(a.x - b.x, a.y - b.y);
+    }
+  });
+  sc.addEventListener("pointermove", e => {
+    const prev = pointers.get(e.pointerId);
+    if (!prev) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 1) {
+      sc.scrollLeft -= e.clientX - prev.x;
+      sc.scrollTop -= e.clientY - prev.y;
+    } else if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (lastDist > 0 && d > 0) {
+        setTreeScale((treeScale === null ? 0.85 : treeScale) * d / lastDist, true);
+      }
+      lastDist = d;
+    }
+  });
+  const release = e => { pointers.delete(e.pointerId); lastDist = 0; };
+  sc.addEventListener("pointerup", release);
+  sc.addEventListener("pointercancel", release);
+})();
+$("treeSrcMain").addEventListener("click", () => { state.treeSource = "main"; save(); renderTree(); centerTreeOnDeceased(); });
+$("treeSrcCase").addEventListener("click", () => { state.treeSource = "case"; save(); renderTree(); centerTreeOnDeceased(); });
 
 /* ============ タブ切替 ============ */
 function showView(name) {
@@ -973,7 +1227,7 @@ function showView(name) {
     $("view" + v).hidden = (v !== name);
     $("tab" + v).classList.toggle("on", v === name);
   });
-  if (name === "Tree") renderTree();
+  if (name === "Tree") { renderTree(); centerTreeOnDeceased(); }
   if (name === "Case") { renderCases(); edCase.render(); }
   if (name === "Main") edMain.render();
 }
