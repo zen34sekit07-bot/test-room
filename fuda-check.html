@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>札チェック（試作）</title>
+<meta name="theme-color" content="#f4f4f2">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<script>
+    if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(function(){}); }
+</script>
+<style>
+    * { box-sizing: border-box; }
+    body {
+        margin: 0; background-color: #eeeeec; color: #262626;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
+        font-size: 16px; min-height: 100dvh;
+    }
+    .wrap { max-width: 560px; margin: 0 auto; padding: 18px 14px 48px; }
+    h1 { font-size: 21px; font-weight: bold; margin: 4px 0 4px; border-left: 6px solid #2563eb; padding-left: 10px; }
+    .sub { color: #555555; font-size: 14px; margin: 0 0 14px 16px; line-height: 1.6; }
+    .backlink { display: inline-block; margin: -12px 0 12px -8px; padding: 12px 8px; color: #1d4ed8; font-weight: bold; text-decoration: none; font-size: 15px; }
+    .privacy-note {
+        background: #dcfce7; border: 2px solid #16a34a; border-radius: 10px;
+        padding: 10px 12px; font-size: 14px; line-height: 1.6; margin-bottom: 16px;
+    }
+    .steps { display: flex; gap: 6px; margin-bottom: 16px; }
+    .step-chip {
+        flex: 1; text-align: center; font-size: 13px; font-weight: bold;
+        background: #ffffff; color: #6f6f6f; border: 2px solid #d9d9d7; border-radius: 999px; padding: 7px 2px;
+    }
+    .step-chip.on { background: #2563eb; border-color: #2563eb; color: #ffffff; }
+    .step-chip.done { background: #dcfce7; border-color: #16a34a; color: #166534; }
+    .card {
+        background: #ffffff; border: 2px solid #d9d9d7; border-radius: 14px;
+        padding: 16px; margin-bottom: 14px;
+    }
+    .card h2 { font-size: 18px; margin: 0 0 6px; border-left: 5px solid #2563eb; padding-left: 8px; }
+    .card .hint { font-size: 14px; color: #555555; line-height: 1.6; margin: 0 0 12px; }
+    .btn {
+        display: block; width: 100%; font-size: 18px; font-weight: bold;
+        padding: 14px; border-radius: 12px; border: none; cursor: pointer; margin-top: 12px;
+        background: #2563eb; color: #ffffff; font-family: inherit;
+    }
+    .btn:disabled { background: #b6c6e8; color: #ffffff; cursor: not-allowed; }
+    .btn.ghost { background: #ffffff; color: #1d4ed8; border: 2px solid #2563eb; }
+    .btn:active:not(:disabled) { transform: scale(0.99); }
+    .preview { display: none; width: 100%; max-height: 420px; object-fit: contain; border: 2px solid #d9d9d7; border-radius: 10px; margin-top: 12px; background: #f4f4f2; }
+    .progress-wrap { display: none; margin-top: 14px; }
+    .progress-label { font-size: 15px; font-weight: bold; line-height: 1.6; }
+    .progress-bar { height: 18px; background: #e5e5e0; border-radius: 999px; overflow: hidden; margin-top: 6px; }
+    .progress-fill { height: 100%; width: 0%; background: #2563eb; border-radius: 999px; transition: width 0.2s; }
+    .status { font-size: 15px; line-height: 1.6; margin-top: 10px; min-height: 1.6em; }
+    .status.error { color: #b91c1c; font-weight: bold; }
+    textarea {
+        width: 100%; font-size: 22px; font-weight: bold; letter-spacing: 2px; line-height: 1.6;
+        padding: 12px; border: 3px solid #262626; border-radius: 10px;
+        background: #ffffff; color: #262626; font-family: inherit; resize: vertical;
+    }
+    textarea:focus { outline: 3px solid #93c5fd; }
+    .field-label { display: block; font-size: 15px; font-weight: bold; margin: 12px 0 6px; }
+    .line-scores { margin-top: 10px; font-size: 14px; line-height: 1.7; }
+    .score-chip {
+        display: inline-block; background: #f4f4f2; border: 2px solid #d9d9d7; border-radius: 8px;
+        padding: 2px 8px; margin: 0 6px 6px 0; font-weight: bold;
+    }
+    .score-chip.low { background: #fef9c3; border-color: #eab308; color: #854d0e; }
+    .verdict { display: none; border-radius: 12px; padding: 14px; font-size: 17px; font-weight: bold; line-height: 1.6; margin-top: 14px; }
+    .verdict.ok { display: block; background: #dcfce7; border: 2px solid #16a34a; color: #166534; }
+    .verdict.ng { display: block; background: #fee2e2; border: 3px solid #dc2626; color: #991b1b; }
+    .diff-rows { display: none; margin-top: 14px; }
+    .diff-row { margin-bottom: 12px; }
+    .diff-row .row-label { font-size: 14px; font-weight: bold; color: #555555; margin-bottom: 4px; }
+    .diff-chars { font-size: 34px; font-weight: bold; letter-spacing: 3px; line-height: 1.5; word-break: break-all; }
+    .diff-chars .ng-char { color: #dc2626; background: #fee2e2; border-radius: 6px; padding: 0 3px; }
+    .diff-chars .missing-char { color: #b91c1c; background: #ffffff; border: 2px dashed #dc2626; border-radius: 6px; padding: 0 3px; }
+    .final-note { font-size: 14px; color: #555555; line-height: 1.6; margin-top: 12px; }
+    .hidden { display: none !important; }
+    button, input, textarea { touch-action: manipulation; }
+</style>
+</head>
+<body>
+<div class="wrap">
+    <a class="backlink" href="index.html">‹ テストルームへ戻る</a>
+    <h1>札チェック</h1>
+    <p class="sub">供花の札を撮影して文字を読み取り、正解テキストと1文字ずつ見比べる「読み比べ相棒」です。違うところだけ赤くなります。</p>
+
+    <div class="privacy-note">🔒 撮影した画像・読み取り結果・正解テキストは、この端末の外へ一切送信されません。文字の読み取りも端末の中で行います（初回だけ、読み取り用の部品約31MBをダウンロードします。2回目からは不要です）。</div>
+
+    <div class="steps">
+        <div class="step-chip on" id="chip1">1 札を撮影</div>
+        <div class="step-chip" id="chip2">2 読み取り</div>
+        <div class="step-chip" id="chip3">3 正解と比べる</div>
+    </div>
+
+    <!-- STEP 1 -->
+    <div class="card" id="card1">
+        <h2>1. 札を撮影する</h2>
+        <p class="hint">札全体がまっすぐ写るように撮影してください。縦書きのままで大丈夫です（回転・加工はしません）。</p>
+        <button type="button" class="btn" id="btnCamera">📷 撮影する</button>
+        <button type="button" class="btn ghost" id="btnPick">画像を選ぶ</button>
+        <input type="file" id="inputCamera" accept="image/*" capture="environment" class="hidden">
+        <input type="file" id="inputPick" accept="image/*" class="hidden">
+        <img class="preview" id="preview" alt="撮影した札のプレビュー">
+    </div>
+
+    <!-- STEP 2 -->
+    <div class="card" id="card2">
+        <h2>2. 文字を読み取る</h2>
+        <p class="hint">札全体をそのまま読み、上部の小さい見出し文字は切り出してもう一度読みます。</p>
+        <button type="button" class="btn" id="btnOcr" disabled>文字を読み取る</button>
+        <div class="progress-wrap" id="progressWrap">
+            <div class="progress-label" id="progressLabel">準備中…</div>
+            <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        </div>
+        <div class="status" id="ocrStatus" role="status"></div>
+        <label class="field-label" for="ocrText">読み取り結果（直せます）</label>
+        <textarea id="ocrText" rows="2" placeholder="ここに読み取り結果が出ます"></textarea>
+        <div class="line-scores" id="lineScores"></div>
+    </div>
+
+    <!-- STEP 3 -->
+    <div class="card" id="card3">
+        <h2>3. 正解と比べる</h2>
+        <p class="hint">指示書などの正解テキストを入力（貼り付け）して「比べる」を押してください。空白や改行は無視します。</p>
+        <label class="field-label" for="answerText">正解テキスト</label>
+        <textarea id="answerText" rows="2" placeholder="正解を入力・貼り付け"></textarea>
+        <button type="button" class="btn" id="btnCompare">比べる</button>
+        <div class="verdict" id="verdict" role="status"></div>
+        <div class="diff-rows" id="diffRows">
+            <div class="diff-row">
+                <div class="row-label">読み取り結果</div>
+                <div class="diff-chars" id="diffOcr"></div>
+            </div>
+            <div class="diff-row">
+                <div class="row-label">正解</div>
+                <div class="diff-chars" id="diffAnswer"></div>
+            </div>
+        </div>
+        <p class="final-note">※ このツールは読み比べの補助です。赤いところが無い場合も、最後は必ず自分の目で札と正解を見比べてください。</p>
+    </div>
+</div>
+
+<script>
+(function () {
+    'use strict';
+
+    // ============================================================
+    // 札チェック（試作）
+    // OCR: PP-OCRv6 small（日本語対応）+ ONNX Runtime Web を
+    //      公式SDK @paddleocr/paddleocr-js 経由で端末内推論。
+    // 外部通信は「ライブラリとモデルファイルの取得（GET）」のみ。
+    // 画像・読み取り結果・正解テキストを送信するコードは無い。
+    // ============================================================
+
+    var SDK_URL = 'https://cdn.jsdelivr.net/npm/@paddleocr/paddleocr-js@0.4.2/+esm';
+    var MODEL_BASE = 'https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/';
+    var HF_BASE = 'https://huggingface.co/PaddlePaddle/';
+    var MODELS = [
+        { name: 'PP-OCRv6_small_det', label: '文字の場所を探す部品' },
+        { name: 'PP-OCRv6_small_rec', label: '文字を読む部品' }
+    ];
+    var CACHE_NAME = 'fuda-check-models-v1';
+    var LOW_SCORE = 0.85; // これ未満の行は「要確認」
+
+    var els = {};
+    ['btnCamera','btnPick','inputCamera','inputPick','preview','btnOcr','progressWrap',
+     'progressLabel','progressFill','ocrStatus','ocrText','lineScores','answerText',
+     'btnCompare','verdict','diffRows','diffOcr','diffAnswer','chip1','chip2','chip3'
+    ].forEach(function (id) { els[id] = document.getElementById(id); });
+
+    var currentBitmap = null;   // ImageBitmap（端末内のみ）
+    var ocrEngine = null;
+    var ocrEnginePromise = null;
+    var modelUrls = null;       // 取得済みモデルの blob URL（再利用）
+
+    function setChip(step) {
+        [1, 2, 3].forEach(function (n) {
+            var chip = els['chip' + n];
+            chip.classList.toggle('on', n === step);
+            chip.classList.toggle('done', n < step);
+        });
+    }
+    function setStatus(msg, isError) {
+        els.ocrStatus.textContent = msg || '';
+        els.ocrStatus.classList.toggle('error', !!isError);
+    }
+    function showProgress(label, ratio) {
+        els.progressWrap.style.display = 'block';
+        els.progressLabel.textContent = label;
+        els.progressFill.style.width = (ratio == null ? 0 : Math.round(ratio * 100)) + '%';
+    }
+    function hideProgress() { els.progressWrap.style.display = 'none'; }
+    function fmtMB(bytes) { return (bytes / 1048576).toFixed(1) + 'MB'; }
+
+    // ---------- 画像選択 ----------
+    els.btnCamera.addEventListener('click', function () { els.inputCamera.click(); });
+    els.btnPick.addEventListener('click', function () { els.inputPick.click(); });
+    [els.inputCamera, els.inputPick].forEach(function (input) {
+        input.addEventListener('change', function () {
+            var file = input.files && input.files[0];
+            input.value = '';
+            if (file) loadImage(file);
+        });
+    });
+
+    async function loadImage(file) {
+        try {
+            var bitmap = await createImageBitmap(file);
+            currentBitmap = bitmap;
+            var url = URL.createObjectURL(file);
+            els.preview.src = url;
+            els.preview.style.display = 'block';
+            els.btnOcr.disabled = false;
+            els.ocrText.value = '';
+            els.lineScores.innerHTML = '';
+            els.verdict.className = 'verdict';
+            els.diffRows.style.display = 'none';
+            setStatus('画像を読み込みました。「文字を読み取る」を押してください。');
+            setChip(2);
+        } catch (e) {
+            setStatus('画像を読み込めませんでした。別の画像で試してください。', true);
+        }
+    }
+
+    // 長辺を上限に収めた canvas を作る（回転・二値化などの加工はしない）
+    function toCanvas(bitmap, maxSide) {
+        var scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+        var w = Math.round(bitmap.width * scale), h = Math.round(bitmap.height * scale);
+        var canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(bitmap, 0, 0, w, h);
+        return canvas;
+    }
+    // 上部の小さい見出し文字用: 上部中央を切り出して2倍に拡大
+    function topCropCanvas(bitmap) {
+        var sx = Math.round(bitmap.width * 0.18), sw = Math.round(bitmap.width * 0.64);
+        var sy = 0, sh = Math.round(bitmap.height * 0.24);
+        var canvas = document.createElement('canvas');
+        canvas.width = sw * 2; canvas.height = sh * 2;
+        var ctx = canvas.getContext('2d');
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(bitmap, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+        return canvas;
+    }
+
+    // ---------- モデル取得（進捗表示＋Cache API） ----------
+    function cacheKey(name) {
+        return new URL('fuda-check-models/' + name + '.tar', location.href).href;
+    }
+    async function fetchWithProgress(url, onProgress) {
+        var res = await fetch(url, { mode: 'cors' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        var total = Number(res.headers.get('content-length')) || 0;
+        if (!res.body || !res.body.getReader) {
+            var buf = await res.arrayBuffer();
+            if (onProgress) onProgress(buf.byteLength, total || buf.byteLength);
+            return new Blob([buf]);
+        }
+        var reader = res.body.getReader();
+        var chunks = [], received = 0;
+        for (;;) {
+            var part = await reader.read();
+            if (part.done) break;
+            chunks.push(part.value);
+            received += part.value.byteLength;
+            if (onProgress) onProgress(received, total);
+        }
+        return new Blob(chunks);
+    }
+    // Hugging Face の loose file を SDK が読める無圧縮 tar に詰める（予備経路）
+    function buildTar(files) {
+        var blocks = [];
+        files.forEach(function (f) {
+            var header = new Uint8Array(512);
+            var enc = new TextEncoder();
+            header.set(enc.encode(f.name).slice(0, 100), 0);
+            header.set(enc.encode('0000644\0'), 100);
+            header.set(enc.encode('0000000\0'), 108);
+            header.set(enc.encode('0000000\0'), 116);
+            header.set(enc.encode(f.bytes.length.toString(8).padStart(11, '0') + '\0'), 124);
+            header.set(enc.encode('00000000000\0'), 136);
+            for (var i = 148; i < 156; i++) header[i] = 0x20;
+            header[156] = 0x30; // '0' 通常ファイル
+            header.set(enc.encode('ustar\0'), 257);
+            header.set(enc.encode('00'), 263);
+            var sum = 0;
+            header.forEach(function (b) { sum += b; });
+            header.set(enc.encode(sum.toString(8).padStart(6, '0') + '\0 '), 148);
+            blocks.push(header, f.bytes);
+            var pad = (512 - (f.bytes.length % 512)) % 512;
+            if (pad) blocks.push(new Uint8Array(pad));
+        });
+        blocks.push(new Uint8Array(1024));
+        return new Blob(blocks);
+    }
+    async function downloadModel(model, index) {
+        var url = MODEL_BASE + model.name + '_onnx_infer.tar';
+        var label = '初回準備（' + (index + 1) + '/2）: ' + model.label + 'をダウンロード中… ';
+        // Baidu CDN はたまに CORS ヘッダが欠けるため、クエリを変えて1回だけ再試行
+        var queries = ['', '?r=' + Math.random().toString(36).slice(2)];
+        for (var q = 0; q < queries.length; q++) {
+            try {
+                return await fetchWithProgress(url + queries[q], function (got, total) {
+                    showProgress(label + fmtMB(got) + (total ? ' / ' + fmtMB(total) : ''),
+                                 total ? got / total : null);
+                });
+            } catch (e) { /* 次の経路へ */ }
+        }
+        // 予備: Hugging Face の同一 ONNX を tar に詰め直す
+        showProgress(label + '（予備の取得先から）', null);
+        var base = HF_BASE + model.name + '_onnx/resolve/main/';
+        var onnx = new Uint8Array(await (await fetch(base + 'inference.onnx', { mode: 'cors' })).arrayBuffer());
+        var yml = new Uint8Array(await (await fetch(base + 'inference.yml', { mode: 'cors' })).arrayBuffer());
+        return buildTar([
+            { name: 'inference.onnx', bytes: onnx },
+            { name: 'inference.yml', bytes: yml }
+        ]);
+    }
+    async function getModelBlobUrl(model, index) {
+        var cache = null;
+        try { cache = await caches.open(CACHE_NAME); } catch (e) { cache = null; }
+        if (cache) {
+            try {
+                var hit = await cache.match(cacheKey(model.name));
+                if (hit) return URL.createObjectURL(await hit.blob());
+            } catch (e) { /* キャッシュが使えなければ通常取得 */ }
+        }
+        var blob = await downloadModel(model, index);
+        if (cache) {
+            try { await cache.put(cacheKey(model.name), new Response(blob)); } catch (e) {}
+        }
+        return URL.createObjectURL(blob);
+    }
+
+    async function ensureEngine() {
+        if (ocrEngine) return ocrEngine;
+        if (ocrEnginePromise) return ocrEnginePromise;
+        ocrEnginePromise = (async function () {
+            showProgress('読み取りの準備中…', null);
+            if (!modelUrls) {
+                modelUrls = [];
+                for (var i = 0; i < MODELS.length; i++) {
+                    modelUrls.push(await getModelBlobUrl(MODELS[i], i));
+                }
+            }
+            showProgress('読み取りエンジンを起動中…', null);
+            var sdk = await import(SDK_URL);
+            ocrEngine = await sdk.PaddleOCR.create({
+                textDetectionModelName: MODELS[0].name,
+                textDetectionModelAsset: { url: modelUrls[0] },
+                textRecognitionModelName: MODELS[1].name,
+                textRecognitionModelAsset: { url: modelUrls[1] },
+                ortOptions: { backend: 'auto' }
+            });
+            return ocrEngine;
+        })();
+        try {
+            return await ocrEnginePromise;
+        } catch (e) {
+            ocrEnginePromise = null;
+            throw e;
+        }
+    }
+
+    // ---------- OCR ----------
+    function cleanText(s) { return (s || '').replace(/[\s　]+/g, ''); }
+    // 縦書き1列想定: 上から順。横に大きく離れた列があれば右の列から読む
+    function sortItems(items, imgW) {
+        var withCenter = items.map(function (it) {
+            var xs = it.poly.map(function (p) { return p[0]; });
+            var ys = it.poly.map(function (p) { return p[1]; });
+            return { it: it, cx: (Math.min.apply(null, xs) + Math.max.apply(null, xs)) / 2,
+                     cy: (Math.min.apply(null, ys) + Math.max.apply(null, ys)) / 2 };
+        });
+        var cxs = withCenter.map(function (w) { return w.cx; });
+        var spread = Math.max.apply(null, cxs) - Math.min.apply(null, cxs);
+        if (spread > imgW * 0.3) {
+            withCenter.sort(function (a, b) {
+                var colA = Math.round(a.cx / (imgW * 0.15)), colB = Math.round(b.cx / (imgW * 0.15));
+                if (colA !== colB) return colB - colA; // 右の列から
+                return a.cy - b.cy;
+            });
+        } else {
+            withCenter.sort(function (a, b) { return a.cy - b.cy; });
+        }
+        return withCenter.map(function (w) { return w.it; });
+    }
+    async function runOcrPass(engine, canvas) {
+        var results = await engine.predict(canvas);
+        var result = results && results[0];
+        if (!result || !result.items) return [];
+        return sortItems(result.items.filter(function (it) { return cleanText(it.text); }), canvas.width);
+    }
+
+    els.btnOcr.addEventListener('click', async function () {
+        if (!currentBitmap) return;
+        els.btnOcr.disabled = true;
+        setStatus('');
+        try {
+            var engine = await ensureEngine();
+            showProgress('札全体を読み取り中…', null);
+            // 1パス目: 札全体をそのまま（分割・回転・二値化はしない）
+            var whole = toCanvas(currentBitmap, 2048);
+            var items = await runOcrPass(engine, whole);
+            var text = items.map(function (it) { return cleanText(it.text); }).join('');
+
+            // 2パス目: 上部の小さい見出し文字を切り出して読む
+            showProgress('上部の小さい文字を確認中…', null);
+            var topItems = [];
+            try { topItems = await runOcrPass(engine, topCropCanvas(currentBitmap)); } catch (e) { topItems = []; }
+            var topText = topItems.map(function (it) { return cleanText(it.text); }).join('');
+            // 見出しが1パス目に含まれていない時だけ前に足す（重複防止）
+            if (topText && topText.length <= 4 && text.indexOf(topText) !== 0) {
+                // 1パス目の先頭と部分的に重なる場合は足さない（大きい文字の読み直し等）
+                var overlap = false;
+                for (var k = 1; k <= Math.min(topText.length, text.length); k++) {
+                    if (text.slice(0, k) === topText.slice(topText.length - k)) { overlap = true; break; }
+                }
+                if (!overlap) {
+                    text = topText + text;
+                    items = topItems.concat(items);
+                }
+            }
+
+            hideProgress();
+            els.ocrText.value = text;
+            renderScores(items);
+            if (text) {
+                setStatus(text.length + '文字を読み取りました。札と見比べて、違っていたら直してください。');
+                setChip(3);
+            } else {
+                setStatus('文字を読み取れませんでした。札全体が大きく写るように撮り直してみてください。', true);
+            }
+        } catch (e) {
+            hideProgress();
+            setStatus('読み取りに失敗しました。通信環境を確認して、もう一度試してください。（初回は部品のダウンロードが必要です）', true);
+        } finally {
+            // 同じエンジンで3回目以降の推論が止まる現象を避けるため、毎回片付けて作り直す
+            // （モデルはキャッシュ済みなので再ダウンロードは起きない）
+            if (ocrEngine) {
+                try { await ocrEngine.dispose(); } catch (e) {}
+                ocrEngine = null;
+                ocrEnginePromise = null;
+            }
+            els.btnOcr.disabled = false;
+        }
+    });
+
+    function renderScores(items) {
+        els.lineScores.innerHTML = '';
+        items.forEach(function (it) {
+            var chip = document.createElement('span');
+            var pct = Math.round((it.score || 0) * 100);
+            chip.className = 'score-chip' + ((it.score || 0) < LOW_SCORE ? ' low' : '');
+            chip.textContent = cleanText(it.text) + '（信頼度' + pct + '%' +
+                ((it.score || 0) < LOW_SCORE ? '・要確認' : '') + '）';
+            els.lineScores.appendChild(chip);
+        });
+    }
+
+    // ---------- 差分比較（LCSアライメント） ----------
+    function normalize(s) {
+        return cleanText((s || '').normalize('NFKC'));
+    }
+    function align(a, b) {
+        // dp[i][j] = a[0..i) と b[0..j) の最長共通部分列
+        var dp = [];
+        for (var i = 0; i <= a.length; i++) { dp.push(new Array(b.length + 1).fill(0)); }
+        for (var x = 1; x <= a.length; x++) {
+            for (var y = 1; y <= b.length; y++) {
+                dp[x][y] = a[x - 1] === b[y - 1]
+                    ? dp[x - 1][y - 1] + 1
+                    : Math.max(dp[x - 1][y], dp[x][y - 1]);
+            }
+        }
+        var ops = [], i2 = a.length, j2 = b.length;
+        while (i2 > 0 || j2 > 0) {
+            if (i2 > 0 && j2 > 0 && a[i2 - 1] === b[j2 - 1]) {
+                ops.push({ type: 'same', a: a[i2 - 1], b: b[j2 - 1] }); i2--; j2--;
+            } else if (j2 > 0 && (i2 === 0 || dp[i2][j2 - 1] >= dp[i2 - 1][j2])) {
+                ops.push({ type: 'missing', b: b[j2 - 1] }); j2--; // 正解にあるが読み取りに無い
+            } else {
+                ops.push({ type: 'extra', a: a[i2 - 1] }); i2--;   // 読み取りにだけある
+            }
+        }
+        ops.reverse();
+        // 隣り合う「読み取りにだけある＋正解にだけある」は置き換え1か所にまとめる
+        var merged = [];
+        for (var m = 0; m < ops.length; m++) {
+            var cur = ops[m], next = ops[m + 1];
+            if (next && ((cur.type === 'extra' && next.type === 'missing') ||
+                         (cur.type === 'missing' && next.type === 'extra'))) {
+                merged.push({ type: 'sub',
+                              a: cur.type === 'extra' ? cur.a : next.a,
+                              b: cur.type === 'missing' ? cur.b : next.b });
+                m++;
+            } else {
+                merged.push(cur);
+            }
+        }
+        return merged;
+    }
+    function renderDiff(el, ops, side) {
+        el.innerHTML = '';
+        ops.forEach(function (op) {
+            var span = document.createElement('span');
+            if (side === 'a') {
+                if (op.type === 'same') { span.textContent = op.a; }
+                else if (op.type === 'extra' || op.type === 'sub') { span.className = 'ng-char'; span.textContent = op.a; }
+                else { span.className = 'missing-char'; span.textContent = '□'; }
+            } else {
+                if (op.type === 'same') { span.textContent = op.b; }
+                else if (op.type === 'missing' || op.type === 'sub') { span.className = 'ng-char'; span.textContent = op.b; }
+                else { span.className = 'missing-char'; span.textContent = '□'; }
+            }
+            el.appendChild(span);
+        });
+    }
+
+    els.btnCompare.addEventListener('click', function () {
+        var ocr = normalize(els.ocrText.value);
+        var answer = normalize(els.answerText.value);
+        if (!ocr || !answer) {
+            els.verdict.className = 'verdict ng';
+            els.verdict.textContent = '読み取り結果と正解テキストの両方を入れてください。';
+            els.diffRows.style.display = 'none';
+            return;
+        }
+        var ops = align(ocr, answer);
+        var same = ops.filter(function (o) { return o.type === 'same'; }).length;
+        var diff = ops.length - same;
+        renderDiff(els.diffOcr, ops, 'a');
+        renderDiff(els.diffAnswer, ops, 'b');
+        els.diffRows.style.display = 'block';
+        if (diff === 0) {
+            els.verdict.className = 'verdict ok';
+            els.verdict.textContent = '○ 全部一致（' + answer.length + '文字中' + same + '文字一致）。最後に目でも見比べてください。';
+        } else {
+            els.verdict.className = 'verdict ng';
+            els.verdict.textContent = '✕ 違いがあります（正解' + answer.length + '文字中' + same +
+                '文字一致・違い' + diff + 'か所）。赤いところを札と見比べてください。';
+        }
+        setChip(3);
+    });
+})();
+</script>
+</body>
+</html>
