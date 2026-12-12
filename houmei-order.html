@@ -107,15 +107,25 @@
   ol.people { list-style:none; margin:0; padding:0; }
   .person {
     background:#fff;
-    border:2px solid #d5e1ee; border-radius:11px; padding:5px 9px 6px; margin-bottom:6px;
+    border:2px solid #d5e1ee; border-radius:11px; padding:0; margin-bottom:6px;
+    display:flex; overflow:hidden;
   }
+  /* 序列列: 見出し「序列」と数字で背景色を統一、縦線で内容と区切る */
+  .p-rank {
+    flex:none; width:58px; background:#1565c0; color:#fff;
+    border-right:3px solid #0d47a1;
+    display:flex; align-items:center; justify-content:center;
+    font-size:25px; font-weight:700; line-height:1.1;
+  }
+  .p-rank.head { font-size:18px; letter-spacing:2px; }
+  .p-body { flex:1; min-width:0; padding:5px 9px 6px; }
   .person.deceased-row {
     background:#37474f; border-color:#37474f; color:#fff;
-    padding:4px 9px; margin-bottom:6px;
+    margin-bottom:6px;
   }
+  .deceased-row .p-body { padding:4px 9px; }
   .person.moving { border-color:#f9a825; background:#fff8e1; }
   .p-line1 { display:flex; align-items:center; gap:7px; }
-  .p-num { flex:none; font-size:20px; font-weight:700; min-width:34px; }
   .p-name { flex:1; min-width:0; font-size:26px; font-weight:700; word-break:break-all; line-height:1.25; }
   .p-name .p-deg { font-size:17px; font-weight:700; color:#bf360c; white-space:nowrap; }
   .deceased-row .p-name { font-size:22px; }
@@ -687,8 +697,9 @@ function makeEditor(key, rootId, getWs, opts) {
 
     const dli = document.createElement("li");
     dli.className = "person deceased-row";
-    dli.innerHTML = '<div class="p-line1"><div class="p-name"></div>' +
-      '<div class="p-btns"><button class="btn-sub" data-act="deceasedName">故人名</button></div></div>';
+    dli.innerHTML = '<div class="p-rank head">序列</div><div class="p-body">' +
+      '<div class="p-line1"><div class="p-name"></div>' +
+      '<div class="p-btns"><button class="btn-sub" data-act="deceasedName">故人名</button></div></div></div>';
     dli.querySelector(".p-name").textContent = ws.deceased ? ("故人　" + ws.deceased) : "故人";
     dli.querySelector("button").addEventListener("click", () => {
       const v = prompt("故人のお名前（任意）", ws.deceased || "");
@@ -713,11 +724,11 @@ function makeEditor(key, rootId, getWs, opts) {
                '<button class="btn-danger" data-act="del">削除</button>';
       }
       li.innerHTML =
-        '<div class="p-line1"><div class="p-num">' + rankNum + '.</div>' +
-        '<div class="p-name"></div></div>' +
+        '<div class="p-rank">' + rankNum + '</div><div class="p-body">' +
+        '<div class="p-line1"><div class="p-name"></div></div>' +
         '<div class="p-line2"><div class="p-same">' +
         (douretsu ? "※同列あり" : "") +
-        '</div><div class="p-btns">' + btns + '</div></div>';
+        '</div><div class="p-btns">' + btns + '</div></div></div>';
       const nameEl = li.querySelector(".p-name");
       nameEl.appendChild(document.createTextNode(displayName(p)));
       const suffix = degSuffix(p);
@@ -952,9 +963,9 @@ async function copyText(text) {
 }
 /* LINEに貼れるテキスト形式 */
 function listText(ws) {
-  const lines = [ws.deceased ? "故人 " + ws.deceased + "様" : "故人"];
+  const lines = ["序列│" + (ws.deceased ? "故人 " + ws.deceased + "様" : "故人")];
   rankedRows(ws).forEach(({ p, rank, douretsu }) => {
-    lines.push(rank + ". " + displayName(p) + degSuffix(p) + (douretsu ? " ※同列あり" : ""));
+    lines.push(rank + "│" + displayName(p) + degSuffix(p) + (douretsu ? " ※同列あり" : ""));
   });
   return lines.join("\n");
 }
@@ -963,7 +974,7 @@ function canvasToBlob(canvas) {
 }
 /* 血縁関係順リストをPNG画像に描く */
 function listImageBlob(ws) {
-  const W = 1080, PAD = 48, RANKW = 96;
+  const W = 1080, PAD = 48, RANKW = 118, CX = PAD + RANKW + 26;
   const FONT = '"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif';
   const rows = rankedRows(ws);
   const meas = document.createElement("canvas").getContext("2d");
@@ -973,7 +984,7 @@ function listImageBlob(ws) {
     const nameW = meas.measureText(name).width;
     meas.font = "700 34px " + FONT;
     const suffixW = suffix ? meas.measureText(suffix).width : 0;
-    const avail = W - PAD * 2 - RANKW;
+    const avail = W - PAD - CX;
     const wrapSuffix = suffix && nameW + 10 + suffixW > avail;
     const h = 96 + (wrapSuffix ? 46 : 0) + (douretsu ? 42 : 0);
     return { p, rank, douretsu, name, suffix, nameW, wrapSuffix, h };
@@ -996,33 +1007,45 @@ function listImageBlob(ws) {
   ctx.textAlign = "right";
   ctx.fillText(dateStr, W - PAD, headerH / 2 + 2);
   ctx.textAlign = "left";
-  /* 故人バー */
+  /* 序列列＋故人バー＋各行（序列列は背景色統一・縦線で区切る） */
   let y = headerH + 26;
+  const rowsH = layout.reduce((a, r) => a + r.h, 0);
+  const colBottom = y + deceasedH + 22 + rowsH;
+  ctx.fillStyle = "#1565c0";
+  ctx.fillRect(PAD, y, RANKW, colBottom - y);
   ctx.fillStyle = "#37474f";
-  ctx.beginPath(); ctx.roundRect(PAD, y, W - PAD * 2, deceasedH, 16); ctx.fill();
-  ctx.fillStyle = "#ffffff"; ctx.font = "700 42px " + FONT;
-  ctx.fillText(ws.deceased ? "故人　" + ws.deceased : "故人", PAD + 26, y + deceasedH / 2 + 2);
+  ctx.fillRect(PAD + RANKW, y, W - PAD * 2 - RANKW, deceasedH);
+  ctx.fillStyle = "#ffffff"; ctx.textAlign = "center";
+  ctx.font = "700 36px " + FONT;
+  ctx.fillText("序列", PAD + RANKW / 2, y + deceasedH / 2 + 2);
+  ctx.textAlign = "left";
+  ctx.font = "700 42px " + FONT;
+  ctx.fillText(ws.deceased ? "故人　" + ws.deceased : "故人", CX, y + deceasedH / 2 + 2);
   y += deceasedH + 22;
   /* 各行 */
   layout.forEach((r, i) => {
-    if (i % 2 === 1) { ctx.fillStyle = "#f4f6f9"; ctx.fillRect(0, y, W, r.h); }
+    if (i % 2 === 1) { ctx.fillStyle = "#f4f6f9"; ctx.fillRect(PAD + RANKW, y, W - PAD * 2 - RANKW, r.h); }
     ctx.strokeStyle = "#d5e1ee"; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(PAD, y + r.h); ctx.lineTo(W - PAD, y + r.h); ctx.stroke();
-    ctx.fillStyle = "#111111"; ctx.font = "700 42px " + FONT;
-    ctx.fillText(r.rank + ".", PAD, y + 50);
-    ctx.font = "700 46px " + FONT;
-    ctx.fillText(r.name, PAD + RANKW, y + 50);
+    ctx.beginPath(); ctx.moveTo(PAD + RANKW, y + r.h); ctx.lineTo(W - PAD, y + r.h); ctx.stroke();
+    ctx.fillStyle = "#ffffff"; ctx.font = "700 48px " + FONT; ctx.textAlign = "center";
+    ctx.fillText(String(r.rank), PAD + RANKW / 2, y + r.h / 2 + 2);
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#111111"; ctx.font = "700 46px " + FONT;
+    ctx.fillText(r.name, CX, y + 50);
     if (r.suffix) {
       ctx.fillStyle = "#bf360c"; ctx.font = "700 34px " + FONT;
-      if (r.wrapSuffix) ctx.fillText(r.suffix, PAD + RANKW, y + 98);
-      else ctx.fillText(r.suffix, PAD + RANKW + r.nameW + 10, y + 52);
+      if (r.wrapSuffix) ctx.fillText(r.suffix, CX, y + 98);
+      else ctx.fillText(r.suffix, CX + r.nameW + 10, y + 52);
     }
     if (r.douretsu) {
       ctx.fillStyle = "#e65100"; ctx.font = "700 30px " + FONT;
-      ctx.fillText("※同列あり", PAD + RANKW, y + r.h - 24);
+      ctx.fillText("※同列あり", CX, y + r.h - 24);
     }
     y += r.h;
   });
+  /* 序列列の右の縦線 */
+  ctx.strokeStyle = "#0d47a1"; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.moveTo(PAD + RANKW, headerH + 26); ctx.lineTo(PAD + RANKW, colBottom); ctx.stroke();
   /* フッター */
   ctx.fillStyle = "#78909c"; ctx.font = "400 28px " + FONT;
   ctx.fillText("血縁関係並べ", PAD, H - footerH / 2);
