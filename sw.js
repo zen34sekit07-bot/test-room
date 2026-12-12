@@ -1,5 +1,5 @@
 // sw.js (テストルーム)
-const CACHE_NAME = 'test-room-v108';
+const CACHE_NAME = 'test-room-v109';
 
 const ASSETS_TO_CACHE = [
   './',
@@ -19,7 +19,8 @@ const ASSETS_TO_CACHE = [
   './rebirth-overlord.html',
   './space-voyager.html',
   './pipe-connect.html',
-  './shakaijin.html'
+  './shakaijin.html',
+  './konbini.html'
 ];
 
 self.addEventListener('install', (event) => {
