@@ -9,112 +9,141 @@
   html, body { margin:0; padding:0; height:100%; }
   body {
     font-family: "Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;
-    background:#f4f6f9; color:#111; font-size:19px; line-height:1.45;
+    background:#f4f6f9; color:#111; font-size:19px; line-height:1.4;
     display:flex; flex-direction:column;
     height:100vh; height:100dvh;
     padding-bottom: env(safe-area-inset-bottom);
   }
-  header {
-    flex:none; background:#1565c0; color:#fff;
-    padding:8px 14px; display:flex; align-items:center; gap:10px;
-  }
-  header h1 { font-size:23px; margin:0; font-weight:700; white-space:nowrap; }
+  header { flex:none; background:#1565c0; color:#fff; padding:6px 12px; }
+  header h1 { font-size:22px; margin:0; font-weight:700; white-space:nowrap; line-height:1.3; }
   .tabs { flex:none; display:flex; background:#0d47a1; }
   .tab {
     flex:1; background:transparent; color:#bbdefb; border:none;
-    font-family:inherit; font-size:18px; font-weight:700;
-    padding:9px 4px; min-height:44px; cursor:pointer;
+    font-family:inherit; font-size:17px; font-weight:700;
+    padding:6px 4px; min-height:42px; cursor:pointer;
   }
   .tab.on { background:#fff; color:#0d47a1; }
   main { flex:1; min-height:0; display:flex; flex-direction:column; }
   .view { flex:1; min-height:0; display:flex; flex-direction:column; }
   .view[hidden] { display:none; }
-  .scroll { flex:1; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch;
-            padding:14px 12px 24px; max-width:720px; width:100%; margin:0 auto; }
+  .editor { flex:1; min-height:0; display:flex; flex-direction:column; }
 
-  /* ===== メイン画面（1画面固定） ===== */
+  /* ===== 入力エリア（コンパクト） ===== */
   .input-area {
     flex:none; background:#fff; border-bottom:2px solid #d5e1ee;
-    padding:10px 12px 12px; max-width:720px; width:100%; margin:0 auto;
+    padding:8px 10px 9px; max-width:720px; width:100%; margin:0 auto;
   }
-  .chain { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
-  .chain .lead { font-size:20px; font-weight:700; white-space:nowrap; }
-  .chain .no { font-size:20px; font-weight:700; }
+  .chain { display:flex; flex-wrap:wrap; align-items:center; gap:5px; }
+  .chain .lead { font-size:19px; font-weight:700; white-space:nowrap; }
+  .chain .no { font-size:19px; font-weight:700; }
   .chain select {
-    font-family:inherit; font-size:21px; font-weight:700; color:#111;
-    padding:8px 6px; min-height:50px; max-width:46vw;
-    border:2px solid #1565c0; border-radius:10px; background:#eef4fb;
+    font-family:inherit; font-size:20px; font-weight:700; color:#111;
+    width:8.4em; max-width:44vw; min-height:44px;
+    padding:4px 24px 4px 10px;
+    border:2px solid #1565c0; border-radius:9px; background:#eef4fb;
   }
-  .name-row { display:flex; gap:8px; margin-top:10px; }
+  .name-row { display:flex; gap:7px; margin-top:7px; }
   .name-row input[type=text] {
-    flex:1; min-width:0; font-family:inherit; font-size:22px; color:#111;
-    padding:10px 12px; min-height:54px;
-    border:2px solid #9db8d2; border-radius:10px; background:#fff;
+    flex:1; min-width:0; font-family:inherit; font-size:20px; color:#111;
+    padding:5px 10px; min-height:46px;
+    border:2px solid #9db8d2; border-radius:9px; background:#fff;
   }
   button {
-    font-family:inherit; cursor:pointer; border:none; border-radius:12px;
-    font-size:19px; font-weight:700; padding:10px 16px; min-height:50px;
+    font-family:inherit; cursor:pointer; border:none; border-radius:10px;
+    font-size:18px; font-weight:700; padding:6px 14px; min-height:46px;
   }
   .btn-primary { background:#1565c0; color:#fff; white-space:nowrap; }
   .btn-primary:active { background:#0d47a1; }
   .btn-sub { background:#e3edf7; color:#0d47a1; border:2px solid #1565c0; }
   .btn-danger { background:#fff; color:#c62828; border:2px solid #c62828; }
-  .btn-small { font-size:17px; padding:8px 12px; min-height:46px; }
-  .btn-block { width:100%; font-size:21px; padding:14px; }
+  .btn-small { font-size:16px; padding:4px 11px; min-height:40px; }
 
+  /* ===== リスト ===== */
   .list-head {
     flex:none; max-width:720px; width:100%; margin:0 auto;
-    padding:10px 12px 4px; font-size:20px; font-weight:700;
+    padding:8px 10px 3px; font-size:19px; font-weight:700;
+    display:flex; align-items:center; gap:8px;
   }
-  .list-head span { border-left:6px solid #1565c0; padding-left:8px; }
+  .list-head .ttl { border-left:6px solid #1565c0; padding-left:8px; flex:1; }
   .list-wrap {
     flex:1; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch;
-    max-width:720px; width:100%; margin:0 auto; padding:6px 12px 16px;
+    max-width:720px; width:100%; margin:0 auto; padding:4px 10px 12px;
   }
   ol.people { list-style:none; margin:0; padding:0; }
   .person {
     background:#fff;
-    border:2px solid #d5e1ee; border-radius:12px; padding:7px 10px 8px; margin-bottom:8px;
+    border:2px solid #d5e1ee; border-radius:11px; padding:5px 9px 6px; margin-bottom:6px;
   }
-  .person.deceased-row { background:#37474f; border-color:#37474f; color:#fff; }
+  .person.deceased-row {
+    background:#37474f; border-color:#37474f; color:#fff;
+    padding:4px 9px; margin-bottom:6px;
+  }
   .person.moving { border-color:#f9a825; background:#fff8e1; }
-  .p-line1 { display:flex; align-items:baseline; gap:8px; }
-  .p-num { flex:none; font-size:22px; font-weight:700; min-width:40px; }
-  .p-name { flex:1; min-width:0; font-size:26px; font-weight:700; word-break:break-all; line-height:1.3; }
-  .p-name .p-deg { font-size:18px; font-weight:700; color:#bf360c; white-space:nowrap; }
-  .deceased-row .p-name { font-size:24px; }
-  .p-line2 { display:flex; align-items:center; gap:6px; margin-top:4px; }
-  .p-same { flex:1; font-size:16px; font-weight:700; color:#e65100; }
+  .p-line1 { display:flex; align-items:center; gap:7px; }
+  .p-num { flex:none; font-size:20px; font-weight:700; min-width:34px; }
+  .p-name { flex:1; min-width:0; font-size:26px; font-weight:700; word-break:break-all; line-height:1.25; }
+  .p-name .p-deg { font-size:17px; font-weight:700; color:#bf360c; white-space:nowrap; }
+  .deceased-row .p-name { font-size:22px; }
+  .deceased-row .p-btns button { min-height:32px; font-size:15px; padding:2px 9px; }
+  .p-line2 { display:flex; align-items:center; gap:6px; margin-top:2px; }
+  .p-same { flex:1; font-size:15px; font-weight:700; color:#e65100; }
   .p-btns { flex:none; display:flex; gap:6px; margin-left:auto; }
-  .p-btns button { min-height:44px; padding:6px 12px; font-size:17px; border-radius:10px; }
+  .p-btns button { min-height:40px; padding:4px 11px; font-size:16px; border-radius:9px; }
   .p-btns button:disabled { opacity:.35; }
-  .empty { font-size:19px; color:#555; padding:22px 6px; text-align:center; }
+  .empty { font-size:17px; color:#555; padding:12px 4px; text-align:center; }
 
-  /* ===== サブタブ ===== */
-  .card { background:#fff; border-radius:14px; padding:16px 14px; margin-bottom:16px;
-          box-shadow:0 1px 4px rgba(0,0,0,.08); }
-  .card h2 { font-size:21px; margin:0 0 10px; border-left:6px solid #1565c0; padding-left:10px; }
-  label.lbl { display:block; font-size:17px; font-weight:700; margin:14px 0 6px; }
-  .card input[type=text], .card select {
-    width:100%; font-family:inherit; font-size:20px; color:#111;
-    padding:11px 12px; min-height:52px;
-    border:2px solid #9db8d2; border-radius:10px; background:#fff;
+  /* ===== 案件タブ上部 ===== */
+  .case-bar {
+    flex:none; display:flex; gap:6px; align-items:center;
+    padding:8px 10px 0; max-width:720px; width:100%; margin:0 auto;
   }
-  .row { display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; }
-  .row button { flex:1; }
-  .foot-note { font-size:15px; color:#555; margin-top:10px; }
+  .case-bar select {
+    flex:1; min-width:0; font-family:inherit; font-size:19px; font-weight:700; color:#111;
+    min-height:44px; padding:4px 8px;
+    border:2px solid #1565c0; border-radius:9px; background:#eef4fb;
+  }
+  .case-bar button { min-height:44px; font-size:16px; padding:4px 11px; white-space:nowrap; }
+  .case-note {
+    flex:none; max-width:720px; width:100%; margin:0 auto;
+    padding:5px 12px 0; font-size:15px; color:#555;
+  }
+  details.more {
+    flex:none; max-width:720px; width:100%; margin:0 auto;
+    padding:4px 12px 8px; font-size:16px;
+  }
+  details.more summary { font-weight:700; color:#0d47a1; padding:4px 0; cursor:pointer; }
+  details.more .row { display:flex; gap:8px; margin:6px 0; }
+  details.more .row button { flex:1; min-height:42px; font-size:16px; }
+  .foot-note { font-size:14px; color:#555; margin:6px 0 2px; line-height:1.5; }
 
-  .gen-label { font-size:17px; font-weight:700; color:#0d47a1; margin:14px 0 6px; }
-  .tree-chips { display:flex; flex-wrap:wrap; gap:9px; }
+  /* ===== 家系図（同じ世代が横並び） ===== */
+  .tree-bar {
+    flex:none; display:flex; gap:6px; align-items:center;
+    padding:8px 10px 2px; max-width:720px; width:100%; margin:0 auto;
+  }
+  .tree-bar .lbl { font-size:16px; font-weight:700; }
+  .tree-bar button { min-height:40px; font-size:16px; padding:4px 12px; }
+  .tree-bar button.on { background:#1565c0; color:#fff; border:2px solid #1565c0; }
+  .tree-scroll {
+    flex:1; min-height:0; overflow:auto; -webkit-overflow-scrolling:touch;
+    padding:8px 10px 16px;
+  }
+  .tree-inner { width:max-content; min-width:100%; }
+  .gen-row { display:flex; align-items:stretch; gap:8px; margin-bottom:8px; }
+  .gen-label {
+    flex:none; width:108px; display:flex; align-items:center;
+    font-size:15px; font-weight:700; color:#0d47a1; line-height:1.3;
+  }
+  .gen-chips { display:flex; flex-wrap:nowrap; gap:8px; align-items:stretch; }
   .tree-chip {
-    background:#fff; border:2px solid #90a4ae; border-radius:12px;
-    padding:9px 14px; font-size:20px; font-weight:700; text-align:center;
+    background:#fff; border:2px solid #90a4ae; border-radius:11px;
+    padding:5px 11px; font-size:20px; font-weight:700; text-align:center;
+    white-space:nowrap; line-height:1.3;
   }
-  .tree-chip small { display:block; font-size:15px; font-weight:400; color:#444; }
+  .tree-chip small { display:block; font-size:14px; font-weight:400; color:#444; }
   .tree-chip.deceased { background:#37474f; color:#fff; border-color:#37474f; }
   .tree-chip.deceased small { color:#cfd8dc; }
   .tree-chip.spouse { border-color:#ad1457; background:#fce4ec; }
-  .connector { text-align:center; color:#78909c; font-size:20px; line-height:1; margin:2px 0; }
 </style>
 </head>
 <body>
@@ -126,54 +155,37 @@
 </nav>
 <main>
 
-  <!-- ===== メイン ===== -->
+  <!-- ===== 並べる（下書き） ===== -->
   <section class="view" id="viewMain">
-    <div class="input-area">
-      <div class="chain" id="chain"></div>
-      <div class="name-row">
-        <input type="text" id="personName" placeholder="お名前" autocomplete="off" aria-label="お名前">
-        <button class="btn-primary" id="addBtn">追加する</button>
-        <button class="btn-sub" id="cancelEditBtn" hidden>やめる</button>
-      </div>
-    </div>
-    <div class="list-head"><span>血縁関係順</span></div>
-    <div class="list-wrap" id="listWrap">
-      <ol class="people" id="peopleList"></ol>
-      <div class="empty" id="emptyList">まだ誰も登録されていません。</div>
-    </div>
+    <div class="editor" id="editorMain"></div>
   </section>
 
-  <!-- ===== 案件（サブ） ===== -->
+  <!-- ===== 案件（タブ内で完結） ===== -->
   <section class="view" id="viewCase" hidden>
-    <div class="scroll">
-      <div class="card">
-        <h2>案件</h2>
-        <select id="caseSelect" aria-label="案件を選ぶ"></select>
-        <div class="row">
-          <button class="btn-sub" id="caseNew">＋ 新しい案件</button>
-          <button class="btn-danger" id="caseDelete">案件を削除</button>
-        </div>
-        <label class="lbl" for="deceasedName">故人のお名前</label>
-        <input type="text" id="deceasedName" placeholder="例：山田 太郎" autocomplete="off">
-      </div>
-      <div class="card">
-        <h2>その他</h2>
-        <button class="btn-sub btn-block" id="sampleBtn">サンプルを入れて試す</button>
-        <div style="height:10px"></div>
-        <button class="btn-danger btn-block" id="clearBtn">この案件の人を全員消す</button>
-        <p class="foot-note">順番の決め方：配偶者が先頭。その後は親等（血のつながりの段数）が小さい順。同じ親等では直系（子・孫・父母・祖父母）を傍系より先に、直系は下の世代を先に、傍系は上の世代を先に並べます。姻族（配偶者の親など）は同じ親等の血族の後ろです。ただし親等の数字が優先されるので、姻族1親等（義父・義母など）は血族2親等（孫・祖父母・兄弟姉妹）より前に来ます。同じ順位の人には「※同列あり」が付き、「移動」で同列の中の順番を変えられます。</p>
-      </div>
+    <div class="case-bar">
+      <select id="caseSelect" aria-label="案件を選ぶ"></select>
+      <button class="btn-primary" id="caseNew">＋新規案件作成</button>
+      <button class="btn-danger" id="caseDelete">削除</button>
     </div>
+    <div class="editor" id="editorCase"></div>
+    <details class="more">
+      <summary>その他（サンプル・全消去・順番の決め方）</summary>
+      <div class="row">
+        <button class="btn-sub" id="sampleBtn">サンプルを入れて試す</button>
+        <button class="btn-danger" id="clearBtn">この案件の人を全員消す</button>
+      </div>
+      <p class="foot-note">順番の決め方：配偶者が先頭。その後は親等（血のつながりの段数）が小さい順。同じ親等では直系（子・孫・父母・祖父母）を傍系より先に、直系は下の世代を先に、傍系は上の世代を先に並べます。姻族（配偶者の親など）は同じ親等の血族の後ろです。ただし親等の数字が優先されるので、姻族1親等（義父・義母など）は血族2親等（孫・祖父母・兄弟姉妹）より前に来ます。同じ順位の人には「※同列あり」が付き、「移動」で同列の中の順番を変えられます。</p>
+    </details>
   </section>
 
-  <!-- ===== 家系図（サブ） ===== -->
+  <!-- ===== 家系図 ===== -->
   <section class="view" id="viewTree" hidden>
-    <div class="scroll">
-      <div class="card">
-        <h2>家系図（世代ごと）</h2>
-        <div id="treeBox"></div>
-      </div>
+    <div class="tree-bar">
+      <span class="lbl">表示：</span>
+      <button class="btn-sub" id="treeSrcMain">並べる</button>
+      <button class="btn-sub" id="treeSrcCase">案件</button>
     </div>
+    <div class="tree-scroll"><div class="tree-inner" id="treeBox"></div></div>
   </section>
 
 </main>
@@ -340,7 +352,10 @@ function degLabel(p) {
   return a.blood + "親等";
 }
 
-/* ============ 状態（localStorage、旧版と互換） ============ */
+
+/* ============ 状態（localStorage、旧版と互換） ============
+   draft = 「並べる」タブの下書き。cases = 保存した案件。
+   旧版（draftなし）からは、現在の案件を下書きにコピーして引き継ぐ。 */
 const LS_KEY = "houmei-order-v1";
 let state = load();
 function load() {
@@ -351,241 +366,312 @@ function load() {
   return { cases: [{ id: Date.now(), name: "案件1", deceased: "", people: [], manual: false, seq: 0 }],
            currentId: null };
 }
-if (!state.currentId) state.currentId = state.cases[0].id;
+if (!state.currentId || !state.cases.some(c => c.id === state.currentId)) {
+  state.currentId = state.cases[0].id;
+}
+function curCase() { return state.cases.find(c => c.id === state.currentId) || state.cases[0]; }
+if (!state.draft || !Array.isArray(state.draft.people)) {
+  const c = curCase();
+  state.draft = { deceased: c.deceased || "",
+                  people: JSON.parse(JSON.stringify(c.people || [])),
+                  manual: !!c.manual, seq: c.seq || (c.people || []).length };
+}
+if (state.treeSource !== "case") state.treeSource = "main";
 function save() { try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) {} }
-function cur() { return state.cases.find(c => c.id === state.currentId) || state.cases[0]; }
-
-let draftPath = [];       // 組み立て中の関係
-let draftPreset = null;   // プリセット名（長男など）
-let editingId = null;     // 変更中の人のid
-let movingId = null;      // 同列移動中の人のid
+save();
 
 const $ = id => document.getElementById(id);
 
-/* 現在の表示順を登録順（seq）に焼き付けて自動整列に戻す。
-   旧版の手動並び替え（manual）もこれで保持される。 */
-function sortedPeople() {
-  const c = cur();
-  const arr = c.people.slice();
-  if (!c.manual) arr.sort(comparePeople);
+/* 表示名: 名前があれば名前、なければ関係名（妻の兄 等）を主表示 */
+function displayName(p) { return p.name ? p.name : p.path.join("の"); }
+/* （関係・○親等）: 名前があっても関係名は必ず載せる。
+   主表示と関係名が同じ時（名前なしで「兄」等）は親等だけ載せる。 */
+function degSuffix(p) {
+  const rel = relShort(p), deg = degLabel(p), main = displayName(p);
+  if (analyze(p.path).spouseOnly) return main === rel ? "" : "（" + rel + "）";
+  if (main === rel) return "（" + deg + "）";
+  return "（" + rel + "・" + deg + "）";
+}
+
+/* ワークスペース（下書き／案件）ごとの並び */
+function sortedPeople(ws) {
+  const arr = ws.people.slice();
+  if (!ws.manual) arr.sort(comparePeople);
   return arr;
 }
-function normalizeSeq() {
-  const c = cur();
-  const arr = sortedPeople();
+function normalizeSeq(ws) {
+  const arr = sortedPeople(ws);
   arr.forEach((p, i) => { p.seq = i + 1; });
-  c.people = arr;
-  c.seq = arr.length;
-  c.manual = false;
+  ws.people = arr;
+  ws.seq = arr.length;
+  ws.manual = false;
 }
 
-/* ============ 関係リストボックスの連結 ============ */
-function presetExact() {
-  if (!draftPreset) return false;
-  const pr = PRESETS.find(([label]) => label === draftPreset);
-  return pr && pr[1].join("の") === draftPath.join("の");
-}
-function renderChain() {
-  const box = $("chain");
-  box.innerHTML = "";
-  const lead = document.createElement("span");
-  lead.className = "lead";
-  lead.textContent = "故人から見て";
-  box.appendChild(lead);
+/* ============ エディタ（並べる／案件で共通） ============ */
+function makeEditor(key, rootId, getWs, opts) {
+  const root = $(rootId);
+  root.innerHTML =
+    '<div class="input-area">' +
+      '<div class="chain"></div>' +
+      '<div class="name-row">' +
+        '<input type="text" class="person-name" placeholder="お名前※任意" autocomplete="off" aria-label="お名前（任意）">' +
+        '<button class="btn-primary add-btn">追加する</button>' +
+        '<button class="btn-sub cancel-btn" hidden>やめる</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="list-head"><span class="ttl">血縁関係順</span>' +
+      (opts.saveAsCase ? '<button class="btn-sub btn-small save-case-btn">案件として保存</button>' : '') +
+    '</div>' +
+    '<div class="list-wrap"><ol class="people"></ol>' +
+    '<div class="empty">まだ誰も登録されていません。</div></div>';
 
-  const slots = Math.min(draftPath.length + 1, 5);
-  for (let i = 0; i < slots; i++) {
-    if (i > 0) {
-      const no = document.createElement("span");
-      no.className = "no"; no.textContent = "の";
-      box.appendChild(no);
-    }
-    const sel = document.createElement("select");
-    sel.setAttribute("aria-label", "関係" + (i + 1));
-    const prefix = draftPath.slice(0, i);
+  const ed = {
+    key, getWs,
+    chainEl: root.querySelector(".chain"),
+    nameEl: root.querySelector(".person-name"),
+    addBtn: root.querySelector(".add-btn"),
+    cancelBtn: root.querySelector(".cancel-btn"),
+    listEl: root.querySelector(".people"),
+    emptyEl: root.querySelector(".empty"),
+    path: [], preset: null, editingId: null, movingId: null,
+  };
 
-    const blank = document.createElement("option");
-    blank.value = "";
-    blank.textContent = i === 0 ? "選んでください" : "（ここまで）";
-    sel.appendChild(blank);
+  ed.presetExact = function () {
+    if (!ed.preset) return false;
+    const pr = PRESETS.find(([label]) => label === ed.preset);
+    return pr && pr[1].join("の") === ed.path.join("の");
+  };
 
-    if (i === 0) {
-      const g1 = document.createElement("optgroup");
-      g1.label = "よくある関係";
-      PRESETS.forEach(([label]) => {
-        const o = document.createElement("option");
-        o.value = "preset:" + label; o.textContent = label;
-        g1.appendChild(o);
-      });
-      sel.appendChild(g1);
-      const g2 = document.createElement("optgroup");
-      g2.label = "関係の言葉";
-      WORDS.forEach(m => {
-        const o = document.createElement("option");
-        o.value = m.w; o.textContent = m.w;
-        g2.appendChild(o);
-      });
-      sel.appendChild(g2);
-    } else {
-      WORDS.forEach(m => {
-        if (!canFollow(prefix, m.w)) return;   // 選べない関係は出さない
-        const o = document.createElement("option");
-        o.value = m.w; o.textContent = m.w;
-        sel.appendChild(o);
-      });
-    }
-
-    if (i < draftPath.length) {
-      sel.value = (i === 0 && presetExact()) ? "preset:" + draftPreset : draftPath[i];
-      if (!sel.value) {  // 旧データの冗長パス等、選択肢に無い場合は足す
-        const o = document.createElement("option");
-        o.value = draftPath[i]; o.textContent = draftPath[i];
-        sel.appendChild(o);
-        sel.value = draftPath[i];
+  ed.renderChain = function () {
+    const box = ed.chainEl;
+    box.innerHTML = "";
+    const lead = document.createElement("span");
+    lead.className = "lead";
+    lead.textContent = "故人から見て";
+    box.appendChild(lead);
+    const slots = Math.min(ed.path.length + 1, 5);
+    for (let i = 0; i < slots; i++) {
+      if (i > 0) {
+        const no = document.createElement("span");
+        no.className = "no"; no.textContent = "の";
+        box.appendChild(no);
       }
+      const sel = document.createElement("select");
+      sel.setAttribute("aria-label", "関係" + (i + 1));
+      const prefix = ed.path.slice(0, i);
+      const blank = document.createElement("option");
+      blank.value = "";
+      blank.textContent = i === 0 ? "選ぶ" : "（ここまで）";
+      sel.appendChild(blank);
+      if (i === 0) {
+        const g1 = document.createElement("optgroup");
+        g1.label = "よくある関係";
+        PRESETS.forEach(([label]) => {
+          const o = document.createElement("option");
+          o.value = "preset:" + label; o.textContent = label;
+          g1.appendChild(o);
+        });
+        sel.appendChild(g1);
+        const g2 = document.createElement("optgroup");
+        g2.label = "関係の言葉";
+        WORDS.forEach(m => {
+          const o = document.createElement("option");
+          o.value = m.w; o.textContent = m.w;
+          g2.appendChild(o);
+        });
+        sel.appendChild(g2);
+      } else {
+        WORDS.forEach(m => {
+          if (!canFollow(prefix, m.w)) return;   // 選べない関係は出さない
+          const o = document.createElement("option");
+          o.value = m.w; o.textContent = m.w;
+          sel.appendChild(o);
+        });
+      }
+      if (i < ed.path.length) {
+        sel.value = (i === 0 && ed.presetExact()) ? "preset:" + ed.preset : ed.path[i];
+        if (!sel.value) {  // 旧データの冗長パス等、選択肢に無い場合は足す
+          const o = document.createElement("option");
+          o.value = ed.path[i]; o.textContent = ed.path[i];
+          sel.appendChild(o);
+          sel.value = ed.path[i];
+        }
+      }
+      sel.addEventListener("change", () => {
+        const value = sel.value;
+        if (value.startsWith("preset:")) {
+          const label = value.slice(7);
+          const pr = PRESETS.find(([l]) => l === label);
+          ed.path = pr ? pr[1].slice() : [];
+          ed.preset = label;
+        } else if (!value) {
+          ed.path = ed.path.slice(0, i);
+          if (i === 0) ed.preset = null;
+        } else {
+          ed.path = ed.path.slice(0, i).concat([value]);
+          if (i === 0) ed.preset = null;
+        }
+        ed.renderChain();
+      });
+      box.appendChild(sel);
     }
-    sel.addEventListener("change", () => onChainChange(i, sel.value));
-    box.appendChild(sel);
-  }
-}
-function onChainChange(i, value) {
-  if (value.startsWith("preset:")) {
-    const label = value.slice(7);
-    const pr = PRESETS.find(([l]) => l === label);
-    draftPath = pr ? pr[1].slice() : [];
-    draftPreset = label;
-  } else if (!value) {
-    draftPath = draftPath.slice(0, i);
-    if (i === 0) draftPreset = null;
-  } else {
-    draftPath = draftPath.slice(0, i).concat([value]);
-    if (i === 0) draftPreset = null;
-  }
-  renderChain();
-}
+  };
 
-/* ============ リスト描画 ============ */
-function renderList() {
-  const c = cur();
-  const arr = sortedPeople();
-  $("emptyList").style.display = arr.length ? "none" : "block";
-  const ol = $("peopleList");
-  ol.innerHTML = "";
+  ed.renderList = function () {
+    const ws = ed.getWs();
+    const arr = sortedPeople(ws);
+    ed.emptyEl.style.display = arr.length ? "none" : "block";
+    const ol = ed.listEl;
+    ol.innerHTML = "";
 
-  const dli = document.createElement("li");
-  dli.className = "person deceased-row";
-  dli.innerHTML = '<div class="p-line1"><div class="p-num"></div><div class="p-name"></div></div>';
-  dli.querySelector(".p-name").textContent = c.deceased ? ("故人　" + c.deceased) : "故人";
-  ol.appendChild(dli);
-
-  let rankNum = 0;
-  arr.forEach((p, i) => {
-    const samePrev = i > 0 && sameRank(arr[i - 1], p);
-    const sameNext = i < arr.length - 1 && sameRank(p, arr[i + 1]);
-    const douretsu = samePrev || sameNext;
-    if (!samePrev) rankNum = i + 1;
-
-    const li = document.createElement("li");
-    li.className = "person" + (movingId === p.id ? " moving" : "");
-    let btns;
-    if (movingId === p.id) {
-      btns = '<button class="btn-sub" data-act="moveUp" ' + (samePrev ? "" : "disabled") + '>▲</button>' +
-             '<button class="btn-sub" data-act="moveDown" ' + (sameNext ? "" : "disabled") + '>▼</button>' +
-             '<button class="btn-primary" data-act="moveDone">完了</button>';
-    } else {
-      btns = (douretsu ? '<button class="btn-sub" data-act="move">移動</button>' : "") +
-             '<button class="btn-sub" data-act="edit">変更</button>' +
-             '<button class="btn-danger" data-act="del">削除</button>';
-    }
-    li.innerHTML =
-      '<div class="p-line1"><div class="p-num">' + rankNum + '.</div>' +
-      '<div class="p-name"></div></div>' +
-      '<div class="p-line2"><div class="p-same">' +
-      (douretsu ? "※同列あり" : "") +
-      '</div><div class="p-btns">' + btns + '</div></div>';
-    const nameEl = li.querySelector(".p-name");
-    nameEl.appendChild(document.createTextNode(p.name));
-    const deg = document.createElement("span");
-    deg.className = "p-deg";
-    deg.textContent = analyze(p.path).spouseOnly
-      ? "（" + relShort(p) + "）"
-      : "（" + relShort(p) + "・" + degLabel(p) + "）";
-    nameEl.appendChild(deg);
-    li.querySelectorAll("button").forEach(b => {
-      b.addEventListener("click", () => personAction(p.id, b.dataset.act));
+    const dli = document.createElement("li");
+    dli.className = "person deceased-row";
+    dli.innerHTML = '<div class="p-line1"><div class="p-name"></div>' +
+      '<div class="p-btns"><button class="btn-sub" data-act="deceasedName">故人名</button></div></div>';
+    dli.querySelector(".p-name").textContent = ws.deceased ? ("故人　" + ws.deceased) : "故人";
+    dli.querySelector("button").addEventListener("click", () => {
+      const v = prompt("故人のお名前（任意）", ws.deceased || "");
+      if (v === null) return;
+      ws.deceased = v.trim();
+      save(); ed.renderList(); renderTree();
     });
-    ol.appendChild(li);
+    ol.appendChild(dli);
+
+    let rankNum = 0;
+    arr.forEach((p, i) => {
+      const samePrev = i > 0 && sameRank(arr[i - 1], p);
+      const sameNext = i < arr.length - 1 && sameRank(p, arr[i + 1]);
+      const douretsu = samePrev || sameNext;
+      if (!samePrev) rankNum = i + 1;
+
+      const li = document.createElement("li");
+      li.className = "person" + (ed.movingId === p.id ? " moving" : "");
+      let btns;
+      if (ed.movingId === p.id) {
+        btns = '<button class="btn-sub" data-act="moveUp" ' + (samePrev ? "" : "disabled") + '>▲</button>' +
+               '<button class="btn-sub" data-act="moveDown" ' + (sameNext ? "" : "disabled") + '>▼</button>' +
+               '<button class="btn-primary" data-act="moveDone">完了</button>';
+      } else {
+        btns = (douretsu ? '<button class="btn-sub" data-act="move">移動</button>' : "") +
+               '<button class="btn-sub" data-act="edit">変更</button>' +
+               '<button class="btn-danger" data-act="del">削除</button>';
+      }
+      li.innerHTML =
+        '<div class="p-line1"><div class="p-num">' + rankNum + '.</div>' +
+        '<div class="p-name"></div></div>' +
+        '<div class="p-line2"><div class="p-same">' +
+        (douretsu ? "※同列あり" : "") +
+        '</div><div class="p-btns">' + btns + '</div></div>';
+      const nameEl = li.querySelector(".p-name");
+      nameEl.appendChild(document.createTextNode(displayName(p)));
+      const suffix = degSuffix(p);
+      if (suffix) {
+        const deg = document.createElement("span");
+        deg.className = "p-deg";
+        deg.textContent = suffix;
+        nameEl.appendChild(deg);
+      }
+      li.querySelectorAll("button").forEach(b => {
+        b.addEventListener("click", () => ed.personAction(p.id, b.dataset.act));
+      });
+      ol.appendChild(li);
+    });
+  };
+
+  ed.personAction = function (id, act) {
+    const ws = ed.getWs();
+    const arr = sortedPeople(ws);
+    const idx = arr.findIndex(p => p.id === id);
+    if (idx < 0) return;
+    const p = arr[idx];
+
+    if (act === "del") {
+      if (!confirm("「" + displayName(p) + "」を削除しますか？")) return;
+      ws.people = ws.people.filter(x => x.id !== id);
+      if (ed.editingId === id) ed.cancelEdit();
+      if (ed.movingId === id) ed.movingId = null;
+    } else if (act === "edit") {
+      ed.editingId = id;
+      ed.movingId = null;
+      ed.path = p.path.slice();
+      ed.preset = p.preset || null;
+      ed.nameEl.value = p.name || "";
+      ed.addBtn.textContent = "保存する";
+      ed.cancelBtn.hidden = false;
+      ed.renderChain();
+      ed.nameEl.focus();
+      return;
+    } else if (act === "move") {
+      ed.movingId = id;
+    } else if (act === "moveDone") {
+      ed.movingId = null;
+    } else if (act === "moveUp" || act === "moveDown") {
+      const j = act === "moveUp" ? idx - 1 : idx + 1;
+      if (j < 0 || j >= arr.length || !sameRank(p, arr[j])) return;
+      normalizeSeq(ws);
+      const a2 = sortedPeople(ws);
+      const i2 = a2.findIndex(x => x.id === id);
+      const j2 = act === "moveUp" ? i2 - 1 : i2 + 1;
+      const tmp = a2[i2].seq; a2[i2].seq = a2[j2].seq; a2[j2].seq = tmp;
+    }
+    save(); ed.renderList(); renderTree();
+  };
+
+  ed.cancelEdit = function () {
+    ed.editingId = null;
+    ed.path = []; ed.preset = null;
+    ed.nameEl.value = "";
+    ed.addBtn.textContent = "追加する";
+    ed.cancelBtn.hidden = true;
+    ed.renderChain();
+  };
+  ed.reset = function () { ed.movingId = null; ed.cancelEdit(); };
+
+  ed.addBtn.addEventListener("click", () => {
+    const name = ed.nameEl.value.trim();   // 名前は任意
+    if (!ed.path.length) { alert("関係を選んでください"); return; }
+    const ws = ed.getWs();
+    const preset = ed.presetExact() ? ed.preset : null;
+    normalizeSeq(ws);
+    if (ed.editingId) {
+      const p = ws.people.find(x => x.id === ed.editingId);
+      if (p) { p.name = name; p.path = ed.path.slice(); p.preset = preset; }
+    } else {
+      ws.seq = (ws.seq || 0) + 1;
+      ws.people.push({ id: Date.now() + Math.random(), name, path: ed.path.slice(),
+                       preset, seq: ws.seq });
+    }
+    ed.cancelEdit();
+    save(); ed.renderList(); renderTree();
   });
+  ed.cancelBtn.addEventListener("click", ed.cancelEdit);
+  ed.nameEl.addEventListener("keydown", e => { if (e.key === "Enter") ed.addBtn.click(); });
+
+  const saveCaseBtn = root.querySelector(".save-case-btn");
+  if (saveCaseBtn) saveCaseBtn.addEventListener("click", saveDraftAsCase);
+
+  ed.render = function () { ed.renderChain(); ed.renderList(); };
+  return ed;
 }
 
-function personAction(id, act) {
-  const c = cur();
-  const arr = sortedPeople();
-  const idx = arr.findIndex(p => p.id === id);
-  if (idx < 0) return;
-  const p = arr[idx];
+const edMain = makeEditor("main", "editorMain", () => state.draft, { saveAsCase: true });
+const edCase = makeEditor("case", "editorCase", () => curCase(), { saveAsCase: false });
 
-  if (act === "del") {
-    if (!confirm("「" + p.name + "」を削除しますか？")) return;
-    c.people = c.people.filter(x => x.id !== id);
-    if (editingId === id) cancelEdit();
-    if (movingId === id) movingId = null;
-  } else if (act === "edit") {
-    editingId = id;
-    movingId = null;
-    draftPath = p.path.slice();
-    draftPreset = p.preset || null;
-    $("personName").value = p.name;
-    $("addBtn").textContent = "保存する";
-    $("cancelEditBtn").hidden = false;
-    renderChain();
-    $("personName").focus();
-    return;
-  } else if (act === "move") {
-    movingId = id;
-  } else if (act === "moveDone") {
-    movingId = null;
-  } else if (act === "moveUp" || act === "moveDown") {
-    const j = act === "moveUp" ? idx - 1 : idx + 1;
-    if (j < 0 || j >= arr.length || !sameRank(p, arr[j])) return;
-    normalizeSeq();               // 表示順をseqに焼き付けてから同列内で入れ替え
-    const a2 = sortedPeople();
-    const i2 = a2.findIndex(x => x.id === id);
-    const j2 = act === "moveUp" ? i2 - 1 : i2 + 1;
-    const tmp = a2[i2].seq; a2[i2].seq = a2[j2].seq; a2[j2].seq = tmp;
-  }
-  save(); renderList(); renderTree();
+/* 並べるタブの下書きを案件として保存 */
+function saveDraftAsCase() {
+  const d = state.draft;
+  const def = d.deceased ? (d.deceased + "様") : ("案件" + (state.cases.length + 1));
+  const name = prompt("案件名を入れてください", def);
+  if (name === null) return;
+  const c = { id: Date.now(), name: name.trim() || def,
+              deceased: d.deceased || "",
+              people: JSON.parse(JSON.stringify(d.people)),
+              manual: !!d.manual, seq: d.seq || d.people.length };
+  state.cases.push(c);
+  state.currentId = c.id;
+  save(); renderCases(); edCase.reset(); edCase.render(); renderTree();
+  alert("案件「" + c.name + "」として保存しました（案件タブで開けます）");
 }
-
-function cancelEdit() {
-  editingId = null;
-  draftPath = []; draftPreset = null;
-  $("personName").value = "";
-  $("addBtn").textContent = "追加する";
-  $("cancelEditBtn").hidden = true;
-  renderChain();
-}
-
-$("addBtn").addEventListener("click", () => {
-  const name = $("personName").value.trim();
-  if (!draftPath.length) { alert("関係を選んでください"); return; }
-  if (!name) { alert("お名前を入れてください"); $("personName").focus(); return; }
-  const c = cur();
-  const preset = presetExact() ? draftPreset : null;
-  normalizeSeq();
-  if (editingId) {
-    const p = c.people.find(x => x.id === editingId);
-    if (p) { p.name = name; p.path = draftPath.slice(); p.preset = preset; }
-  } else {
-    c.seq = (c.seq || 0) + 1;
-    c.people.push({ id: Date.now() + Math.random(), name, path: draftPath.slice(),
-                    preset, seq: c.seq });
-  }
-  cancelEdit();
-  save(); renderList(); renderTree();
-});
-$("cancelEditBtn").addEventListener("click", cancelEdit);
-$("personName").addEventListener("keydown", e => { if (e.key === "Enter") $("addBtn").click(); });
 
 /* ============ 案件タブ ============ */
 function renderCases() {
@@ -597,42 +683,39 @@ function renderCases() {
     if (c.id === state.currentId) o.selected = true;
     sel.appendChild(o);
   });
-  $("deceasedName").value = cur().deceased || "";
+  $("treeSrcCase").textContent = "案件：" + curCase().name;
 }
 $("caseSelect").addEventListener("change", e => {
   state.currentId = Number(e.target.value);
-  movingId = null;
-  cancelEdit();
-  save(); renderAll();
+  edCase.reset();
+  save(); renderCases(); edCase.render(); renderTree();
 });
 $("caseNew").addEventListener("click", () => {
-  const name = prompt("新しい案件の名前", "案件" + (state.cases.length + 1));
-  if (!name) return;
+  const name = prompt("新規案件の名前を入れてください", "案件" + (state.cases.length + 1));
+  if (name === null) return;
   const c = { id: Date.now(), name: name.trim() || "案件", deceased: "", people: [], manual: false, seq: 0 };
   state.cases.push(c); state.currentId = c.id;
-  movingId = null; cancelEdit();
-  save(); renderAll();
+  edCase.reset();
+  save(); renderCases(); edCase.render(); renderTree();
 });
 $("caseDelete").addEventListener("click", () => {
   if (state.cases.length <= 1) { alert("最後の案件は削除できません"); return; }
-  if (!confirm("案件「" + cur().name + "」を削除しますか？")) return;
+  if (!confirm("案件「" + curCase().name + "」を削除しますか？")) return;
   state.cases = state.cases.filter(c => c.id !== state.currentId);
   state.currentId = state.cases[0].id;
-  movingId = null; cancelEdit();
-  save(); renderAll();
-});
-$("deceasedName").addEventListener("input", e => {
-  cur().deceased = e.target.value; save(); renderList(); renderTree();
+  edCase.reset();
+  save(); renderCases(); edCase.render(); renderTree();
 });
 $("clearBtn").addEventListener("click", () => {
-  if (!cur().people.length) return;
-  if (!confirm("この案件の人を全員消しますか？")) return;
-  cur().people = []; cur().manual = false; movingId = null;
-  cancelEdit();
-  save(); renderAll();
+  const c = curCase();
+  if (!c.people.length) return;
+  if (!confirm("案件「" + c.name + "」の人を全員消しますか？")) return;
+  c.people = []; c.manual = false;
+  edCase.reset();
+  save(); edCase.render(); renderTree();
 });
 $("sampleBtn").addEventListener("click", () => {
-  const c = cur();
+  const c = curCase();
   const sample = [
     ["山田 花子", ["配偶者"], null],
     ["山田 一郎", ["息子"], "長男"],
@@ -648,16 +731,16 @@ $("sampleBtn").addEventListener("click", () => {
     ["山田 幸子", ["配偶者", "母"], "義母"],
     ["山田 吾郎", ["叔父"], null],
   ];
-  normalizeSeq();
+  normalizeSeq(c);
   sample.forEach(([name, path, preset]) => {
     c.seq = (c.seq || 0) + 1;
     c.people.push({ id: Date.now() + Math.random(), name, path, preset, seq: c.seq });
   });
   if (!c.deceased) c.deceased = "山田 太郎";
-  save(); renderAll();
+  save(); edCase.render(); renderTree();
 });
 
-/* ============ 家系図タブ ============ */
+/* ============ 家系図（同じ世代が横並び） ============ */
 function genLabel(g) {
   if (g >= 3) return "曾祖父母の世代";
   if (g === 2) return "祖父母の世代";
@@ -668,71 +751,73 @@ function genLabel(g) {
   return "ひ孫の世代";
 }
 function renderTree() {
-  const c = cur();
+  $("treeSrcMain").classList.toggle("on", state.treeSource === "main");
+  $("treeSrcCase").classList.toggle("on", state.treeSource === "case");
+  const ws = state.treeSource === "case" ? curCase() : state.draft;
   const box = $("treeBox");
   box.innerHTML = "";
   const byGen = new Map();
-  c.people.forEach(p => {
+  ws.people.forEach(p => {
     const g = analyze(p.path).gen;
     if (!byGen.has(g)) byGen.set(g, []);
     byGen.get(g).push(p);
   });
   if (!byGen.has(0)) byGen.set(0, []);
   const gens = Array.from(byGen.keys()).sort((a, b) => b - a);
-  gens.forEach((g, gi) => {
-    if (gi > 0) {
-      const con = document.createElement("div");
-      con.className = "connector"; con.textContent = "│";
-      box.appendChild(con);
-    }
+  gens.forEach(g => {
+    const row = document.createElement("div");
+    row.className = "gen-row";
     const lab = document.createElement("div");
     lab.className = "gen-label"; lab.textContent = genLabel(g);
-    box.appendChild(lab);
-    const wrap = document.createElement("div");
-    wrap.className = "tree-chips";
+    row.appendChild(lab);
+    const chips = document.createElement("div");
+    chips.className = "gen-chips";
     const people = byGen.get(g).slice().sort(comparePeople);
     if (g === 0) {
       const d = document.createElement("div");
       d.className = "tree-chip deceased";
-      d.appendChild(document.createTextNode(c.deceased || "故人"));
+      d.appendChild(document.createTextNode(ws.deceased || "故人"));
       const s = document.createElement("small"); s.textContent = "故人";
       d.appendChild(s);
-      wrap.appendChild(d);
+      chips.appendChild(d);
     }
     people.forEach(p => {
       const chip = document.createElement("div");
       chip.className = "tree-chip" + (analyze(p.path).spouseOnly ? " spouse" : "");
-      chip.appendChild(document.createTextNode(p.name));
+      chip.appendChild(document.createTextNode(displayName(p)));
       const s = document.createElement("small");
-      s.textContent = analyze(p.path).spouseOnly
-        ? relShort(p)
-        : relShort(p) + "・" + degLabel(p);
+      const suffix = degSuffix(p);
+      s.textContent = suffix ? suffix.replace(/^（|）$/g, "") : relShort(p);
       chip.appendChild(s);
-      wrap.appendChild(chip);
+      chips.appendChild(chip);
     });
-    if (!people.length && g !== 0) {
-      const e = document.createElement("div");
-      e.className = "empty"; e.textContent = "（登録なし）";
-      wrap.appendChild(e);
-    }
-    box.appendChild(wrap);
+    row.appendChild(chips);
+    box.appendChild(row);
   });
+  if (!ws.people.length) {
+    const e = document.createElement("div");
+    e.className = "empty"; e.textContent = "まだ誰も登録されていません。";
+    box.appendChild(e);
+  }
 }
+$("treeSrcMain").addEventListener("click", () => { state.treeSource = "main"; save(); renderTree(); });
+$("treeSrcCase").addEventListener("click", () => { state.treeSource = "case"; save(); renderTree(); });
 
 /* ============ タブ切替 ============ */
 function showView(name) {
-  [["Main","tabMain"],["Case","tabCase"],["Tree","tabTree"]].forEach(([v, t]) => {
+  [["Main"],["Case"],["Tree"]].forEach(([v]) => {
     $("view" + v).hidden = (v !== name);
     $("tab" + v).classList.toggle("on", v === name);
   });
   if (name === "Tree") renderTree();
-  if (name === "Case") renderCases();
+  if (name === "Case") { renderCases(); edCase.render(); }
+  if (name === "Main") edMain.render();
 }
 $("tabMain").addEventListener("click", () => showView("Main"));
 $("tabCase").addEventListener("click", () => showView("Case"));
 $("tabTree").addEventListener("click", () => showView("Tree"));
 
-function renderAll() { renderChain(); renderList(); renderCases(); renderTree(); }
+function renderAll() { edMain.render(); renderCases(); edCase.render(); renderTree(); }
 renderAll();
 </script>
 </body>
