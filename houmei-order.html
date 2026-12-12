@@ -87,6 +87,19 @@
     display:flex; align-items:center; gap:8px;
   }
   .list-head .ttl { border-left:6px solid #1565c0; padding-left:8px; flex:1; }
+  .export-bar {
+    flex:none; max-width:720px; width:100%; margin:0 auto;
+    padding:5px 10px 2px; display:flex; gap:6px;
+  }
+  .export-bar button { flex:1; min-height:44px; font-size:16px; padding:4px 6px; white-space:nowrap; }
+  #toast {
+    position:fixed; left:50%; bottom:calc(22px + env(safe-area-inset-bottom));
+    transform:translateX(-50%); z-index:60; max-width:92vw;
+    background:#263238; color:#fff; font-size:17px; font-weight:700;
+    padding:11px 18px; border-radius:12px; box-shadow:0 6px 20px rgba(0,0,0,.35);
+    opacity:0; pointer-events:none; transition:opacity .2s; text-align:center;
+  }
+  #toast.show { opacity:1; }
   .list-wrap {
     flex:1; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch;
     max-width:720px; width:100%; margin:0 auto; padding:4px 10px 12px;
@@ -131,7 +144,7 @@
   }
   /* ===== 家系図（ツリー図） ===== */
   .tree-bar {
-    flex:none; display:flex; gap:6px; align-items:center;
+    flex:none; display:flex; gap:6px; align-items:center; flex-wrap:wrap;
     padding:8px 10px 6px; max-width:720px; width:100%; margin:0 auto;
   }
   .tree-bar button { flex:none; min-height:40px; font-size:15px; padding:4px 10px; white-space:nowrap; }
@@ -181,11 +194,14 @@
       <button class="btn-sub zoom-btn" id="treeZoomOut" aria-label="小さく">−</button>
       <button class="btn-sub zoom-btn" id="treeZoomIn" aria-label="大きく">＋</button>
       <button class="btn-sub" id="treeZoomFit">全体</button>
+      <button class="btn-sub" id="treeSaveImg">画像保存</button>
+      <button class="btn-primary" id="treeShare">共有</button>
     </div>
     <div class="tree-scroll" id="treeScroll"><div id="treeBox"></div></div>
   </section>
 
 </main>
+<div id="toast" role="status" aria-live="polite"></div>
 
 <script>
 "use strict";
@@ -473,6 +489,20 @@ function degSuffix(p) {
   return "（" + rel + (aux ? "・" + aux : "") + "・" + deg + "）";
 }
 
+/* 順位・同列を計算した行（リスト表示・画像・テキストで共通） */
+function rankedRows(ws) {
+  const arr = sortedPeople(ws);
+  const rows = [];
+  let rankNum = 0;
+  arr.forEach((p, i) => {
+    const samePrev = i > 0 && sameRank(arr[i - 1], p);
+    const sameNext = i < arr.length - 1 && sameRank(p, arr[i + 1]);
+    if (!samePrev) rankNum = i + 1;
+    rows.push({ p, rank: rankNum, douretsu: samePrev || sameNext, samePrev, sameNext });
+  });
+  return rows;
+}
+
 /* ワークスペース（下書き／案件）ごとの並び */
 function sortedPeople(ws) {
   const arr = ws.people.slice();
@@ -502,6 +532,11 @@ function makeEditor(key, rootId, getWs, opts) {
     '<div class="list-head"><span class="ttl">血縁関係順</span>' +
       (opts.saveAsCase ? '<button class="btn-sub btn-small save-case-btn">案件として保存</button>' : '') +
       '<button class="btn-danger btn-small clear-all-btn">全削除</button>' +
+    '</div>' +
+    '<div class="export-bar">' +
+      '<button class="btn-sub save-img-btn">画像保存</button>' +
+      '<button class="btn-primary share-btn">共有</button>' +
+      '<button class="btn-sub copy-text-btn">テキストコピー</button>' +
     '</div>' +
     '<div class="list-wrap"><ol class="people"></ol>' +
     '<div class="empty">まだ誰も登録されていません。</div></div>';
@@ -663,12 +698,7 @@ function makeEditor(key, rootId, getWs, opts) {
     });
     ol.appendChild(dli);
 
-    let rankNum = 0;
-    arr.forEach((p, i) => {
-      const samePrev = i > 0 && sameRank(arr[i - 1], p);
-      const sameNext = i < arr.length - 1 && sameRank(p, arr[i + 1]);
-      const douretsu = samePrev || sameNext;
-      if (!samePrev) rankNum = i + 1;
+    rankedRows(ws).forEach(({ p, rank: rankNum, douretsu, samePrev, sameNext }) => {
 
       const li = document.createElement("li");
       li.className = "person" + (ed.movingId === p.id ? " moving" : "");
@@ -786,6 +816,25 @@ function makeEditor(key, rootId, getWs, opts) {
     ed.reset();
     save(); ed.renderList(); renderTree();
   });
+  root.querySelector(".save-img-btn").addEventListener("click", async () => {
+    const ws = ed.getWs();
+    if (!ws.people.length) { alert("まだ誰も登録されていません"); return; }
+    const blob = await listImageBlob(ws);
+    downloadBlob(blob, exportFileName("血縁関係順", ws));
+    toast("リスト画像を保存しました");
+  });
+  root.querySelector(".share-btn").addEventListener("click", async () => {
+    const ws = ed.getWs();
+    if (!ws.people.length) { alert("まだ誰も登録されていません"); return; }
+    const blob = await listImageBlob(ws);
+    await shareOrSave(blob, exportFileName("血縁関係順", ws), "血縁関係順");
+  });
+  root.querySelector(".copy-text-btn").addEventListener("click", async () => {
+    const ws = ed.getWs();
+    if (!ws.people.length) { alert("まだ誰も登録されていません"); return; }
+    const ok = await copyText(listText(ws));
+    toast(ok ? "テキストをコピーしました" : "コピーできませんでした");
+  });
   const saveCaseBtn = root.querySelector(".save-case-btn");
   if (saveCaseBtn) saveCaseBtn.addEventListener("click", saveDraftAsCase);
 
@@ -845,6 +894,173 @@ $("caseDelete").addEventListener("click", () => {
   edCase.reset();
   save(); renderCases(); edCase.render(); renderTree();
 });
+
+/* ============ 保存・出力・共有 ============
+   リスト画像（canvas）／家系図画像（SVG→PNG）／テキストコピー／
+   Web Share API（LINE等）。共有はユーザーの操作でOSの共有シート経由のみ。
+   顧客情報を外部送信するコードはない。 */
+let toastTimer = null;
+function toast(msg) {
+  const el = $("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+}
+function exportFileName(kind, ws) {
+  const who = (ws.deceased || "").replace(/[\\/:*?"<>|\s　]+/g, "");
+  return kind + (who ? "_" + who : "") + ".png";
+}
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+/* 共有できれば共有シート（LINE等）、できなければ画像保存にフォールバック */
+async function shareOrSave(blob, filename, title) {
+  const file = new File([blob], filename, { type: "image/png" });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title });
+      return;
+    } catch (e) {
+      if (e && e.name === "AbortError") return;   // ユーザーがキャンセル
+    }
+  }
+  downloadBlob(blob, filename);
+  toast("共有が使えないため画像を保存しました");
+}
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (e) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch (e2) {}
+    ta.remove();
+    return ok;
+  }
+}
+/* LINEに貼れるテキスト形式 */
+function listText(ws) {
+  const lines = [ws.deceased ? "故人 " + ws.deceased + "様" : "故人"];
+  rankedRows(ws).forEach(({ p, rank, douretsu }) => {
+    lines.push(rank + ". " + displayName(p) + degSuffix(p) + (douretsu ? " ※同列あり" : ""));
+  });
+  return lines.join("\n");
+}
+function canvasToBlob(canvas) {
+  return new Promise(res => canvas.toBlob(res, "image/png"));
+}
+/* 血縁関係順リストをPNG画像に描く */
+function listImageBlob(ws) {
+  const W = 1080, PAD = 48, RANKW = 96;
+  const FONT = '"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif';
+  const rows = rankedRows(ws);
+  const meas = document.createElement("canvas").getContext("2d");
+  const layout = rows.map(({ p, rank, douretsu }) => {
+    const name = displayName(p), suffix = degSuffix(p);
+    meas.font = "700 46px " + FONT;
+    const nameW = meas.measureText(name).width;
+    meas.font = "700 34px " + FONT;
+    const suffixW = suffix ? meas.measureText(suffix).width : 0;
+    const avail = W - PAD * 2 - RANKW;
+    const wrapSuffix = suffix && nameW + 10 + suffixW > avail;
+    const h = 96 + (wrapSuffix ? 46 : 0) + (douretsu ? 42 : 0);
+    return { p, rank, douretsu, name, suffix, nameW, wrapSuffix, h };
+  });
+  const headerH = 118, deceasedH = 78, footerH = 64;
+  const H = headerH + 26 + deceasedH + 22 +
+            layout.reduce((a, r) => a + r.h, 0) + footerH;
+  const canvas = document.createElement("canvas");
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H);
+  /* ヘッダー */
+  ctx.fillStyle = "#1565c0"; ctx.fillRect(0, 0, W, headerH);
+  ctx.fillStyle = "#ffffff"; ctx.textBaseline = "middle";
+  ctx.font = "700 52px " + FONT;
+  ctx.fillText("血縁関係順", PAD, headerH / 2 + 2);
+  ctx.font = "400 30px " + FONT;
+  const d = new Date();
+  const dateStr = d.getFullYear() + "/" + (d.getMonth() + 1) + "/" + d.getDate();
+  ctx.textAlign = "right";
+  ctx.fillText(dateStr, W - PAD, headerH / 2 + 2);
+  ctx.textAlign = "left";
+  /* 故人バー */
+  let y = headerH + 26;
+  ctx.fillStyle = "#37474f";
+  ctx.beginPath(); ctx.roundRect(PAD, y, W - PAD * 2, deceasedH, 16); ctx.fill();
+  ctx.fillStyle = "#ffffff"; ctx.font = "700 42px " + FONT;
+  ctx.fillText(ws.deceased ? "故人　" + ws.deceased : "故人", PAD + 26, y + deceasedH / 2 + 2);
+  y += deceasedH + 22;
+  /* 各行 */
+  layout.forEach((r, i) => {
+    if (i % 2 === 1) { ctx.fillStyle = "#f4f6f9"; ctx.fillRect(0, y, W, r.h); }
+    ctx.strokeStyle = "#d5e1ee"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(PAD, y + r.h); ctx.lineTo(W - PAD, y + r.h); ctx.stroke();
+    ctx.fillStyle = "#111111"; ctx.font = "700 42px " + FONT;
+    ctx.fillText(r.rank + ".", PAD, y + 50);
+    ctx.font = "700 46px " + FONT;
+    ctx.fillText(r.name, PAD + RANKW, y + 50);
+    if (r.suffix) {
+      ctx.fillStyle = "#bf360c"; ctx.font = "700 34px " + FONT;
+      if (r.wrapSuffix) ctx.fillText(r.suffix, PAD + RANKW, y + 98);
+      else ctx.fillText(r.suffix, PAD + RANKW + r.nameW + 10, y + 52);
+    }
+    if (r.douretsu) {
+      ctx.fillStyle = "#e65100"; ctx.font = "700 30px " + FONT;
+      ctx.fillText("※同列あり", PAD + RANKW, y + r.h - 24);
+    }
+    y += r.h;
+  });
+  /* フッター */
+  ctx.fillStyle = "#78909c"; ctx.font = "400 28px " + FONT;
+  ctx.fillText("血縁関係並べ", PAD, H - footerH / 2);
+  return canvasToBlob(canvas);
+}
+/* 家系図SVGをPNG画像に変換（全体が収まる構図＋タイトル帯） */
+function treeImageBlob(ws) {
+  const t = treeSvg(ws);
+  if (!t) return Promise.resolve(null);
+  const titleH = 72;
+  const title = "家系図" + (ws.deceased ? "（故人 " + ws.deceased + "様）" : "");
+  const escT = title.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + t.W +
+    '" height="' + (t.H + titleH) + '" viewBox="0 0 ' + t.W + ' ' + (t.H + titleH) + '"' +
+    ' font-family="\'Hiragino Kaku Gothic ProN\',\'Yu Gothic\',Meiryo,sans-serif">' +
+    '<rect width="100%" height="100%" fill="#ffffff"/>' +
+    '<rect width="100%" height="60" fill="#1565c0"/>' +
+    '<text x="26" y="41" font-size="30" font-weight="700" fill="#ffffff">' + escT + '</text>' +
+    '<g transform="translate(0,' + titleH + ')">' + t.inner + '</g></svg>';
+  const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }));
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.max(0.6, Math.min(2, 2800 / t.W));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(t.W * scale);
+      canvas.height = Math.round((t.H + titleH) * scale);
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      canvasToBlob(canvas).then(resolve, reject);
+    };
+    img.onerror = e => { URL.revokeObjectURL(url); reject(e); };
+    img.src = url;
+  });
+}
+
 /* ============ 家系図（ツリー図） ============
    関係パスから親子・夫婦・兄弟姉妹のつながりを推定し、世代ごとの段に
    横並びで配置して線で結ぶ。登録されていない中間の人（長男の妻だけ登録
@@ -1087,6 +1303,14 @@ function renderTree() {
     treeSize = { w: 0, h: 0, deceasedX: 0 };
     return;
   }
+  const t = treeSvg(ws);
+  treeSize = { w: t.W, h: t.H, deceasedX: t.deceasedX };
+  const scale = treeScale === null ? 0.85 : treeScale;
+  box.innerHTML = '<svg width="' + Math.round(t.W * scale) + '" height="' + Math.round(t.H * scale) +
+    '" viewBox="0 0 ' + t.W + ' ' + t.H + '" role="img" aria-label="家系図">' + t.inner + '</svg>';
+}
+/* 家系図SVGの中身と寸法（画面表示・画像保存で共通） */
+function treeSvg(ws) {
   const t = buildTree(ws);
   const SLOT = 138, NW = 126, NH = 54, ROW = 106, PAD = 26;
   const gens = [...new Set(t.nodes.map(n => n.gen))].sort((a, b) => b - a);
@@ -1097,7 +1321,6 @@ function renderTree() {
   const H = PAD + gens.length * ROW + 6;
   const cx = n => PAD + (n.x - 0.5) * SLOT + SLOT / 2;
   const cy = n => genY[n.gen];
-  treeSize = { w: W, h: H, deceasedX: cx(t.deceased) };
 
   const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const trunc = (s, n) => s.length > n ? s.slice(0, n - 1) + "…" : s;
@@ -1149,12 +1372,10 @@ function renderTree() {
       '<text x="' + cx(n) + '" y="' + (y + 24) + '" text-anchor="middle" font-size="17" ' +
       'font-weight="700" fill="' + main + '">' + esc(trunc(n.label, 8)) + '</text>' +
       '<text x="' + cx(n) + '" y="' + (y + 43) + '" text-anchor="middle" font-size="12" ' +
-      'fill="' + sub + '">' + esc(trunc(n.sub, 13)) + '</text></g>';
+      'fill="' + sub + '">' + esc(trunc(n.sub, 11)) + '</text></g>';
   });
 
-  const scale = treeScale === null ? 0.85 : treeScale;
-  box.innerHTML = '<svg width="' + Math.round(W * scale) + '" height="' + Math.round(H * scale) +
-    '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="家系図">' + lines + boxes + '</svg>';
+  return { inner: lines + boxes, W, H, deceasedX: cx(t.deceased) };
 }
 function centerTreeOnDeceased() {
   const sc = $("treeScroll");
@@ -1218,6 +1439,19 @@ $("treeZoomFit").addEventListener("click", () => {
   sc.addEventListener("pointerup", release);
   sc.addEventListener("pointercancel", release);
 })();
+function treeWs() { return state.treeSource === "case" ? curCase() : state.draft; }
+$("treeSaveImg").addEventListener("click", async () => {
+  const ws = treeWs();
+  if (!ws.people.length) { alert("まだ誰も登録されていません"); return; }
+  const blob = await treeImageBlob(ws);
+  if (blob) { downloadBlob(blob, exportFileName("家系図", ws)); toast("家系図画像を保存しました"); }
+});
+$("treeShare").addEventListener("click", async () => {
+  const ws = treeWs();
+  if (!ws.people.length) { alert("まだ誰も登録されていません"); return; }
+  const blob = await treeImageBlob(ws);
+  if (blob) await shareOrSave(blob, exportFileName("家系図", ws), "家系図");
+});
 $("treeSrcMain").addEventListener("click", () => { state.treeSource = "main"; save(); renderTree(); centerTreeOnDeceased(); });
 $("treeSrcCase").addEventListener("click", () => { state.treeSource = "case"; save(); renderTree(); centerTreeOnDeceased(); });
 
