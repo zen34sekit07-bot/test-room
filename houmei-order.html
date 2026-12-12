@@ -36,12 +36,34 @@
   .chain { display:flex; flex-wrap:wrap; align-items:center; gap:5px; }
   .chain .lead { font-size:19px; font-weight:700; white-space:nowrap; }
   .chain .no { font-size:19px; font-weight:700; }
-  .chain select {
-    font-family:inherit; font-size:20px; font-weight:700; color:#111;
-    width:8.4em; max-width:44vw; min-height:44px;
-    padding:4px 24px 4px 10px;
+  .chain { position:relative; }
+  .chain .chip {
+    font-size:20px; font-weight:700; color:#0d47a1;
+    background:#e3edf7; border:2px solid #1565c0; border-radius:9px;
+    padding:3px 8px 3px 11px; min-height:44px; white-space:nowrap;
+  }
+  .chain .chip .x { font-size:15px; color:#c62828; margin-left:5px; font-weight:700; }
+  .chain .rel-search {
+    flex:1; min-width:138px; font-family:inherit; font-size:19px; color:#111;
+    min-height:44px; padding:4px 10px;
     border:2px solid #1565c0; border-radius:9px; background:#eef4fb;
   }
+  .rel-results {
+    position:absolute; left:0; right:0; top:calc(100% + 4px); z-index:30;
+    background:#fff; border:2px solid #1565c0; border-radius:10px;
+    box-shadow:0 6px 18px rgba(0,0,0,.25);
+    max-height:42vh; overflow-y:auto; -webkit-overflow-scrolling:touch;
+    padding:4px;
+  }
+  .rel-results[hidden] { display:none; }
+  .rel-results button {
+    display:flex; width:100%; align-items:center; gap:8px; text-align:left;
+    background:#fff; color:#111; font-size:20px; font-weight:700;
+    padding:7px 10px; min-height:46px; border-radius:8px;
+  }
+  .rel-results button:active { background:#e3edf7; }
+  .rel-results .yomi { font-size:14px; font-weight:400; color:#666; }
+  .rel-results .none { font-size:16px; color:#666; padding:10px; }
   .name-row { display:flex; gap:7px; margin-top:7px; }
   .name-row input[type=text] {
     flex:1; min-width:0; font-family:inherit; font-size:20px; color:#111;
@@ -195,28 +217,38 @@
 /* ============ 関係の言葉モデル ============
    gen: 世代の上下（+が上） / blood: 親等の段数 / kind: 種別 */
 const WORDS = [
-  { w:"配偶者", gen:0,  blood:0, kind:"spouse" },
-  { w:"夫",     gen:0,  blood:0, kind:"spouse" },
-  { w:"妻",     gen:0,  blood:0, kind:"spouse" },
-  { w:"父",     gen:1,  blood:1, kind:"up" },
-  { w:"母",     gen:1,  blood:1, kind:"up" },
-  { w:"祖父",   gen:2,  blood:2, kind:"up" },
-  { w:"祖母",   gen:2,  blood:2, kind:"up" },
-  { w:"兄",     gen:0,  blood:2, kind:"sibling" },
-  { w:"姉",     gen:0,  blood:2, kind:"sibling" },
-  { w:"弟",     gen:0,  blood:2, kind:"sibling" },
-  { w:"妹",     gen:0,  blood:2, kind:"sibling" },
-  { w:"息子",   gen:-1, blood:1, kind:"down" },
-  { w:"娘",     gen:-1, blood:1, kind:"down" },
-  { w:"子",     gen:-1, blood:1, kind:"down" },
-  { w:"孫",     gen:-2, blood:2, kind:"down" },
-  { w:"甥",     gen:-1, blood:3, kind:"collateral" },
-  { w:"姪",     gen:-1, blood:3, kind:"collateral" },
-  { w:"伯父",   gen:1,  blood:3, kind:"collateral" },
-  { w:"伯母",   gen:1,  blood:3, kind:"collateral" },
-  { w:"叔父",   gen:1,  blood:3, kind:"collateral" },
-  { w:"叔母",   gen:1,  blood:3, kind:"collateral" },
-  { w:"いとこ", gen:0,  blood:4, kind:"collateral" },
+  { w:"配偶者", gen:0,  blood:0, kind:"spouse", y:["はいぐうしゃ"] },
+  { w:"夫",     gen:0,  blood:0, kind:"spouse", y:["おっと"] },
+  { w:"妻",     gen:0,  blood:0, kind:"spouse", y:["つま"] },
+  { w:"父",     gen:1,  blood:1, kind:"up", y:["ちち"] },
+  { w:"母",     gen:1,  blood:1, kind:"up", y:["はは"] },
+  { w:"祖父",   gen:2,  blood:2, kind:"up", y:["そふ","じい"] },
+  { w:"祖母",   gen:2,  blood:2, kind:"up", y:["そぼ","ばあ"] },
+  { w:"兄",     gen:0,  blood:2, kind:"sibling", y:["あに"] },
+  { w:"姉",     gen:0,  blood:2, kind:"sibling", y:["あね"] },
+  { w:"弟",     gen:0,  blood:2, kind:"sibling", y:["おとうと"] },
+  { w:"妹",     gen:0,  blood:2, kind:"sibling", y:["いもうと"] },
+  { w:"長男",   gen:-1, blood:1, kind:"down", birth:1, sex:"M", y:["ちょうなん","1","いち","一"] },
+  { w:"次男",   gen:-1, blood:1, kind:"down", birth:2, sex:"M", y:["じなん","2","に","二"] },
+  { w:"三男",   gen:-1, blood:1, kind:"down", birth:3, sex:"M", y:["さんなん","3","さん","三"] },
+  { w:"四男",   gen:-1, blood:1, kind:"down", birth:4, sex:"M", y:["よんなん","よん","よ","し","4","四"] },
+  { w:"五男",   gen:-1, blood:1, kind:"down", birth:5, sex:"M", y:["ごなん","5","ご","五"] },
+  { w:"長女",   gen:-1, blood:1, kind:"down", birth:1, sex:"F", y:["ちょうじょ","1","いち","一"] },
+  { w:"次女",   gen:-1, blood:1, kind:"down", birth:2, sex:"F", y:["じじょ","2","に","二"] },
+  { w:"三女",   gen:-1, blood:1, kind:"down", birth:3, sex:"F", y:["さんじょ","3","さん","三"] },
+  { w:"四女",   gen:-1, blood:1, kind:"down", birth:4, sex:"F", y:["よんじょ","よん","よ","し","4","四"] },
+  { w:"五女",   gen:-1, blood:1, kind:"down", birth:5, sex:"F", y:["ごじょ","5","ご","五"] },
+  { w:"息子",   gen:-1, blood:1, kind:"down", sex:"M", y:["むすこ"] },
+  { w:"娘",     gen:-1, blood:1, kind:"down", sex:"F", y:["むすめ"] },
+  { w:"子",     gen:-1, blood:1, kind:"down", y:["こ"] },
+  { w:"孫",     gen:-2, blood:2, kind:"down", y:["まご"] },
+  { w:"甥",     gen:-1, blood:3, kind:"collateral", y:["おい"] },
+  { w:"姪",     gen:-1, blood:3, kind:"collateral", y:["めい"] },
+  { w:"伯父",   gen:1,  blood:3, kind:"collateral", y:["おじ"] },
+  { w:"伯母",   gen:1,  blood:3, kind:"collateral", y:["おば"] },
+  { w:"叔父",   gen:1,  blood:3, kind:"collateral", y:["おじ"] },
+  { w:"叔母",   gen:1,  blood:3, kind:"collateral", y:["おば"] },
+  { w:"いとこ", gen:0,  blood:4, kind:"collateral", y:["いとこ"] },
 ];
 const WORD_MAP = {};
 WORDS.forEach(x => WORD_MAP[x.w] = x);
@@ -225,16 +257,15 @@ WORDS.forEach(x => WORD_MAP[x.w] = x);
    「故人に戻る」「既出の関係に短縮できる」冗長な続きは選択肢に出さない。
    例: 姉の姉＝姉、姉の父＝故人の父、父の子＝故人か兄弟姉妹、子の父＝故人か配偶者。 */
 function wordCat(w) {
-  if (["配偶者","夫","妻"].includes(w)) return "spouse";
-  if (["父","母"].includes(w)) return "parent";
-  if (["祖父","祖母"].includes(w)) return "grandparent";
-  if (["兄","姉","弟","妹"].includes(w)) return "sibling";
-  if (["息子","娘","子"].includes(w)) return "child";
-  if (w === "孫") return "grandchild";
+  const m = WORD_MAP[w];
+  if (!m) return "other";
+  if (m.kind === "spouse") return "spouse";
+  if (m.kind === "up") return m.gen >= 2 ? "grandparent" : "parent";
+  if (m.kind === "sibling") return "sibling";
+  if (m.kind === "down") return m.gen <= -2 ? "grandchild" : "child";
   if (["甥","姪"].includes(w)) return "nephew";
-  if (["伯父","伯母","叔父","叔母"].includes(w)) return "uncle";
   if (w === "いとこ") return "cousin";
-  return "other";
+  return "uncle";
 }
 const NEXT_ALLOWED = {
   spouse:      ["parent","grandparent","sibling","uncle","cousin","nephew"],
@@ -257,8 +288,11 @@ function canFollow(path, word) {
 /* よくある関係（表示名 → 関係パス）。最初のリストボックスに出す */
 const PRESETS = [
   ["配偶者", ["配偶者"]],
-  ["長男", ["息子"]], ["長女", ["娘"]],
-  ["次男", ["息子"]], ["次女", ["娘"]],
+  ["長男", ["長男"]], ["長女", ["長女"]],
+  ["次男", ["次男"]], ["次女", ["次女"]],
+  ["三男", ["三男"]], ["三女", ["三女"]],
+  ["四男", ["四男"]], ["四女", ["四女"]],
+  ["五男", ["五男"]], ["五女", ["五女"]],
   ["孫", ["孫"]],
   ["父", ["父"]], ["母", ["母"]],
   ["兄", ["兄"]], ["姉", ["姉"]], ["弟", ["弟"]], ["妹", ["妹"]],
@@ -268,6 +302,12 @@ const PRESETS = [
   ["いとこ", ["いとこ"]],
   ["義父", ["配偶者","父"]], ["義母", ["配偶者","母"]],
   ["子の配偶者", ["子","配偶者"]],
+];
+/* 検索の最初の候補にだけ出す複合プリセット（読み付き） */
+const EXTRA_CANDIDATES = [
+  { label:"義父", path:["配偶者","父"], y:["ぎふ"] },
+  { label:"義母", path:["配偶者","母"], y:["ぎぼ"] },
+  { label:"子の配偶者", path:["子","配偶者"], y:["このはいぐうしゃ"] },
 ];
 
 /* パスの通称（故人から見た呼び方） */
@@ -301,6 +341,52 @@ function commonName(path) {
     "祖父の父":"曾祖父", "祖父の母":"曾祖母", "祖母の父":"曾祖父", "祖母の母":"曾祖母",
   };
   return table[key] || null;
+}
+
+
+/* ============ 関係の正規化（同じ関係は同じ表示・同じ扱い） ============
+   孫＝息子の子＝娘の子＝長男の子、兄の子＝甥・姪、妻の兄＝義兄 などを通称で統一する。
+   長男/次男などの出生順だけは区別を保持する。 */
+const CHILD_WORDS = ["長男","次男","三男","四男","五男","長女","次女","三女","四女","五女","息子","娘","子"];
+function canonPath(path) {
+  const out = [];
+  path.forEach(w => {
+    if (w === "孫") out.push("子", "子");
+    else if (CHILD_WORDS.includes(w)) out.push("子");
+    else if (["夫","妻","配偶者"].includes(w)) out.push("配偶者");
+    else out.push(w);
+  });
+  return out;
+}
+function canonLabel(path) {
+  if (path.length === 1) return path[0];       // 長男・妻・孫などはそのまま
+  const cp = canonPath(path);
+  return commonName(cp) || cp.join("の");
+}
+function canonKey(path) {
+  if (path.length === 1 && CHILD_WORDS.includes(path[0])) {
+    const m = WORD_MAP[path[0]];
+    return "child:" + (m.birth || "?") + (m.sex || "?");
+  }
+  return canonPath(path).join("の");
+}
+function isSameRelation(pathA, pathB) {
+  const ka = canonKey(pathA), kb = canonKey(pathB);
+  if (ka === kb) return true;
+  // 息子（順序不明）と長男など、片方が曖昧な子同士も同じ可能性として扱う
+  if (ka.startsWith("child:") && kb.startsWith("child:")) {
+    const a = ka.slice(6), b = kb.slice(6);
+    const numOk = a[0] === "?" || b[0] === "?" || a[0] === b[0];
+    const sexOk = a[1] === "?" || b[1] === "?" || a[1] === b[1];
+    return numOk && sexOk;
+  }
+  return false;
+}
+function birthOrder(p) {
+  if (p.path.length !== 1) return [0, 0];
+  const m = WORD_MAP[p.path[0]];
+  if (!m || m.kind !== "down" || m.gen !== -1) return [0, 0];
+  return [m.birth || 99, m.sex === "M" ? 0 : m.sex === "F" ? 1 : 2];
 }
 
 /* 関係パス → 近さ情報 */
@@ -340,10 +426,13 @@ function sameRank(x, y) {
 function comparePeople(x, y) {
   const kx = rankKey(x), ky = rankKey(y);
   for (let i = 0; i < 3; i++) if (kx[i] !== ky[i]) return kx[i] - ky[i];
+  const bx = birthOrder(x), by = birthOrder(y);   // 同列内は出生順（長男→次男…）
+  if (bx[0] !== by[0]) return bx[0] - by[0];
+  if (bx[1] !== by[1]) return bx[1] - by[1];
   return (x.seq || 0) - (y.seq || 0);
 }
 function relShort(p) {
-  return p.preset || commonName(p.path) || ("故人の" + p.path.join("の"));
+  return canonLabel(p.path);
 }
 function degLabel(p) {
   const a = analyze(p.path);
@@ -383,14 +472,14 @@ save();
 const $ = id => document.getElementById(id);
 
 /* 表示名: 名前があれば名前、なければ関係名（妻の兄 等）を主表示 */
-function displayName(p) { return p.name ? p.name : p.path.join("の"); }
+function displayName(p) { return p.name ? p.name : canonLabel(p.path); }
 /* （関係・○親等）: 名前があっても関係名は必ず載せる。
    主表示と関係名が同じ時（名前なしで「兄」等）は親等だけ載せる。 */
 function degSuffix(p) {
-  const rel = relShort(p), deg = degLabel(p), main = displayName(p);
-  if (analyze(p.path).spouseOnly) return main === rel ? "" : "（" + rel + "）";
-  if (main === rel) return "（" + deg + "）";
-  return "（" + rel + "・" + deg + "）";
+  const rel = relShort(p), deg = degLabel(p);
+  if (analyze(p.path).spouseOnly) return p.name ? "（" + rel + "）" : "";
+  if (!p.name) return "（" + deg + "）";        // 主表示が関係名そのもの
+  return "（" + rel + "・" + deg + "）";        // 名前ありでも関係名は必ず載せる
 }
 
 /* ワークスペース（下書き／案件）ごとの並び */
@@ -421,6 +510,7 @@ function makeEditor(key, rootId, getWs, opts) {
     '</div>' +
     '<div class="list-head"><span class="ttl">血縁関係順</span>' +
       (opts.saveAsCase ? '<button class="btn-sub btn-small save-case-btn">案件として保存</button>' : '') +
+      '<button class="btn-danger btn-small clear-all-btn">全削除</button>' +
     '</div>' +
     '<div class="list-wrap"><ol class="people"></ol>' +
     '<div class="empty">まだ誰も登録されていません。</div></div>';
@@ -442,6 +532,16 @@ function makeEditor(key, rootId, getWs, opts) {
     return pr && pr[1].join("の") === ed.path.join("の");
   };
 
+  ed.candidates = function () {
+    const list = WORDS
+      .filter(m => canFollow(ed.path, m.w))          // 選べない関係は出さない
+      .map(m => ({ label: m.w, path: ed.path.concat([m.w]), y: m.y || [] }));
+    if (!ed.path.length) {
+      EXTRA_CANDIDATES.forEach(c => list.push({ label: c.label, path: c.path.slice(), y: c.y }));
+    }
+    return list;
+  };
+
   ed.renderChain = function () {
     const box = ed.chainEl;
     box.innerHTML = "";
@@ -449,72 +549,107 @@ function makeEditor(key, rootId, getWs, opts) {
     lead.className = "lead";
     lead.textContent = "故人から見て";
     box.appendChild(lead);
-    const slots = Math.min(ed.path.length + 1, 5);
-    for (let i = 0; i < slots; i++) {
+    ed.path.forEach((w, i) => {
       if (i > 0) {
         const no = document.createElement("span");
         no.className = "no"; no.textContent = "の";
         box.appendChild(no);
       }
-      const sel = document.createElement("select");
-      sel.setAttribute("aria-label", "関係" + (i + 1));
-      const prefix = ed.path.slice(0, i);
-      const blank = document.createElement("option");
-      blank.value = "";
-      blank.textContent = i === 0 ? "選ぶ" : "（ここまで）";
-      sel.appendChild(blank);
-      if (i === 0) {
-        const g1 = document.createElement("optgroup");
-        g1.label = "よくある関係";
-        PRESETS.forEach(([label]) => {
-          const o = document.createElement("option");
-          o.value = "preset:" + label; o.textContent = label;
-          g1.appendChild(o);
-        });
-        sel.appendChild(g1);
-        const g2 = document.createElement("optgroup");
-        g2.label = "関係の言葉";
-        WORDS.forEach(m => {
-          const o = document.createElement("option");
-          o.value = m.w; o.textContent = m.w;
-          g2.appendChild(o);
-        });
-        sel.appendChild(g2);
-      } else {
-        WORDS.forEach(m => {
-          if (!canFollow(prefix, m.w)) return;   // 選べない関係は出さない
-          const o = document.createElement("option");
-          o.value = m.w; o.textContent = m.w;
-          sel.appendChild(o);
-        });
-      }
-      if (i < ed.path.length) {
-        sel.value = (i === 0 && ed.presetExact()) ? "preset:" + ed.preset : ed.path[i];
-        if (!sel.value) {  // 旧データの冗長パス等、選択肢に無い場合は足す
-          const o = document.createElement("option");
-          o.value = ed.path[i]; o.textContent = ed.path[i];
-          sel.appendChild(o);
-          sel.value = ed.path[i];
-        }
-      }
-      sel.addEventListener("change", () => {
-        const value = sel.value;
-        if (value.startsWith("preset:")) {
-          const label = value.slice(7);
-          const pr = PRESETS.find(([l]) => l === label);
-          ed.path = pr ? pr[1].slice() : [];
-          ed.preset = label;
-        } else if (!value) {
-          ed.path = ed.path.slice(0, i);
-          if (i === 0) ed.preset = null;
-        } else {
-          ed.path = ed.path.slice(0, i).concat([value]);
-          if (i === 0) ed.preset = null;
-        }
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "chip";
+      chip.title = "タップでここから選び直す";
+      chip.appendChild(document.createTextNode(w));
+      const x = document.createElement("span");
+      x.className = "x"; x.textContent = "✕";
+      chip.appendChild(x);
+      chip.addEventListener("click", () => {
+        ed.path = ed.path.slice(0, i);
+        if (i === 0) ed.preset = null;
         ed.renderChain();
       });
-      box.appendChild(sel);
+      box.appendChild(chip);
+    });
+    if (ed.path.length >= 5) return;
+    if (ed.path.length > 0) {
+      const no = document.createElement("span");
+      no.className = "no"; no.textContent = "の";
+      box.appendChild(no);
     }
+    const input = document.createElement("input");
+    input.type = "text";
+    input.className = "rel-search";
+    input.placeholder = ed.path.length ? "次の関係を検索（任意）" : "関係を検索（ひらがな可）";
+    input.setAttribute("aria-label", "関係を検索");
+    input.autocomplete = "off";
+    box.appendChild(input);
+    const results = document.createElement("div");
+    results.className = "rel-results";
+    results.hidden = true;
+    box.appendChild(results);
+
+    const normQ = q => q.trim()
+      .replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60))
+      .replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+      .replace(/\s+/g, "");
+    const showResults = () => {
+      const q = normQ(input.value);
+      let cands = ed.candidates();
+      if (q) {
+        const scored = [];
+        cands.forEach(c => {
+          const keys = [c.label].concat(c.y);
+          let score = -1;
+          keys.forEach(k => {
+            const nk = normQ(k);
+            if (nk === q) score = Math.max(score, 3);
+            else if (nk.startsWith(q)) score = Math.max(score, 2);
+            else if (nk.includes(q)) score = Math.max(score, 1);
+          });
+          if (score >= 0) scored.push([score, c]);
+        });
+        scored.sort((a, b) => b[0] - a[0]);
+        cands = scored.map(x => x[1]);
+      }
+      results.innerHTML = "";
+      if (!cands.length) {
+        const d = document.createElement("div");
+        d.className = "none";
+        d.textContent = "見つかりません。別の言い方で検索してください。";
+        results.appendChild(d);
+      }
+      cands.slice(0, 30).forEach(c => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.appendChild(document.createTextNode(c.label));
+        if (c.y.length) {
+          const y = document.createElement("span");
+          y.className = "yomi";
+          y.textContent = c.y[0];
+          b.appendChild(y);
+        }
+        b.addEventListener("pointerdown", ev => {
+          ev.preventDefault();
+          ed.path = c.path.slice();
+          ed.preset = EXTRA_CANDIDATES.some(x => x.label === c.label) ? c.label : null;
+          ed.renderChain();   // 候補は自動で開かない（追加ボタンを覆わないため）
+        });
+        results.appendChild(b);
+      });
+      results.hidden = false;
+    };
+    input.addEventListener("focus", showResults);
+    input.addEventListener("input", showResults);
+    input.addEventListener("blur", () => { setTimeout(() => { results.hidden = true; }, 150); });
+    input.addEventListener("keydown", e => {
+      if (e.key === "Enter") {
+        const first = results.querySelector("button");
+        if (first && !results.hidden) {
+          e.preventDefault();
+          first.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true }));
+        }
+      }
+    });
   };
 
   ed.renderList = function () {
@@ -632,6 +767,11 @@ function makeEditor(key, rootId, getWs, opts) {
     if (!ed.path.length) { alert("関係を選んでください"); return; }
     const ws = ed.getWs();
     const preset = ed.presetExact() ? ed.preset : null;
+    const dup = ws.people.filter(x => x.id !== ed.editingId && isSameRelation(x.path, ed.path));
+    if (dup.length) {
+      const who = dup.map(x => displayName(x)).join("、");
+      if (!confirm("同じ関係（" + canonLabel(ed.path) + "）の人が既にいます（" + who + "）。\n追加しますか？")) return;
+    }
     normalizeSeq(ws);
     if (ed.editingId) {
       const p = ws.people.find(x => x.id === ed.editingId);
@@ -647,6 +787,14 @@ function makeEditor(key, rootId, getWs, opts) {
   ed.cancelBtn.addEventListener("click", ed.cancelEdit);
   ed.nameEl.addEventListener("keydown", e => { if (e.key === "Enter") ed.addBtn.click(); });
 
+  root.querySelector(".clear-all-btn").addEventListener("click", () => {
+    const ws = ed.getWs();
+    if (!ws.people.length) { alert("登録されている人はいません"); return; }
+    if (!confirm("登録されている全員（" + ws.people.length + "人）を削除しますか？\nこの操作は元に戻せません。")) return;
+    ws.people = []; ws.manual = false; ws.seq = 0;
+    ed.reset();
+    save(); ed.renderList(); renderTree();
+  });
   const saveCaseBtn = root.querySelector(".save-case-btn");
   if (saveCaseBtn) saveCaseBtn.addEventListener("click", saveDraftAsCase);
 
@@ -718,8 +866,8 @@ $("sampleBtn").addEventListener("click", () => {
   const c = curCase();
   const sample = [
     ["山田 花子", ["配偶者"], null],
-    ["山田 一郎", ["息子"], "長男"],
-    ["山田 さくら", ["娘"], "長女"],
+    ["山田 一郎", ["長男"], "長男"],
+    ["山田 さくら", ["長女"], "長女"],
     ["山田 小太郎", ["孫"], null],
     ["山田 源蔵", ["父"], null],
     ["山田 梅", ["母"], null],
