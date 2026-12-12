@@ -48,6 +48,10 @@
     font-size:20px; font-weight:700; padding:11px 18px; min-height:54px;
   }
   .chip:active { background:#bbdefb; }
+  .chip:disabled {
+    background:#eceff1; color:#90a4ae; border-color:#cfd8dc;
+    cursor:not-allowed; text-decoration:line-through;
+  }
   .path-box {
     background:#eef4fb; border:2px dashed #1565c0; border-radius:12px;
     padding:14px; font-size:24px; font-weight:700; min-height:64px; word-break:break-all;
@@ -132,7 +136,8 @@
     </div>
     <label class="lbl">関係の言葉</label>
     <div class="chips" id="wordChips"></div>
-    <p class="hint">例：「姉」→「子」とタップすると「故人の姉の子」になります。</p>
+    <p class="hint">例：「姉」→「子」とタップすると「故人の姉の子」になります。灰色の言葉は、選ぶと故人本人や既に出てきた関係に戻ってしまう（例：姉の姉＝姉）ため選べません。</p>
+    <p class="hint" id="wordHint"></p>
 
     <label class="lbl" for="personName">お名前</label>
     <input type="text" id="personName" placeholder="例：山田 花子" autocomplete="off">
@@ -157,7 +162,7 @@
       <button class="btn-sub btn-small" id="sampleBtn">サンプルを入れて試す</button>
       <button class="btn-danger btn-small" id="clearBtn">この案件の人を全員消す</button>
     </div>
-    <p class="foot-note">順番の決め方：配偶者が先頭。その後は親等（血のつながりの段数）が小さい順。同じ親等では、直系（子・孫・父母・祖父母）を傍系より先に、直系は下の世代を先に、傍系は上の世代を先に並べます。姻族（配偶者の親など）は同じ親等の血族の後ろです。▲▼で手動の入れ替えもできます。最終的な順番は現場の判断で調整してください。</p>
+    <p class="foot-note">順番の決め方：配偶者が先頭。その後は親等（血のつながりの段数）が小さい順。同じ親等では、直系（子・孫・父母・祖父母）を傍系より先に、直系は下の世代を先に、傍系は上の世代を先に並べます。姻族（配偶者の親など）は同じ親等の血族の後ろです。ただし親等の数字が優先されるので、姻族1親等（義父・義母など）は血族2親等（孫・祖父母・兄弟姉妹）より前に来ます。▲▼で手動の入れ替えもできます。最終的な順番は現場の判断で調整してください。</p>
   </div>
 
   <div id="viewTree" hidden>
@@ -201,6 +206,65 @@ const WORDS = [
 const WORD_MAP = {};
 WORDS.forEach(x => WORD_MAP[x.w] = x);
 
+/* ============ 関係のつなぎ方（状態遷移） ============
+   「故人に戻る」「既出の関係に短縮できる」冗長な続きを選べなくする。
+   例: 姉の姉＝姉、姉の父＝故人の父、父の子＝故人か兄弟姉妹、子の父＝故人か配偶者。
+   言葉をカテゴリに分け、直前のカテゴリごとに次に選べるカテゴリを決める。 */
+function wordCat(w) {
+  if (["配偶者","夫","妻"].includes(w)) return "spouse";
+  if (["父","母"].includes(w)) return "parent";
+  if (["祖父","祖母"].includes(w)) return "grandparent";
+  if (["兄","姉","弟","妹"].includes(w)) return "sibling";
+  if (["息子","娘","子"].includes(w)) return "child";
+  if (w === "孫") return "grandchild";
+  if (["甥","姪"].includes(w)) return "nephew";
+  if (["伯父","伯母","叔父","叔母"].includes(w)) return "uncle";
+  if (w === "いとこ") return "cousin";
+  return "other";
+}
+const CAT_LABEL = {
+  spouse:"配偶者", parent:"父母", grandparent:"祖父母", sibling:"兄弟姉妹",
+  child:"子（息子・娘）", grandchild:"孫", nephew:"甥・姪",
+  uncle:"伯父・伯母・叔父・叔母", cousin:"いとこ"
+};
+/* 直前のカテゴリ → 次に選べるカテゴリ */
+const NEXT_ALLOWED = {
+  /* 配偶者の父母＝義父母、配偶者の兄弟姉妹＝義兄弟姉妹 など。
+     配偶者の子・孫は通常は故人の子・孫、配偶者の配偶者は故人本人なので不可 */
+  spouse:      ["parent","grandparent","sibling","uncle","cousin","nephew"],
+  /* 父の兄＝伯父、父の父＝祖父 など。
+     父の子＝故人か兄弟姉妹、父の配偶者＝母、父の甥＝故人・兄弟姉妹・いとこなので不可 */
+  parent:      ["parent","grandparent","sibling","uncle","cousin"],
+  grandparent: ["parent","grandparent","sibling","uncle","cousin"],
+  /* 姉の子＝甥・姪、姉の配偶者＝義兄 など。
+     姉の姉＝姉、姉の父＝故人の父、姉の叔父＝故人の叔父、姉のいとこ＝故人のいとこなので不可 */
+  sibling:     ["spouse","child","grandchild"],
+  /* 子の子＝孫、子の配偶者 など。
+     子の父＝故人か配偶者、子の兄＝故人の子、子のいとこ＝甥・姪なので不可 */
+  child:       ["spouse","child","grandchild"],
+  grandchild:  ["spouse","child","grandchild"],
+  nephew:      ["spouse","child","grandchild"],
+  /* 叔父の子＝いとこ、叔父の配偶者、叔父の叔父＝大叔父 など。
+     叔父の父＝祖父母、叔父の兄＝父母か伯父、叔父の甥＝故人・兄弟姉妹・いとこなので不可 */
+  uncle:       ["spouse","child","grandchild","uncle","cousin"],
+  /* いとこの子・配偶者 など。
+     いとこの父＝叔父・叔母、いとこの兄＝いとこ、いとこのいとこは故人・兄弟姉妹の可能性があり不可 */
+  cousin:      ["spouse","child","grandchild"],
+};
+/* path の次に word をつなげられるか（空パスなら全部可） */
+function canFollow(path, word) {
+  if (!path.length) return true;
+  const lastCat = wordCat(path[path.length - 1]);
+  const allowed = NEXT_ALLOWED[lastCat];
+  if (!allowed) return true;   // 未知の言葉（旧データ等）は制限しない
+  return allowed.includes(wordCat(word));
+}
+function followReason(path, word) {
+  if (!path.length) return "";
+  const last = path[path.length - 1];
+  return "「" + last + "」の次に「" + word + "」は選べません（故人本人や、既に出てきた関係に戻ってしまうため）";
+}
+
 /* ワンタップ・プリセット（表示名 → 関係パス） */
 const PRESETS = [
   ["配偶者", ["配偶者"]],
@@ -243,6 +307,9 @@ function commonName(path) {
     "夫の父":"義父", "夫の母":"義母", "妻の父":"義父", "妻の母":"義母",
     "子の配偶者":"子の配偶者", "息子の妻":"嫁", "娘の夫":"婿",
     "兄の妻":"義姉", "弟の妻":"義妹", "姉の夫":"義兄", "妹の夫":"義弟",
+    "配偶者の兄":"義兄", "配偶者の弟":"義弟", "配偶者の姉":"義姉", "配偶者の妹":"義妹",
+    "夫の兄":"義兄", "夫の弟":"義弟", "夫の姉":"義姉", "夫の妹":"義妹",
+    "妻の兄":"義兄", "妻の弟":"義弟", "妻の姉":"義姉", "妻の妹":"義妹",
     "祖父の父":"曾祖父", "祖父の母":"曾祖母", "祖母の父":"曾祖父", "祖母の母":"曾祖母",
   };
   return table[key] || null;
@@ -342,6 +409,33 @@ function renderPath() {
     hint.textContent = "→ " + relLabel(tmp) + " ／ " + degLabel(tmp);
   } else hint.textContent = "";
   $("addBtn").textContent = editingId ? "変更を保存する" : "リストに追加する";
+  renderWordChips();
+}
+/* 直前の関係に応じて、選べない言葉チップをグレーアウトする */
+function renderWordChips() {
+  const box = $("wordChips");
+  if (!box) return;
+  const full = draftPath.length >= 5;
+  box.querySelectorAll("button.chip").forEach(b => {
+    const w = b.dataset.word;
+    const ok = !full && canFollow(draftPath, w);
+    b.disabled = !ok;
+    b.title = ok ? "" : (full ? "関係は5つまでつなげられます" : followReason(draftPath, w));
+    b.setAttribute("aria-disabled", String(!ok));
+  });
+  const wh = $("wordHint");
+  if (wh) {
+    if (full) {
+      wh.textContent = "関係は5つまでつなげられます。「1つ戻す」で直せます。";
+    } else if (draftPath.length) {
+      const last = draftPath[draftPath.length - 1];
+      const allowed = NEXT_ALLOWED[wordCat(last)] || [];
+      const ng = Object.keys(CAT_LABEL).filter(c => !allowed.includes(c));
+      wh.textContent = ng.length
+        ? "「" + last + "」の次は " + ng.map(c => CAT_LABEL[c]).join("・") + " は選べません。"
+        : "";
+    } else wh.textContent = "";
+  }
 }
 function sortedPeople() {
   const c = cur();
@@ -484,9 +578,10 @@ function buildChips() {
   const wordBox = $("wordChips");
   WORDS.forEach(m => {
     const b = document.createElement("button");
-    b.className = "chip"; b.textContent = m.w;
+    b.className = "chip"; b.textContent = m.w; b.dataset.word = m.w;
     b.addEventListener("click", () => {
       if (draftPath.length >= 5) { alert("関係は5つまでつなげられます"); return; }
+      if (!canFollow(draftPath, m.w)) { alert(followReason(draftPath, m.w)); return; }
       draftPath.push(m.w);
       draftPreset = null;
       renderPath();
@@ -536,7 +631,7 @@ $("sampleBtn").addEventListener("click", () => {
     ["山田 健", ["兄"], null],
     ["山田 翼", ["兄", "子"], null],
     ["佐藤 葵", ["姉", "子"], null],
-    ["高橋 凛", ["姉", "姉", "子"], null],
+    ["高橋 凛", ["配偶者", "兄"], null],
     ["鈴木 大地", ["いとこ"], null],
     ["山田 幸子", ["配偶者", "母"], "義母"],
     ["山田 吾郎", ["叔父"], null],
