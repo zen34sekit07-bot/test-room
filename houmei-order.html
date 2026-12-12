@@ -14,8 +14,33 @@
     height:100vh; height:100dvh;
     padding-bottom: env(safe-area-inset-bottom);
   }
-  header { flex:none; background:#1565c0; color:#fff; padding:6px 12px; }
-  header h1 { font-size:22px; margin:0; font-weight:700; white-space:nowrap; line-height:1.3; }
+  header { flex:none; background:#1565c0; color:#fff; padding:5px 10px;
+    display:flex; align-items:center; gap:8px; }
+  header h1 { flex:1; font-size:22px; margin:0; font-weight:700; white-space:nowrap; line-height:1.3; }
+  /* 右上の「保存と共有▼」メニュー（表示中のタブを保存する） */
+  .save-menu-wrap { flex:none; position:relative; }
+  #saveMenuBtn {
+    background:#fff; color:#0d47a1; font-size:16px; font-weight:700;
+    min-height:40px; padding:4px 12px; border-radius:9px; white-space:nowrap;
+  }
+  #saveMenuBtn:active { background:#e3edf7; }
+  #saveMenu {
+    position:absolute; right:0; top:calc(100% + 6px); z-index:50;
+    width:272px; max-width:88vw; background:#fff; color:#111;
+    border:2px solid #1565c0; border-radius:12px; overflow:hidden;
+    box-shadow:0 8px 24px rgba(0,0,0,.3);
+  }
+  #saveMenu[hidden] { display:none; }
+  #saveMenu .menu-title {
+    background:#e3edf7; color:#0d47a1; font-size:16px; font-weight:700;
+    padding:9px 14px; line-height:1.35;
+  }
+  #saveMenu button {
+    display:block; width:100%; text-align:left; background:#fff; color:#111;
+    font-size:19px; font-weight:700; min-height:54px; padding:8px 14px;
+    border-radius:0; border-top:1px solid #d5e1ee;
+  }
+  #saveMenu button:active { background:#e3edf7; }
   .tabs { flex:none; display:flex; background:#0d47a1; }
   .tab {
     flex:1; background:transparent; color:#bbdefb; border:none;
@@ -87,11 +112,6 @@
     display:flex; align-items:center; gap:8px;
   }
   .list-head .ttl { border-left:6px solid #1565c0; padding-left:8px; flex:1; }
-  .export-bar {
-    flex:none; max-width:720px; width:100%; margin:0 auto;
-    padding:5px 10px 2px; display:flex; gap:6px;
-  }
-  .export-bar button { flex:1; min-height:44px; font-size:16px; padding:4px 6px; white-space:nowrap; }
   #toast {
     position:fixed; left:50%; bottom:calc(22px + env(safe-area-inset-bottom));
     transform:translateX(-50%); z-index:60; max-width:92vw;
@@ -172,7 +192,12 @@
 </style>
 </head>
 <body>
-<header><h1>血縁関係並べ</h1></header>
+<header><h1>血縁関係並べ</h1>
+  <div class="save-menu-wrap">
+    <button id="saveMenuBtn" aria-haspopup="true" aria-expanded="false">保存と共有▼</button>
+    <div id="saveMenu" hidden role="menu"></div>
+  </div>
+</header>
 <nav class="tabs" role="tablist">
   <button class="tab on" id="tabMain" role="tab">並べる</button>
   <button class="tab" id="tabCase" role="tab">案件</button>
@@ -204,8 +229,6 @@
       <button class="btn-sub zoom-btn" id="treeZoomOut" aria-label="小さく">−</button>
       <button class="btn-sub zoom-btn" id="treeZoomIn" aria-label="大きく">＋</button>
       <button class="btn-sub" id="treeZoomFit">全体</button>
-      <button class="btn-sub" id="treeSaveImg">画像保存</button>
-      <button class="btn-primary" id="treeShare">共有</button>
     </div>
     <div class="tree-scroll" id="treeScroll"><div id="treeBox"></div></div>
   </section>
@@ -543,11 +566,6 @@ function makeEditor(key, rootId, getWs, opts) {
       (opts.saveAsCase ? '<button class="btn-sub btn-small save-case-btn">案件として保存</button>' : '') +
       '<button class="btn-danger btn-small clear-all-btn">全削除</button>' +
     '</div>' +
-    '<div class="export-bar">' +
-      '<button class="btn-sub save-img-btn">画像保存</button>' +
-      '<button class="btn-primary share-btn">共有</button>' +
-      '<button class="btn-sub copy-text-btn">テキストコピー</button>' +
-    '</div>' +
     '<div class="list-wrap"><ol class="people"></ol>' +
     '<div class="empty">まだ誰も登録されていません。</div></div>';
 
@@ -720,7 +738,6 @@ function makeEditor(key, rootId, getWs, opts) {
                '<button class="btn-primary" data-act="moveDone">完了</button>';
       } else {
         btns = (douretsu ? '<button class="btn-sub" data-act="move">移動</button>' : "") +
-               '<button class="btn-sub" data-act="edit">変更</button>' +
                '<button class="btn-danger" data-act="del">削除</button>';
       }
       li.innerHTML =
@@ -757,17 +774,6 @@ function makeEditor(key, rootId, getWs, opts) {
       ws.people = ws.people.filter(x => x.id !== id);
       if (ed.editingId === id) ed.cancelEdit();
       if (ed.movingId === id) ed.movingId = null;
-    } else if (act === "edit") {
-      ed.editingId = id;
-      ed.movingId = null;
-      ed.path = p.path.slice();
-      ed.preset = p.preset || null;
-      ed.nameEl.value = p.name || "";
-      ed.addBtn.textContent = "保存する";
-      ed.cancelBtn.hidden = false;
-      ed.renderChain();
-      ed.nameEl.focus();
-      return;
     } else if (act === "move") {
       ed.movingId = id;
     } else if (act === "moveDone") {
@@ -826,25 +832,6 @@ function makeEditor(key, rootId, getWs, opts) {
     ws.people = []; ws.manual = false; ws.seq = 0;
     ed.reset();
     save(); ed.renderList(); renderTree();
-  });
-  root.querySelector(".save-img-btn").addEventListener("click", async () => {
-    const ws = ed.getWs();
-    if (!ws.people.length) { alert("まだ誰も登録されていません"); return; }
-    const blob = await listImageBlob(ws);
-    downloadBlob(blob, exportFileName("血縁関係順", ws));
-    toast("リスト画像を保存しました");
-  });
-  root.querySelector(".share-btn").addEventListener("click", async () => {
-    const ws = ed.getWs();
-    if (!ws.people.length) { alert("まだ誰も登録されていません"); return; }
-    const blob = await listImageBlob(ws);
-    await shareOrSave(blob, exportFileName("血縁関係順", ws), "血縁関係順");
-  });
-  root.querySelector(".copy-text-btn").addEventListener("click", async () => {
-    const ws = ed.getWs();
-    if (!ws.people.length) { alert("まだ誰も登録されていません"); return; }
-    const ok = await copyText(listText(ws));
-    toast(ok ? "テキストをコピーしました" : "コピーできませんでした");
   });
   const saveCaseBtn = root.querySelector(".save-case-btn");
   if (saveCaseBtn) saveCaseBtn.addEventListener("click", saveDraftAsCase);
@@ -1463,23 +1450,80 @@ $("treeZoomFit").addEventListener("click", () => {
   sc.addEventListener("pointercancel", release);
 })();
 function treeWs() { return state.treeSource === "case" ? curCase() : state.draft; }
-$("treeSaveImg").addEventListener("click", async () => {
-  const ws = treeWs();
-  if (!ws.people.length) { alert("まだ誰も登録されていません"); return; }
-  const blob = await treeImageBlob(ws);
-  if (blob) { downloadBlob(blob, exportFileName("家系図", ws)); toast("家系図画像を保存しました"); }
-});
-$("treeShare").addEventListener("click", async () => {
-  const ws = treeWs();
-  if (!ws.people.length) { alert("まだ誰も登録されていません"); return; }
-  const blob = await treeImageBlob(ws);
-  if (blob) await shareOrSave(blob, exportFileName("家系図", ws), "家系図");
-});
 $("treeSrcMain").addEventListener("click", () => { state.treeSource = "main"; save(); renderTree(); centerTreeOnDeceased(); });
 $("treeSrcCase").addEventListener("click", () => { state.treeSource = "case"; save(); renderTree(); centerTreeOnDeceased(); });
 
+/* ============ 保存と共有メニュー（右上・表示中のタブを保存） ============ */
+let currentView = "Main";
+const VIEW_LABELS = { Main: "並べる", Case: "案件", Tree: "家系図" };
+function closeSaveMenu() {
+  $("saveMenu").hidden = true;
+  $("saveMenuBtn").setAttribute("aria-expanded", "false");
+}
+function openSaveMenu() {
+  const menu = $("saveMenu");
+  const label = VIEW_LABELS[currentView];
+  let items;
+  if (currentView === "Tree") {
+    const src = state.treeSource === "case" ? "案件：" + curCase().name : "並べる";
+    items = [
+      ["家系図の画像保存（PNG）", () => exportCurrent("tree-save")],
+      ["家系図を共有（LINEなど）", () => exportCurrent("tree-share")],
+    ];
+    menu.innerHTML = '<div class="menu-title">「家系図」タブを保存します<br>（' +
+      src.replace(/</g, "&lt;") + 'の家系図）</div>';
+  } else {
+    items = [
+      ["画像保存（PNG）", () => exportCurrent("list-save")],
+      ["共有（LINEなど）", () => exportCurrent("list-share")],
+      ["テキストコピー", () => exportCurrent("list-copy")],
+    ];
+    menu.innerHTML = '<div class="menu-title">「' + label + '」タブを保存します</div>';
+  }
+  items.forEach(([text, fn]) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.setAttribute("role", "menuitem");
+    b.textContent = text;
+    b.addEventListener("click", () => { closeSaveMenu(); fn(); });
+    menu.appendChild(b);
+  });
+  menu.hidden = false;
+  $("saveMenuBtn").setAttribute("aria-expanded", "true");
+}
+async function exportCurrent(kind) {
+  const ws = currentView === "Tree" ? treeWs()
+           : currentView === "Case" ? curCase() : state.draft;
+  if (!ws.people.length) { alert("まだ誰も登録されていません"); return; }
+  if (kind === "list-copy") {
+    const ok = await copyText(listText(ws));
+    toast(ok ? "テキストをコピーしました" : "コピーできませんでした");
+    return;
+  }
+  const isTree = kind.startsWith("tree");
+  const blob = isTree ? await treeImageBlob(ws) : await listImageBlob(ws);
+  if (!blob) return;
+  const name = exportFileName(isTree ? "家系図" : "血縁関係順", ws);
+  if (kind.endsWith("share")) {
+    await shareOrSave(blob, name, isTree ? "家系図" : "血縁関係順");
+  } else {
+    downloadBlob(blob, name);
+    toast((isTree ? "家系図" : "リスト") + "画像を保存しました");
+  }
+}
+$("saveMenuBtn").addEventListener("click", e => {
+  e.stopPropagation();
+  if ($("saveMenu").hidden) openSaveMenu(); else closeSaveMenu();
+});
+document.addEventListener("pointerdown", e => {
+  if (!$("saveMenu").hidden && !e.target.closest(".save-menu-wrap")) closeSaveMenu();
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeSaveMenu(); });
+
 /* ============ タブ切替 ============ */
 function showView(name) {
+  currentView = name;
+  closeSaveMenu();
   [["Main"],["Case"],["Tree"]].forEach(([v]) => {
     $("view" + v).hidden = (v !== name);
     $("tab" + v).classList.toggle("on", v === name);
