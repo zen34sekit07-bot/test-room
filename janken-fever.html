@@ -116,33 +116,72 @@
   @keyframes btnPulse{from{filter:brightness(1)}to{filter:brightness(1.3)}}
   .handLabel{align-self:stretch;margin:0 -4px;background:#ffe600;color:#c1271a;
     font-size:17px;font-weight:900;text-align:center;padding:2px 0 3px;border-top:2px solid rgba(0,0,0,.15)}
-  /* 下部：払い出し（左・黒）＋金属投入プレート（右） */
+  /* 下部：メダル出口（左・受け皿）＋金属投入プレート（右） */
   #bottom{margin-top:6px;width:100%;display:flex;gap:9px;flex:none}
-  #tray{flex:1;border-radius:6px;position:relative;overflow:hidden;min-height:88px;
-    background:linear-gradient(180deg,#3a3a40,#17171d 40%,#0d0d10);
-    border:3px solid #6b6b74;box-shadow:inset 0 12px 20px rgba(0,0,0,.85)}
-  #trayLabel{position:absolute;top:5px;left:0;right:0;text-align:center;
-    color:rgba(255,255,255,.6);font-size:11px;font-weight:800;letter-spacing:.25em;text-indent:.25em}
-  #slotPlate{width:46%;border-radius:6px;padding:6px 8px;cursor:pointer;font-family:inherit;
-    background:linear-gradient(180deg,#f4f4f7,#c9c9d2 45%,#a8a8b4);border:3px solid #7d7d89;
-    box-shadow:inset 0 2px 0 #fff,0 3px 6px rgba(0,0,0,.3);
-    display:flex;flex-direction:column;align-items:center;gap:4px;color:#333}
+  /* 出口：奥行きのある金属の受け皿。奥の壁→底→手前の縁 */
+  #tray{flex:1;border-radius:8px;position:relative;overflow:hidden;min-height:92px;
+    background:
+      linear-gradient(180deg,rgba(0,0,0,.92) 0%,rgba(0,0,0,.55) 26%,rgba(0,0,0,0) 52%),
+      linear-gradient(180deg,#4c4c55 0%,#2c2c33 34%,#1d1d23 68%,#33333c 100%);
+    border:3px solid #55555f;
+    box-shadow:inset 0 16px 24px rgba(0,0,0,.92),inset 0 -14px 18px rgba(0,0,0,.65),
+      inset 14px 0 18px rgba(0,0,0,.55),inset -14px 0 18px rgba(0,0,0,.55),
+      inset 0 2px 0 rgba(255,255,255,.35),0 3px 7px rgba(0,0,0,.35)}
+  /* 奥の排出口（暗い横スリット） */
+  #tray::before{content:"";position:absolute;left:7%;right:7%;top:7px;height:15px;z-index:1;
+    border-radius:4px;background:linear-gradient(180deg,#000,#17171d 70%,#2e2e36);
+    box-shadow:inset 0 4px 7px #000,inset 0 -1px 0 rgba(255,255,255,.28),0 1px 0 rgba(255,255,255,.14)}
+  /* 手前の縁（金属のリップ。溜まったメダルの下側に被る） */
+  #tray::after{content:"";position:absolute;left:0;right:0;bottom:0;height:17px;z-index:4;
+    pointer-events:none;border-top:2px solid rgba(255,255,255,.4);
+    background:linear-gradient(180deg,#8d8d99,#5c5c68 38%,#3d3d47 78%,#2b2b33);
+    box-shadow:0 -5px 10px rgba(0,0,0,.55),inset 0 2px 2px rgba(255,255,255,.55)}
+  /* 投入口：ブラッシュドメタルのプレート＋縦スリット＋四隅のネジ */
+  #slotPlate{width:46%;border-radius:8px;padding:8px 8px 9px;cursor:pointer;font-family:inherit;
+    position:relative;overflow:hidden;
+    background:
+      radial-gradient(circle at 13px 13px,#f2f2f6 0 3px,#9a9aa6 3.5px 5.5px,#5c5c68 6px 7px,transparent 7.5px),
+      radial-gradient(circle at calc(100% - 13px) 13px,#f2f2f6 0 3px,#9a9aa6 3.5px 5.5px,#5c5c68 6px 7px,transparent 7.5px),
+      radial-gradient(circle at 13px calc(100% - 13px),#f2f2f6 0 3px,#9a9aa6 3.5px 5.5px,#5c5c68 6px 7px,transparent 7.5px),
+      radial-gradient(circle at calc(100% - 13px) calc(100% - 13px),#f2f2f6 0 3px,#9a9aa6 3.5px 5.5px,#5c5c68 6px 7px,transparent 7.5px),
+      repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0 2px,rgba(0,0,0,.05) 2px 4px),
+      linear-gradient(155deg,#f6f6f9 0%,#d4d4dc 34%,#a9a9b6 58%,#c9c9d4 82%,#8f8f9d 100%);
+    border:3px solid #6d6d7a;
+    box-shadow:inset 0 2px 0 #fff,inset 0 -8px 12px rgba(0,0,0,.28),0 3px 7px rgba(0,0,0,.35);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#333}
   #slotPlate:active:not(:disabled){transform:translateY(2px)}
   #slotPlate:disabled{filter:brightness(.97);cursor:default}
-  #slotHole{width:34px;height:30px;background:#0d0d10;border:3px solid #55555e;border-radius:3px;
-    box-shadow:inset 0 0 8px #000}
-  #slotTags{display:flex;gap:4px}
-  .slotTag{background:#fff;border:1.5px solid #c28a8a;border-radius:3px;color:#a84a4a;
-    font-size:9px;font-weight:800;padding:1px 4px;white-space:nowrap}
-  #medalBox{display:flex;align-items:center;gap:6px;background:#2b2118;border:2px solid #8a6a2f;
-    border-radius:7px;padding:0 10px;color:#ffd9a8;font-size:11px;font-weight:800}
-  #medalCount{font-family:"Courier New",monospace;font-size:20px;font-weight:900;color:#ffb03a;
-    text-shadow:0 0 8px rgba(255,176,58,.8)}
-  .coin{position:absolute;width:33px;height:33px;border-radius:50%;
-    background:radial-gradient(55% 55% at 36% 30%,#fff3b0,#ffd23e 55%,#e8a00c);
-    border:2px solid #b87a06;color:#a86e04;font-size:16px;font-weight:900;
-    display:flex;align-items:center;justify-content:center;
-    box-shadow:0 3px 5px rgba(0,0,0,.55);will-change:transform}
+  #slotLabel{font-size:15px;font-weight:900;letter-spacing:.42em;text-indent:.42em;color:#3d3d47;
+    text-shadow:0 1px 0 rgba(255,255,255,.9),0 -1px 1px rgba(0,0,0,.35)}
+  /* 縦の投入スリット（ベゼル付き） */
+  #slotHole{width:13px;height:46px;border-radius:7px;position:relative;
+    background:linear-gradient(90deg,#000 0%,#0a0a0e 42%,#23232b 58%,#000 100%);
+    border:2px solid #55555f;
+    box-shadow:inset 0 0 9px #000,inset 2px 0 3px rgba(0,0,0,.9),
+      0 1px 0 rgba(255,255,255,.85),0 -1px 3px rgba(0,0,0,.45),0 0 0 4px rgba(255,255,255,.22)}
+  /* 投入時にスリットへ吸い込まれるメダル */
+  .slotCoin{position:absolute;left:50%;top:6px;width:30px;height:30px;margin-left:-15px;z-index:3;
+    pointer-events:none}
+  /* メダル：金属の円盤。縁のギザギザ（リード）＋同心円の溝＋反射 */
+  .coin{position:absolute;width:34px;height:34px;border-radius:50%;z-index:2;
+    background:
+      radial-gradient(circle at 34% 28%,rgba(255,255,255,.95) 0%,rgba(255,255,255,.28) 30%,rgba(255,255,255,0) 52%),
+      radial-gradient(circle at 50% 50%,transparent 56%,rgba(122,84,16,.4) 58%,transparent 61%),
+      radial-gradient(circle at 50% 50%,#ffedb0 0%,#f7d774 42%,#e9b93f 68%,#c99327 88%,#96690f 100%);
+    border:2px solid #7c5510;
+    box-shadow:inset 0 2px 3px rgba(255,255,255,.85),inset 0 -4px 6px rgba(110,72,0,.55),
+      inset 3px 0 5px rgba(255,244,200,.5),inset -3px 0 5px rgba(110,72,0,.4),
+      0 3px 5px rgba(0,0,0,.6);
+    will-change:transform}
+  .coin::before{content:"";position:absolute;inset:-2px;border-radius:50%;
+    background:repeating-conic-gradient(rgba(92,60,0,.65) 0deg 4deg,rgba(255,242,196,.85) 4deg 8deg);
+    -webkit-mask:radial-gradient(circle,transparent 76%,#000 77%);
+    mask:radial-gradient(circle,transparent 76%,#000 77%)}
+  .coin::after{content:"";position:absolute;inset:19%;border-radius:50%;
+    border:1.5px solid rgba(122,84,16,.7);
+    background:radial-gradient(circle at 38% 30%,rgba(255,255,255,.75),rgba(255,255,255,0) 55%),
+      radial-gradient(circle,#f9dc8a,#e3ae35 78%,#b9821d);
+    box-shadow:inset 0 1px 2px rgba(255,255,255,.9),inset 0 -2px 3px rgba(110,72,0,.5)}
   #credit{text-align:center;font-size:11px;color:#8a8a95;font-weight:700;margin-top:4px;letter-spacing:.06em}
   /* 設定 */
   #settings{position:absolute;inset:0;background:rgba(18,20,38,.72);display:none;
@@ -170,8 +209,9 @@
     .handIcon{width:26px;height:26px;font-size:15px}
     .handUnit{padding-top:3px}
     .handLabel{font-size:15px}
-    #tray{min-height:56px}
-    #slotHole{height:20px}
+    #tray{min-height:58px}
+    #slotHole{height:26px}
+    #slotLabel{font-size:13px}
     #control{padding:5px}
     #titleIcon{width:32px;height:32px;font-size:18px}
   }
@@ -211,11 +251,10 @@
   </div></div>
 
   <div id="bottom">
-    <div id="tray"><div id="trayLabel">メダル でぐち</div></div>
-    <button id="slotPlate">
-      <span id="slotTags"><span class="slotTag">10円</span><span class="slotTag">100円でメダル1枚</span><span class="slotTag">メダル</span></span>
+    <div id="tray" aria-label="メダル出口"></div>
+    <button id="slotPlate" aria-label="メダル投入">
+      <span id="slotLabel">メダル</span>
       <span id="slotHole"></span>
-      <span id="medalBox">もち <span id="medalCount">20</span></span>
     </button>
   </div>
   <div id="credit">製作:Studio KSMRS</div>
@@ -242,9 +281,8 @@
           <button data-voice="off">なし</button>
         </div>
       </div>
-      <button class="wideBtn" id="refillBtn">メダルを 20まい もらう</button>
       <button class="wideBtn" id="closeSettings">とじる</button>
-      <p class="setNote">勝ったらルーレットが回って、止まった数字のメダルが出るよ（1・2・4・7・20枚）。あいこはそのまま再戦。</p>
+      <p class="setNote">メダルは何度でも入れられるよ。勝ったらルーレットが回って、止まった数字のメダルが出るよ（1・2・4・7・20枚）。あいこはそのまま再戦。</p>
     </div>
   </div>
 </div>
@@ -258,7 +296,6 @@ const LOSES = { gu:"pa", choki:"gu", pa:"choki" };
 const PRIZES = [20,2,4,7,2,7,4,2,7,4,2,1];
 const PRIZE_W = { 1:40, 2:30, 4:18, 7:9, 20:3 };
 let state = "idle";
-let medals = 20;
 let aikoStreak = 0;
 let winRate = parseFloat(localStorage.getItem("jf_rate") || "0.5");
 let volume = parseFloat(localStorage.getItem("jf_vol") || "0.9");
@@ -266,7 +303,7 @@ let voiceOn = (localStorage.getItem("jf_voice") || "on") === "on";
 let forced = null;
 let shownHand = "pa";
 const $ = id => document.getElementById(id);
-const msgEl = $("message"), countEl = $("medalCount"), insertBtn = $("slotPlate");
+const msgEl = $("message"), insertBtn = $("slotPlate");
 const handBtns = [...document.querySelectorAll(".handBtn")];
 
 /* LEDドットの手：黒円いっぱいに大きく、粗い赤ドット（実機は約70個） */
@@ -530,7 +567,6 @@ function setMessage(text, pop = true) {
   msgEl.textContent = text;
   if (pop) { msgEl.classList.remove("pop"); void msgEl.offsetWidth; msgEl.classList.add("pop"); }
 }
-function setMedals(n) { medals = n; countEl.textContent = n; }
 function setBadges(which) {
   winSegEls.forEach(el => {
     el.setAttribute("fill", which === "win" ? "#ffd23e" : el.dataset.base);
@@ -541,7 +577,7 @@ function setBadges(which) {
   $("badgeLose").className = "printLabel" + (which === "lose" ? " on-lose" : "");
 }
 function refreshButtons() {
-  insertBtn.disabled = !(state === "idle" && medals > 0);
+  insertBtn.disabled = state !== "idle";
   const ready = state === "waitHand";
   handBtns.forEach(b => { b.disabled = !ready; b.classList.toggle("ready", ready); });
 }
@@ -549,10 +585,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 /* ================= ゲーム進行 ================= */
 async function insertMedal() {
-  if (state !== "idle" || medals <= 0) return;
+  if (state !== "idle") return;      /* 手持ちゼロでも何度でも投入できる */
   audioInit(); lightSeg(-1); setBadges(null);
-  setMedals(medals - 1);
   play("coin-in");
+  slotCoinAnim();
   state = "waitHand"; aikoStreak = 0; refreshButtons();
   setMessage("じゃーん けーん");
   speakSeq([["ジャーン",1.72,0.78],["ケーン",1.95,0.85]]);
@@ -641,45 +677,70 @@ async function spinRoulette(target) {
     await sleep(38 + 380 * Math.pow(prog, 3.6));
   }
 }
+/* 排出音：枚数で密度・長さ・重なりを変える。
+   1枚=単発、2枚=2回、4枚=ジャラッ、7枚=ジャラジャラ、20枚=大量＋ベル層。
+   金属音はコインが受け皿に当たる頃（落下約310ms後）に鳴らして同期させる */
+function clink(delayMs, gain) {
+  setTimeout(() => play(["medal-a","medal-b","medal-c"][Math.floor(Math.random()*3)],
+                        0.92 + Math.random()*0.18, gain), delayMs);
+}
 async function payout(n) {
-  if (n >= 7) play("payout-jara", 1, 0.55);
+  const gap = n===1 ? 0 : n===2 ? 210 : n===4 ? 155 : n===7 ? 118 : 82;
+  if (n >= 4) play("payout-jara", n===4 ? 1.18 : n===7 ? 1.02 : 0.9,
+                   n===4 ? 0.28 : n===7 ? 0.5 : 0.75);
   for (let i = 0; i < n; i++) {
     dropCoin();
-    play(["medal-a", "medal-b", "medal-c"][Math.floor(Math.random() * 3)],
-         0.94 + Math.random() * 0.14, 0.95);
-    setMedals(medals + 1);
-    await sleep(n >= 7 ? 105 : 165);
+    clink(300 + Math.random()*40, n===1 ? 1 : 0.9);
+    if (n >= 7) clink(345 + Math.random()*80, 0.5);          /* 跳ねて重なる音 */
+    if (n >= 20) clink(390 + Math.random()*110, 0.42);
+    if (gap) await sleep(gap);
   }
-  await sleep(350);
+  await sleep(n >= 20 ? 650 : 480);
 }
 function endRound() {
   state = "idle"; refreshButtons();
-  setMessage(medals > 0 ? "メダルを いれてね" : "メダルが ないよ！");
+  setMessage("メダルを いれてね");
   startHandCycle(650, 0.78);       // 待機中はゆっくり
 }
 
-/* 払い出し口にメダルが落ちる */
+/* 出口にメダルが落ちて溜まる */
 const tray = $("tray");
 function dropCoin() {
   const coins = tray.querySelectorAll(".coin");
-  if (coins.length >= 26) coins[0].remove();
+  if (coins.length >= 30) coins[0].remove();
   const c = document.createElement("div");
-  c.className = "coin"; c.textContent = "★";
-  const x = 12 + Math.random() * (tray.clientWidth - 58);
-  const pileY = tray.clientHeight - 40 - Math.random() * 16;
-  c.style.left = x + "px"; c.style.top = "-40px";
+  c.className = "coin";
+  const x = 10 + Math.random() * Math.max(10, tray.clientWidth - 54);
+  const layer = Math.floor(coins.length / 7);
+  const pileY = tray.clientHeight - 46 - layer * 7 - Math.random() * 9;
+  const rot = Math.random() * 50 - 25;
+  c.style.left = x + "px"; c.style.top = "-38px"; c.style.zIndex = 2 + layer;
   tray.appendChild(c);
   const fall = c.animate([
-    { transform: `translateY(0) rotate(${Math.random() * 90 - 45}deg)` },
-    { transform: `translateY(${pileY + 40}px) rotate(${Math.random() * 30 - 15}deg)`, offset: 0.72 },
-    { transform: `translateY(${pileY + 30}px) rotate(${Math.random() * 30 - 15}deg)`, offset: 0.86 },
-    { transform: `translateY(${pileY + 40}px) rotate(${Math.random() * 24 - 12}deg)` }
-  ], { duration: 430, easing: "ease-in", fill: "forwards" });
+    { transform: `translateY(0) rotate(${rot - 70}deg) scaleY(1)` },
+    { transform: `translateY(${pileY + 38}px) rotate(${rot}deg) scaleY(0.9)`, offset: 0.7 },
+    { transform: `translateY(${pileY + 27}px) rotate(${rot + 14}deg) scaleY(1)`, offset: 0.85 },
+    { transform: `translateY(${pileY + 38}px) rotate(${rot + 6}deg) scaleY(0.96)` }
+  ], { duration: 440, easing: "ease-in", fill: "forwards" });
   fall.onfinish = () => {
     c.style.top = pileY + "px";
-    c.style.transform = `rotate(${Math.random() * 24 - 12}deg)`;
+    c.style.transform = `rotate(${rot + 6}deg)`;
     fall.cancel();
   };
+}
+/* 投入口のスリットへメダルが吸い込まれる */
+function slotCoinAnim() {
+  const hole = $("slotHole");
+  const c = document.createElement("div");
+  c.className = "coin slotCoin";
+  insertBtn.appendChild(c);
+  const dy = hole.offsetTop + hole.offsetHeight / 2 - 21;
+  const a = c.animate([
+    { transform: "translateY(-16px) scaleX(1)", opacity: 1 },
+    { transform: `translateY(${dy - 8}px) scaleX(0.55)`, opacity: 1, offset: 0.72 },
+    { transform: `translateY(${dy + 4}px) scaleX(0.16)`, opacity: 0 }
+  ], { duration: 340, easing: "ease-in", fill: "forwards" });
+  a.onfinish = () => c.remove();
 }
 
 /* ================= 操作 ================= */
@@ -710,27 +771,18 @@ $("volRange").addEventListener("input", e => {
   if (master) master.gain.value = volume;
 });
 $("volRange").addEventListener("change", () => play("medal-a"));
-$("refillBtn").addEventListener("click", () => {
-  audioInit(); play("payout-jara", 1, 0.6);
-  setMedals(medals + 20);
-  for (let i = 0; i < 8; i++) setTimeout(dropCoin, i * 70);
-  if (state === "idle") setMessage("メダルを いれてね");
-  refreshButtons();
-});
-
-
-setMedals(20); syncSeg(); refreshButtons(); startHandCycle(650, 0.78);
+syncSeg(); refreshButtons(); startHandCycle(650, 0.78);
 
 /* 検証用 */
 window.JF = {
   state: () => state,
-  medals: () => medals,
   hand: () => shownHand,
   soundsLoaded: () => soundsReady,
   insert: () => insertMedal(),
   play: h => playHand(h),
   force: (outcome, prize) => { forced = { outcome, prize }; },
-  setMedals: n => { setMedals(n); refreshButtons(); }
+  coins: () => tray.querySelectorAll(".coin").length,
+  drop: n => { for (let i = 0; i < n; i++) setTimeout(dropCoin, i * 90); }
 };
 </script>
 </body>
