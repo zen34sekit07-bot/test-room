@@ -1,5 +1,5 @@
 // sw.js (テストルーム)
-const CACHE_NAME = 'test-room-v124';
+const CACHE_NAME = 'test-room-v125';
 
 const ASSETS_TO_CACHE = [
   './',

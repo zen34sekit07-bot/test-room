@@ -31,7 +31,7 @@
   /* 青パトライト */
   #patliteWrap { display:flex; flex-direction:column; align-items:center; z-index:2; }
   #patlite {
-    width:50px; height:47px; border-radius:26px 26px 8px 8px; position:relative; overflow:hidden;
+    width:46px; height:62px; border-radius:23px 23px 8px 8px; border-radius:26px 26px 8px 8px; position:relative; overflow:hidden;
     background:radial-gradient(55% 80% at 42% 18%, #7ab8ff 0%, #1c4fd8 45%, #0a2470 100%);
     border:3px solid #081a52; box-shadow:inset 0 -10px 14px rgba(0,0,0,.45);
   }
@@ -49,15 +49,17 @@
   #panel {
     margin-top:6px; width:100%; flex:1 1 auto; min-height:0; position:relative;
     background:
-      radial-gradient(70% 55% at 50% 46%, #fff8e6 0%, rgba(255,248,230,0) 70%),
-      repeating-conic-gradient(from -90deg at 50% 46%, #ffe9a8 0deg 9deg, #fff6da 9deg 18deg);
+      radial-gradient(46% 30% at 12% 20%, rgba(255,190,200,.55) 0%, rgba(255,190,200,0) 70%),
+      radial-gradient(46% 30% at 88% 20%, rgba(255,220,140,.6) 0%, rgba(255,220,140,0) 70%),
+      radial-gradient(50% 34% at 50% 92%, rgba(255,205,160,.5) 0%, rgba(255,205,160,0) 70%),
+      linear-gradient(180deg,#ffffff 0%,#fffaf0 100%);
     border:3px solid #c9c9d2; border-radius:8px;
     display:flex; flex-direction:column; align-items:center;
     padding:6px 8px 4px; overflow:hidden;
   }
   #titleRow { width:100%; display:flex; align-items:flex-start; justify-content:space-between; }
   #titleMain {
-    font-size:clamp(25px,7.6vw,35px); font-weight:900; font-style:italic; line-height:1;
+    font-size:clamp(22px,6.9vw,33px); white-space:nowrap; font-weight:900; font-style:italic; line-height:1;
     color:#e83a2a; letter-spacing:.01em;
     text-shadow:2px 2px 0 #ffd23e, 3px 3px 0 rgba(0,0,0,.18);
     transform:rotate(-2deg);
@@ -70,7 +72,7 @@
   #feverBadge {
     flex:none; background:linear-gradient(180deg,#ffd23e,#ff9a1f); color:#a81f14;
     border:3px solid #a81f14; border-radius:8px; padding:2px 10px;
-    font-size:clamp(19px,6vw,27px); font-weight:900; font-style:italic; line-height:1.1;
+    font-size:clamp(15px,4.8vw,21px); font-weight:900; font-style:italic; line-height:1.1;
     transform:rotate(3deg); box-shadow:2px 3px 0 rgba(0,0,0,.25);
   }
   /* ルーレット円盤 */
@@ -94,8 +96,8 @@
   .badge.win {
     background:#fff; color:#e83a2a; border:3px solid #e8b8b0;
   }
-  .badge.win::before { content:"✋"; display:block; font-size:.95em; filter:grayscale(.25); }
-  .badge.lose, .badge.aiko {
+  .badge.win::before { content:"✋"; display:block; font-size:1.25em; line-height:1; filter:grayscale(1) brightness(2.4) contrast(.55); }
+  .badge.lose, .badge.aiko { writing-mode:vertical-rl; letter-spacing:.18em;
     background:linear-gradient(180deg,#ff6a55,#e83a2a); color:#fff; border:3px solid #a81f14;
   }
   #badgeWinL { left:1%; top:9%; transform:rotate(-9deg); }
@@ -143,7 +145,7 @@
     transition:transform .06s, filter .15s;
   }
   .handBtn:active:not(:disabled), .handBtn.pressed { transform:translateY(5px); box-shadow:0 1px 0 #8a6a2f; }
-  .handBtn:disabled { filter:grayscale(.5) brightness(.85); cursor:default; }
+  .handBtn:disabled { filter:brightness(.94); cursor:default; }
   .handBtn.ready { animation:btnPulse .85s ease-in-out infinite alternate; }
   @keyframes btnPulse { from{filter:brightness(1)} to{filter:brightness(1.28)} }
   /* ---------- 下部：投入口・払い出し口 ---------- */
@@ -155,7 +157,7 @@
     display:flex; flex-direction:column; align-items:center; gap:4px; color:#333;
   }
   #slotPlate:active:not(:disabled) { transform:translateY(2px); }
-  #slotPlate:disabled { filter:grayscale(.6) brightness(.88); cursor:default; }
+  #slotPlate:disabled { filter:brightness(.96); cursor:default; }
   #slotHole { width:9px; height:26px; background:#17171d; border-radius:5px; box-shadow:inset 0 0 6px #000, 0 1px 0 #fff; }
   #slotLabel { font-size:13px; font-weight:900; letter-spacing:.06em; }
   #medalBox {
@@ -232,7 +234,7 @@
         <div id="titleMain">ジャンケンマン</div>
         <div id="titleSub">フィーバー</div>
       </div>
-      <div id="feverBadge">20</div>
+      <div id="feverBadge">⚡FEVER⚡</div>
     </div>
 
     <div id="wheelWrap">
@@ -317,98 +319,80 @@ const $ = id => document.getElementById(id);
 const msgEl = $("message"), countEl = $("medalCount"), insertBtn = $("slotPlate");
 const handBtns = [...document.querySelectorAll(".handBtn")];
 
-/* ================= LEDドットの手（赤い輪郭） ================= */
-const DOT = {
-  gu: [
-    "................",
-    "....###..###....",
-    "...##########...",
-    "..############..",
-    "..##.##.##.##...",
-    "..############..",
-    ".##############.",
-    ".##############.",
-    ".##############.",
-    ".##############.",
-    "..############..",
-    "..############..",
-    "...##########...",
-    "....########....",
-    ".....######.....",
-    "................"],
-  choki: [
-    "...##......##...",
-    "...##......##...",
-    "...##......##...",
-    "....##....##....",
-    "....##....##....",
-    ".....##..##.....",
-    ".....####.......",
-    "....######......",
-    "...########.....",
-    "..##########....",
-    "..##########....",
-    "..##########....",
-    "...########.....",
-    "...########.....",
-    "....######......",
-    "................"],
-  pa: [
-    ".##..##..##..##.",
-    ".##..##..##..##.",
-    ".##..##..##..##.",
-    ".##..##..##..##.",
-    ".##############.",
-    ".##############.",
-    "###############.",
-    "###############.",
-    ".##############.",
-    ".##############.",
-    "..############..",
-    "..############..",
-    "...##########...",
-    "...##########...",
-    "....########....",
-    "................"]
+/* ================= LEDドットの手（赤い輪郭・高密度） =================
+   実機は手の輪郭線だけが赤LEDドットで描かれる。輪郭パスに沿って細かくドットを打つ */
+const HAND_PATH = {
+  pa: {
+    outline: [[36,97],[34,78],[30,66],[16,52],[11,40],[14,33],[20,34],[29,46],
+      [30,30],[30,14],[33,8],[37,8],[39,13],[39,28],
+      [42,24],[43,10],[46,4],[50,4],[52,10],[52,24],
+      [55,26],[56,12],[59,7],[63,7],[65,13],[65,27],
+      [68,30],[69,18],[72,14],[76,15],[77,21],[76,38],
+      [74,62],[70,80],[66,97]],
+    inner: [
+      [[40.5,29],[40.5,45]], [[53.5,26],[53.5,45]], [[66.5,29],[66.5,43]],
+      [[31,54],[40,63],[48,66]]
+    ]
+  },
+  choki: {
+    outline: [[36,97],[33,74],[30,62],[26,54],[28,46],[34,44],
+      [30,30],[26,12],[28,5],[33,4],[37,10],[40,26],
+      [46,35],
+      [52,14],[58,4],[63,4],[65,10],[60,30],
+      [66,42],[71,54],[70,78],[65,97]],
+    inner: [
+      [[33,53],[45,50],[58,52]],
+      [[36,63],[50,60],[63,63]],
+      [[57,72],[66,64]]
+    ]
+  },
+  gu: {
+    outline: [[35,97],[31,76],[28,58],[27,42],[30,30],
+      [33,20],[38,17],[42,21],[42,27],
+      [45,16],[50,14],[54,18],[54,25],
+      [57,17],[62,16],[65,21],[64,28],
+      [67,22],[71,23],[72,30],
+      [74,44],[73,62],[69,80],[65,97]],
+    inner: [
+      [[42,28],[42,37]], [[54,26],[54,36]], [[64,29],[63,37]],
+      [[30,58],[43,48],[60,49],[72,57]],
+      [[32,69],[49,60],[69,66]]
+    ]
+  }
 };
-/* 塗りつぶし図形から輪郭ドットだけを取り出す（実機の赤LED輪郭） */
-function outlineOf(pat) {
+function dotsAlong(points, close) {
+  const pts = close ? [...points, points[0]] : points;
   const out = [];
-  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
-    if (pat[y][x] !== "#") continue;
-    const edge = [[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy]) => {
-      const nx = x + dx, ny = y + dy;
-      return nx < 0 || ny < 0 || nx >= 16 || ny >= 16 || pat[ny][nx] !== "#";
-    });
-    if (edge) out.push([x, y]);
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [x0, y0] = pts[i], [x1, y1] = pts[i + 1];
+    const len = Math.hypot(x1 - x0, y1 - y0);
+    const n = Math.max(1, Math.round(len / 2.05));
+    for (let k = 0; k < n; k++) out.push([x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n]);
   }
   return out;
 }
-const OUTLINE = { gu: outlineOf(DOT.gu), choki: outlineOf(DOT.choki), pa: outlineOf(DOT.pa) };
-/* 手のひらの内側の線（実機パーの真ん中の線） */
-OUTLINE.pa.push([7,7],[7,8],[8,7],[8,8]);
-OUTLINE.gu.push([4,4],[7,4],[10,4]);
-
+const HAND_DOTS = {};
+for (const h of HANDS) {
+  HAND_DOTS[h] = [
+    ...dotsAlong(HAND_PATH[h].outline, true),
+    ...HAND_PATH[h].inner.flatMap(p => dotsAlong(p, false))
+  ];
+}
 const led = $("led"), lctx = led.getContext("2d");
 function drawHand(hand, brightness = 1) {
   shownHand = hand;
-  const N = 16, cell = led.width / N, r = cell * 0.30;
-  lctx.clearRect(0, 0, led.width, led.height);
-  /* 消えているドットをうっすら */
-  lctx.fillStyle = "rgba(255,80,60,.07)";
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    lctx.beginPath(); lctx.arc((x + .5) * cell, (y + .5) * cell, r * 0.8, 0, 6.2832); lctx.fill();
-  }
-  for (const [x, y] of OUTLINE[hand]) {
-    const cx = (x + .5) * cell, cy = (y + .5) * cell;
+  const W = led.width, scale = W / 101, r = W * 0.0092;
+  lctx.clearRect(0, 0, W, led.height);
+  for (const [x, y] of HAND_DOTS[hand]) {
+    const cx = (x + 1.5) * scale, cy = (y + 1) * scale;
     lctx.beginPath(); lctx.arc(cx, cy, r, 0, 6.2832);
-    lctx.fillStyle = `rgba(255,${Math.round(34 + 40 * brightness)},26,${0.45 + 0.55 * brightness})`;
-    lctx.shadowColor = "rgba(255,45,30,.95)"; lctx.shadowBlur = 15 * brightness;
+    lctx.fillStyle = `rgba(255,${Math.round(30 + 42 * brightness)},24,${0.5 + 0.5 * brightness})`;
+    lctx.shadowColor = "rgba(255,45,30,.95)"; lctx.shadowBlur = 9 * brightness;
     lctx.fill();
   }
   lctx.shadowBlur = 0;
 }
-drawHand("pa", 0.8);
+drawHand("pa", 0.9);
 
 /* 手の切り替えアニメーション
    本物の特徴：じゃーんけーんの待ち時間中、ずっとグーチョキパーが繰り返される */
@@ -588,7 +572,7 @@ async function insertMedal() {
   state = "waitHand"; aikoStreak = 0; refreshButtons();
   setMessage("じゃーん けーん");
   speak("ジャーン、ケーン");
-  startHandCycle(170, 1);          // 待ち時間中ずっとグーチョキパー
+  startHandCycle(90, 1);          // 待ち時間中ずっとグーチョキパー
 }
 function decideOutcome() {
   if (forced) { const f = forced; forced = null; return f; }
@@ -625,7 +609,7 @@ async function playHand(playerHand) {
     state = "waitHand"; refreshButtons();
     setMessage("あーい こーで");
     speak("アーイ、コーデ");
-    startHandCycle(170, 1);        // あいこの待ち時間も繰り返し
+    startHandCycle(90, 1);        // あいこの待ち時間も繰り返し
     return;
   }
   aikoStreak = 0;
