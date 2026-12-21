@@ -89,53 +89,215 @@ function pick(r,arr){return arr[Math.floor(r()*arr.length)];}
 function shuffle(r,arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function ri(r,min,max){return min+Math.floor(r()*(max-min+1));}
 
-// ---------- content pools ----------
-const SITE_NAMES=['ほしぞら通信','ゆめかわ☆ぱらだいす','管理人の秘密基地','ねこのしっぽ亭','月夜の図書室','どきどき☆同盟','青空日記','ぷち☆へぶん','黒猫カフェ','さくら色の部屋','深夜の独り言','疾風の紫猫','†漆黒の薔薇園†','あくあ☆まりん','素材屋405番地風','脳内診断メーカー','ポエムの小部屋','ギャル☆デコ部屋','8bit冒険記','和風茶屋・月見亭','星屑ギャラリー','秘密結社☆本部','ほのぼの牧場','電脳神社','ゆめうつつ堂','キラキラ☆工房'];
-const ADMINS=['管理人ゆき','ねこ店長','☆みーちゃん☆','月詠','ぽん太','管理人K','さくら','ほしぞら','ゆう','黒猫','疾風の紫猫','†薔薇姫†','あーちゃん','素材屋店主','診断士','ポエマー','☆GAL☆','勇者レベル3','茶屋の女将','絵師見習い'];
-const HITOKOTO=['ようこそ！ゆっくりしていってね♪','更新しました！BBSに足跡残してね☆','キリ番踏んだら報告してね！','相互リンク募集中です♪','工事中のページがあります…','拍手ありがとうございます！','隠しページ、見つけられるかな？','since 2003、細々と運営中','トップ絵更新しました！','100の質問に答えてみたよ','相互リンク先様、募集中☆','日記更新！拍手レス書いたよ','素材、使ったら一報ください','右クリックは禁止ですよ！','直リン禁止！約束だよ','カキコ逃げ禁止ですよ～','お絵かきBBS、描いてってね','ランキング参加中！応援してね','メールフォーム設置しました','足跡帳に名前残してね♪'];
-const LINK_SETS=[
- ['BBS（掲示板）','拍手ボタン','管理人プロフィール','日記','リンク集','お絵かき掲示板','足跡帳','秘密の部屋'],
- ['TOP','PROFILE','DIARY','GALLERY','BBS','LINK','MAIL','SECRET'],
- ['トップ','自己紹介','更新履歴','イラスト','小説','掲示板','リンク','メール'],
- ['HOME','ABOUT','WORKS','BLOG','CLAP','LINKS','CONTACT'],
- ['入口','管理人室','素材置き場','同盟','ランキング','拍手','裏口'],
- ['★日記★','★イラスト★','★占い★','★BBS★','★リンク★','★拍手★'],
-];
-const BADGES=['直リン禁止','右クリック禁止','工事中','相互リンク募集中','キリ番報告してね','リンクフリー','無断転載禁止','IE6推奨','Made with Notepad','800x600推奨','トップ以外ブクマ禁止','拍手してね','素材直リン禁止','カキコ逃げ禁止','NEW!','更新中'];
-const WELCOMES=['★ ようこそ！ ★','☆ Welcome ☆','★ いらっしゃいませ ★','☆ ゆっくりしてってね ☆','† ようこそ †','☆彡 Welcome 彡☆','★ おいでませ ★'];
-const FOOTERS=['Copyright (c) 管理人 All Rights Reserved.','無断転載禁止です','推奨環境：Internet Explorer 6.0','800x600以上でご覧ください','リンクは自由ですが一報ください','Since 2003 / 管理人','このサイトはリンクフリーです','転載・直リンはご遠慮ください'];
-const NOTICES=[
- ['★お知らせ★','トップ絵を更新しました！','相互リンク募集中です♪'],
- ['注意書き','直リン・無断転載は禁止です','キリ番はBBSへ報告してね'],
- ['更新情報','日記とイラストを更新！','拍手ありがとうございます'],
- ['管理人より','工事中のページがあります','ゆっくりしていってね☆'],
- ['お願い','カキコ逃げは禁止ですよ～','足跡残してくれると嬉しいな'],
- ['同盟参加中','☆ねこ好き同盟☆','☆星空同盟☆ 参加中！'],
-];
-const UPDATE_POOL=['トップ絵更新しました','日記更新','イラスト3枚追加','BBSに返信しました','拍手レス書きました','リンク集に2件追加','プロフィール更新','素材を10点追加','小説の続きをUP','100の質問に回答','デザインをプチ改装','カウンター7777突破！','お礼絵を差し替え','工事中ページを公開','同盟バナーを追加','診断コンテンツ追加'];
-const BBS_POOL=[
- ['名無しさん','はじめまして！素敵なサイトですね☆'],
- ['常連A','キリ番踏みました！報告です！'],
- ['通りすがり','相互リンク貼らせてもらいました♪'],
- ['管理人','カキコありがとう！また来てね'],
- ['ねこ好き','トップ絵かわいいです…！'],
- ['名無しさん','隠しページ見つけました（笑）'],
- ['常連B','拍手100回押しました！'],
- ['旅人','足跡残していきます～'],
-];
-const PROFILE_POOL=[
- ['名前','{admin}'],['趣味','お絵かき・音楽鑑賞'],['好きなもの','ねこ・星空・甘いもの'],
- ['苦手なもの','早起き'],['PC','自作PC / Windows XP'],['回線','ADSL 12M'],
- ['一言','{hito}'],['同盟','ねこ好き同盟'],['推し','秘密です☆'],
- ['血液型','B型'],['誕生日','ひみつ'],['座右の銘','継続は力なり'],
-];
-const BANNER_LABELS=['素敵サイト様','相互リンク','同盟','ランキング','素材屋さん','お友達','推しサイト','姉妹サイト','応援中','リンク集','BBS','拍手'];
-const DIAG_CHARS='愛夢星月猫金悩食眠友恋運力心空海花雪雨光闇'.split('');
-const UNDER_SITES=['裏・電脳神社','深夜2時の掲示板','都市伝説資料室','閲覧注意＊倉庫','地下図書館','真実の扉','廃墟探索記録','裏口はこちら','電脳裏路地','秘密の実験室'];
-const UNDER_ADMINS=['管理人','名無しの管理人','地下住人','夜更かし','観測者','裏管理人'];
-const UNDER_HITO=['ここから先は自己責任で…','閲覧注意。苦手な方は戻ってください','更新は不定期です','裏ページへの入口はどこかにあります','アクセス解析中…','このサイトはリンクフリーではありません','噂の真相を追っています','深夜にだけ更新します'];
-const UNDER_TOPICS=['都市伝説ファイル No.13','廃墟に残された手記','深夜のラジオの怪音','消えた掲示板の記録','裏ページのパスワードについて','管理人の独り言','閲覧注意：写真置き場','噂検証ログ'];
-const FACE=['(^o^)','(>_<)','(*´ω`*)','m(_ _)m','(^_^)/','(T_T)','☆彡','♪','♥','★'];
+// ---------- content pools & generators ----------
+// 固定リストの丸暗記抽選だとすぐ既視感が出るので、部品の組み合わせ生成を主にする。
+const SCENE=['月夜','星空','青空','深夜','夕焼け','雨上がり','雪原','深海','森の奥','屋上','路地裏','港町','山あい','砂漠','雲の上','地下室','温室','灯台','駅前','縁側','水族館','喫茶店','雑貨屋','桜並木','竹林','温泉街','商店街','河原','丘の上','島影','霧の朝','星降る夜','月明かり','潮騒','木漏れ日','蛍の里','雪解け','夏の終わり','秋の夕暮れ','春の小径'];
+const PLACE=['図書室','亭','堂','屋','部屋','通信','日記','工房','研究所','観測所','資料室','同盟','本部','支部','製作所','案内所','待合室','休憩所','秘密基地','アトリエ','ギャラリー','カフェ','茶屋','書房','実験室','放送局','掲示板','倉庫','神社','城','塔','島','駅','港','市場','劇場','サーカス','牧場','天文台','水族館','郵便局','診療所','灯台','温室','書店','食堂','旅館','工務店','写真館','音楽室','美術室','保健室','放送室','資料館','記念館','展望台','待合所','集会所'];
+const THING=['ねこ','星屑','月明かり','桜','夢','秘密','手紙','鍵','地図','時計','ランプ','硝子','貝殻','羽根','雫','雪','虹','風','波','花','本','絵の具','オルゴール','望遠鏡','万華鏡','切符','瓶','傘','靴','帽子','眼鏡','糸','鈴','石','砂','泡','煙','影','光','音','匂い','リボン','いちご','抹茶','風鈴','提灯','扇子','湯呑み','薔薇','十字架','人形','燭台','鏡','彗星','流星','回路','信号','暗号','ノイズ','写真','メモ','切手','硬貨','宝石','真珠','珊瑚','琥珀','翡翠','水晶','羽毛','木の実','どんぐり','松ぼっくり','貝','珊瑚礁','灯り','影絵','紙飛行機','風船','シャボン玉','綿菓子','ラムネ','金平糖','マカロン','プリン','キャンディ'];
+const KANA=['ほしぞら','ゆめかわ','ぷち','きらきら','ふわふわ','もこもこ','ぽかぽか','さらさら','どきどき','わくわく','ほのぼの','ゆらゆら','ぴかぴか','くるくる','しとしと','ぱらだいす','へぶん','まりん','さくら','ねこ','うさぎ','ひよこ','くま','ぱんだ','いるか','くらげ','ほたる','つき','ゆき','あめ','かぜ','うみ','そら','はな','ほし','ゆめ','こころ','ひかり','かげ','おと','うた','もも','りんご','いちご','みるく','ぷりん','きゃんでぃ','りぼん','れーす','ふりる','はーと','すたー','むーん','しー','そらいろ','みずいろ','ももいろ','ゆきいろ','ほしあかり','つきあかり','あさやけ','ゆうやけ','しおかぜ','もりかぜ'];
+const EN=['Moonlight','Starlight','Dream','Secret','Crystal','Velvet','Midnight','Sunny','Happy','Little','Magic','Rainbow','Ocean','Forest','Cafe','Atelier','Gallery','Library','Garden','Castle','Planet','Comet','Aurora','Mermaid','Angel','Devil','Panda','Kitten','Sakura','Yume','Hoshi','Tsuki','Sora','Umi','Kaze','Hana','Milk','Candy','Ribbon','Pearl','Coral','Amber','Jade','Opal','Ruby','Topaz','Willow','Maple','Clover','Daisy','Lily','Rose','Violet','Iris','Jasmine'];
+const ADJ=['疾風','月影','蒼い','眠れる','忘れられた','小さな','大きな','透明な','真夜中の','朝焼けの','雨の日の','雪の日の','風の','星の','月の','海の','森の','砂の','硝子の','鉄の','銀の','金の','黒い','白い','赤い','青い','紫の','緑の','桃色の','水色の','蜂蜜色の','琥珀色の','翡翠色の','珊瑚色の','深海の','天空の','地下の','秘密の','幻の','永遠の','刹那の','静かな','賑やかな','眠い','夢見る','歌う','踊る','笑う','泣く','怒る','照れる'];
+const ANIMAL=['猫','狐','狼','兎','鴉','龍','熊','鹿','梟','鯨','海月','蝶','蛍','亀','馬','鳥','魚','羊','山羊','狸','鼠','蛇','蛙','蝙蝠','孔雀','白鳥','金魚','熱帯魚','子猫','黒猫','白猫','三毛猫','柴犬','子犬','小鳥','文鳥','インコ','金魚鉢'];
+const COLOR=['紫','蒼','紅','白','黒','金','銀','翠','桃','藍','緋','碧','琥珀','珊瑚','翡翠','真珠','瑠璃','群青','藤','桜','若草','山吹','桔梗','撫子'];
+const FLAVOR_EXTRA={
+ cute:{scene:['いちご畑','お菓子の国','マカロン屋','リボン屋','レース工房','ミルク畑','キャンディ城','プリン山'],thing:['リボン','いちご','マカロン','プリン','キャンディ','ミルク','ハート','フリル','レース','金平糖']},
+ wa:{scene:['月見','桜並木','竹林','縁側','神社','温泉','宿場町','茶屋通り'],thing:['抹茶','和菓子','扇子','風鈴','提灯','手ぬぐい','湯呑み','座布団','団子','羊羹']},
+ gothic:{scene:['薔薇園','古城','墓地','修道院','地下室','塔','礼拝堂','書庫'],thing:['薔薇','十字架','棺','蝙蝠','人形','燭台','鍵','鏡','黒百合','茨']},
+ space:{scene:['銀河','惑星','彗星','宇宙港','月面','星雲','軌道上','天文台'],thing:['彗星','惑星','流星','望遠鏡','ロケット','衛星','星屑','月石']},
+ cyber:{scene:['電脳','回路','仮想空間','サーバー室','電波塔','地下回線','端末室'],thing:['回路','信号','端末','暗号','ノイズ','データ','電波','記録']},
+ plain:{scene:['青空','商店街','公民館','学校','公園','駅前','河原','坂道'],thing:['日記','手紙','写真','メモ','地図','切符','時刻表','掲示板']},
+ under:{scene:['地下','裏路地','廃墟','深夜','倉庫','実験室','地下図書館','電脳裏路地'],thing:['噂','真相','記録','扉','鍵','影','声','写真','手記','実験']},
+};
+const FLAVOR_OF={neon:'cyber',pastel:'cute',wafuu:'wa',space:'space',white:'plain',retroblue:'plain',gothic:'gothic',natural:'wa',gal:'cute',cyber:'cyber',pixel:'cyber',marine:'cute',sakura:'cute',poem:'wa',underground:'under'};
+function flavorWords(flavor){
+  const ex=FLAVOR_EXTRA[flavor]||{scene:[],thing:[]};
+  return {scene:SCENE.concat(ex.scene,ex.scene),thing:THING.concat(ex.thing,ex.thing)};
+}
+const DIAG_TOPICS=['脳内','恋愛','性格','運勢','前世','相性','金運','猫度','オタク度','厨二病','ゆめかわ度','アングラ度','深夜度','甘党度','方向音痴度','集中力','女子力','男子力','癒し度','危険度','推し活','眠気','食欲','物欲','承認欲求','引きこもり度','夜更かし度','方向感覚','記憶力','妄想力'];
+function genSite(r,flavor,layout){
+  if(layout==='diagnosis'&&r()<0.7){
+    return pick(r,[
+      ()=>pick(r,DIAG_TOPICS)+pick(r,['診断メーカー','診断','チェック','判定','メーカー','占い','テスト','診断室','研究所']),
+      ()=>pick(r,DIAG_TOPICS)+'度'+pick(r,['チェック','診断','判定']),
+      ()=>'あなたは'+pick(r,ANIMAL)+'タイプ？',
+      ()=>pick(r,['脳内','心の中','頭の中'])+'の'+pick(r,THING)+'診断',
+    ])();
+  }
+  if(flavor==='under'&&r()<0.75){
+    return pick(r,[
+      ()=>pick(r,['裏・','地下','深夜','閲覧注意＊',''])+pick(r,['電脳神社','掲示板','資料室','倉庫','図書館','実験室','裏路地','観測所','記録室','保管庫']),
+      ()=>pick(r,['都市伝説','廃墟探索','噂検証','真相','深夜2時'])+pick(r,['資料室','記録','ログ','ファイル','掲示板','倉庫']),
+      ()=>pick(r,['真実の扉','裏口はこちら','秘密の実験室','消えた掲示板','深夜のラジオ','地下住人の部屋','観測記録','閲覧注意の倉庫']),
+      ()=>pick(r,ADJ)+pick(r,['扉','鍵','影','声','記録','噂'])+pick(r,['資料室','倉庫','記録室','']),
+    ])();
+  }
+  const fw=flavorWords(flavor);
+  const patterns=[
+    ()=>pick(r,fw.scene)+'の'+pick(r,PLACE),
+    ()=>pick(r,fw.thing)+'の'+pick(r,fw.thing)+pick(r,['亭','堂','屋','工房','部屋','通信']),
+    ()=>pick(r,KANA)+pick(r,['☆','・','×','＊'])+pick(r,KANA),
+    ()=>pick(r,KANA)+pick(r,['亭','堂','屋','通信','日記','部屋','工房','同盟']),
+    ()=>pick(r,EN)+' '+pick(r,PLACE),
+    ()=>pick(r,EN)+' '+pick(r,KANA),
+    ()=>'Cafe '+pick(r,EN),
+    ()=>pick(r,ADJ)+pick(r,fw.thing)+pick(r,PLACE),
+    ()=>{const sym=pick(r,['†','☆','＊','◆']);return sym+pick(r,ADJ)+pick(r,fw.thing)+sym;},
+    ()=>pick(r,['和風','洋風','南国','北国','下町','港町','山里','都会','田舎','島の'])+pick(r,['茶屋','食堂','雑貨屋','書店','旅館','工房','喫茶','売店'])+'・'+pick(r,fw.scene)+pick(r,['亭','堂','屋']),
+    ()=>pick(r,fw.thing)+'と'+pick(r,fw.thing)+'の'+pick(r,PLACE),
+    ()=>pick(r,ANIMAL)+'がいる'+pick(r,PLACE),
+    ()=>pick(r,fw.thing)+'を集める'+pick(r,PLACE),
+    ()=>'深夜'+ri(r,0,4)+'時の'+pick(r,PLACE),
+    ()=>pick(r,fw.thing)+'の'+pick(r,['記録','手紙','地図','約束','秘密','噂','歌','夢','日記','通信']),
+    ()=>pick(r,['秘密結社','同盟','研究所','観測所','製作委員会','保存会','愛好会'])+'☆'+pick(r,fw.thing),
+    ()=>pick(r,fw.thing)+ri(r,2,99)+'番地',
+    ()=>pick(r,PLACE)+ri(r,1,99)+'号室',
+    ()=>pick(r,fw.scene)+'・'+pick(r,fw.thing)+pick(r,PLACE),
+    ()=>pick(r,['ようこそ','いらっしゃい','おいでませ'])+' '+pick(r,fw.thing)+pick(r,PLACE),
+    ()=>pick(r,EN)+' '+pick(r,EN),
+    ()=>pick(r,KANA)+'の'+pick(r,PLACE),
+    ()=>pick(r,ADJ)+pick(r,ANIMAL)+'の'+pick(r,PLACE),
+    ()=>pick(r,COLOR)+'の'+pick(r,fw.thing)+pick(r,PLACE),
+  ];
+  let name='';
+  for(let i=0;i<6;i++){name=pick(r,patterns)();if(name.length<=18)break;}
+  return name.slice(0,20);
+}
+const NAME_KANA=['ゆき','さくら','みー','ぽん','あー','ゆう','ほし','つき','そら','うみ','かぜ','はな','ゆめ','もも','りん','れん','かい','ひかり','かげ','しずく','ほたる','つばさ','かなで','しおり','あおい','みどり','あかり','ゆら','のあ','るな','せな','りお','めい','ゆい','あい','まい','れい','しん','けん','たく','ひろ','かず','だい','しょう','りょう','ゆうた','けいた','もこ','ぴよ','くま','ねこ','うさ','しか','とり','さかな','くじら','いるか'];
+const NAME_KANJI=['月詠','星野','雪村','桜井','海野','風間','森下','雨宮','白鳥','黒崎','青山','赤城','緑川','金森','銀河','夢野','影山','光井','霧島','波多野','空木','花園','月島','星宮','雪野','雨音','風音','海月','蛍火','朝霧','夕凪','潮音','木漏れ日','星屑','月影','雪月','花月','風月','海月','空蝉'];
+const HANDLE_EN=['yuki','sora','moko','pon','kaze','hoshi','tsuki','yume','neko','mimi','runa','aoi','kai','ren','mei','yui','noa','sena','rio','luna','star','moon','cat','fox','owl','bear','piyo','kuma','usa','shika','tori','sakana','kujira','iruka','hotaru','shizuku','tsubasa','kanade','shiori','akari'];
+const ROLE=['店長','女将','所長','館長','博士','先生','隊長','団長','委員長','管理人','絵師','詩人','占い師','診断士','素材屋','番人','守り人','観測員','配達員','案内人','書記','会計','広報','相談役','見習い','助手'];
+function genAdmin(r,flavor){
+  if(flavor==='under'){
+    return pick(r,[
+      ()=>pick(r,['管理人','名無しの管理人','裏管理人','地下住人','夜更かし','観測者','記録係','案内人','門番','監視員']),
+      ()=>pick(r,['管理人','観測者','記録係'])+ri(r,1,99),
+      ()=>pick(r,HANDLE_EN)+'_'+ri(r,10,999),
+      ()=>pick(r,ADJ)+pick(r,ANIMAL),
+    ])();
+  }
+  const patterns=[
+    ()=>pick(r,NAME_KANA)+pick(r,['ちゃん','さん','たん','☆','','☆彡']),
+    ()=>'☆'+pick(r,NAME_KANA)+'☆',
+    ()=>'†'+pick(r,NAME_KANJI)+'†',
+    ()=>pick(r,['疾風','月影','蒼天','紅蓮','白夜','黒曜','銀翼','金環','翠嵐','緋天','紫電','青嵐','白銀','漆黒','深紅','蒼穹'])+'の'+pick(r,COLOR)+pick(r,ANIMAL),
+    ()=>pick(r,COLOR)+pick(r,ANIMAL),
+    ()=>pick(r,ADJ)+pick(r,ANIMAL),
+    ()=>pick(r,NAME_KANJI),
+    ()=>pick(r,NAME_KANJI)+pick(r,ROLE),
+    ()=>pick(r,ANIMAL)+pick(r,ROLE),
+    ()=>pick(r,NAME_KANA)+pick(r,ROLE),
+    ()=>'管理人'+pick(r,['K','Y','S','M','A','R','T','H','N','W'])+pick(r,['','☆','']),
+    ()=>'管理人'+pick(r,NAME_KANA),
+    ()=>pick(r,HANDLE_EN)+pick(r,['','☆','_☆','*','_'])+ (r()<0.5?ri(r,1,999):''),
+    ()=>pick(r,THING)+pick(r,ROLE),
+    ()=>pick(r,['絵師','詩人','占い師','診断士','素材屋','茶屋の女将','ねこ店長','勇者','魔法使い','錬金術師'])+pick(r,['見習い','','レベル'+ri(r,1,99)]),
+    ()=>pick(r,NAME_KANA)+'＠'+pick(r,PLACE),
+  ];
+  let name='';
+  for(let i=0;i<6;i++){name=pick(r,patterns)();if(name.length<=14)break;}
+  return name.slice(0,16);
+}
+const HITO_BODY=['BBSに足跡残してね','キリ番踏んだら報告してね','相互リンク募集中です','拍手ありがとうございます','隠しページ探してみてね','トップ絵を変えました','日記を書きました','素材を追加しました','リンク集を整理しました','プロフィールを更新しました','お絵かきBBS描いてってね','ランキング応援してね','メールフォーム設置しました','足跡帳に名前残してね','工事中のページがあります','同盟バナーを貼りました','診断コンテンツ追加しました','ギャラリーに新作UP','小説の続きを書きました','100の質問に答えました','お礼絵を差し替えました','カウンター突破ありがとう','常連さん募集中','初めての方は注意書きを読んでね','直リンは禁止ですよ','右クリックは禁止です','カキコ逃げは禁止ですよ','素材を使ったら一報ください','リンクは自由ですが一報ください','深夜に更新することが多いです','ゆっくりしていってね','お茶でもどうぞ','管理人は留守にしています','更新は不定期です','相互リンク先様募集中','拍手レス書きました','キリ番リクエスト受付中','同盟参加中です','素材屋さんありがとう','BBSに返信しました'];
+const UNDER_HITO_BODY=['ここから先は自己責任で','閲覧注意。苦手な方は戻ってください','更新は不定期です','裏ページへの入口はどこかにあります','アクセス解析中','このサイトはリンクフリーではありません','噂の真相を追っています','深夜にだけ更新します','記録を残しています','無断転載は禁止です','パスワードは掲示板のどこかに','管理人は留守です','警告：自己責任でご覧ください','真相は闇の中です','新しい記録を追加しました'];
+function genHito(r,flavor){
+  const body=flavor==='under'?UNDER_HITO_BODY:HITO_BODY;
+  const opener=flavor==='under'?pick(r,['','警告：','注意：','']):pick(r,['ようこそ！','いらっしゃいませ♪','更新しました！','お知らせです☆','久しぶりの更新！','','','','★','☆彡']);
+  const end=flavor==='under'?pick(r,['…','。','']):pick(r,['♪','☆','！','…','☆彡','(^o^)','']);
+  return (opener+pick(r,body)+end).slice(0,60);
+}
+function genWelcome(r){
+  const deco=pick(r,[['★ ',' ★'],['☆ ',' ☆'],['† ',' †'],['☆彡 ',' 彡☆'],['◆ ',' ◆'],['♥ ',' ♥'],['',''],['＊ ',' ＊']]);
+  return deco[0]+pick(r,['ようこそ','Welcome','いらっしゃいませ','ゆっくりしてってね','おいでませ','はじめまして','こんにちは','お待ちしてました','よく来たね','のんびりしてね'])+deco[1];
+}
+function genFooter(r,since){
+  return pick(r,[
+    ()=>'Copyright (c) 管理人 All Rights Reserved.',
+    ()=>'無断転載禁止です',
+    ()=>'推奨環境：Internet Explorer '+pick(r,[5,6,6,7]),
+    ()=>pick(r,['800x600','1024x768','800x600'])+'以上でご覧ください',
+    ()=>'リンクは自由ですが一報ください',
+    ()=>'Since '+since+' / 管理人',
+    ()=>'このサイトはリンクフリーです',
+    ()=>'転載・直リンはご遠慮ください',
+    ()=>'Since '+since+'　細々と運営中',
+    ()=>'管理人へのメールはメールフォームから',
+    ()=>'相互リンク募集中です',
+    ()=>'キリ番報告はBBSへお願いします',
+  ])();
+}
+const NOTICE_TITLES=['★お知らせ★','注意書き','更新情報','管理人より','お願い','同盟参加中','お知らせ','連絡事項','掲示板より','管理人日記','近況報告','大事なお知らせ'];
+const NOTICE_LINES=['トップ絵を更新しました！','相互リンク募集中です♪','直リン・無断転載は禁止です','キリ番はBBSへ報告してね','日記とイラストを更新！','拍手ありがとうございます','工事中のページがあります','ゆっくりしていってね☆','カキコ逃げは禁止ですよ～','足跡残してくれると嬉しいな','☆ねこ好き同盟☆参加中','☆星空同盟☆参加中！','素材を追加しました','リンク集を整理しました','プロフィールを更新しました','診断コンテンツ追加しました','ギャラリーに新作UPしました','小説の続きを書きました','100の質問に答えました','お礼絵を差し替えました','常連さん募集中です','初めての方は注意書きをどうぞ','深夜に更新することが多いです','管理人は留守にしています'];
+function genNotice(r){
+  const lines=shuffle(r,NOTICE_LINES);
+  return [pick(r,NOTICE_TITLES),lines[0],lines[1]];
+}
+const UPDATE_FIXED=['トップ絵更新しました','日記更新','BBSに返信しました','拍手レス書きました','リンク集に2件追加','プロフィール更新','素材を10点追加','小説の続きをUP','100の質問に回答','デザインをプチ改装','カウンター突破！','お礼絵を差し替え','工事中ページを公開','同盟バナーを追加','診断コンテンツ追加','ギャラリー整理','リンク切れ修正','注意書きを更新','メールフォーム設置','足跡帳を設置'];
+function genUpdates(r){
+  const texts=new Set();
+  while(texts.size<8){
+    texts.add(r()<0.5?pick(r,UPDATE_FIXED):
+      pick(r,['イラスト','素材','日記','小説','写真','バナー','リンク','診断','占い','プロフィール','ギャラリー','掲示板','同盟','ランキング'])+
+      pick(r,['更新','追加','をUP','を差し替え','を整理','に'+ri(r,2,20)+'点追加','を'+ri(r,2,10)+'枚追加']));
+  }
+  return [...texts].slice(0,ri(r,5,8)).map(u=>{
+    const d=new Date(2003+ri(r,0,5),ri(r,0,11),ri(r,1,28));
+    return {date:d.getFullYear()+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0'),text:u};
+  }).sort((a,b)=>b.date.localeCompare(a.date));
+}
+const BBS_NAMES=['名無しさん','常連A','通りすがり','ねこ好き','常連B','旅人','訪問者','ROM専','管理人','同盟員','素材屋さん','絵描きさん','診断好き','深夜組','朝組','キリ番ハンター','足跡係','拍手係','リンク先様','姉妹サイト様','応援団','見習い','先輩','後輩','先生','博士','隊長','団長'];
+const BBS_COMMENTS=['はじめまして！素敵なサイトですね☆','キリ番踏みました！報告です！','相互リンク貼らせてもらいました♪','カキコありがとう！また来てね','トップ絵かわいいです…！','隠しページ見つけました（笑）','拍手100回押しました！','足跡残していきます～','更新楽しみにしてます！','素材お借りしました！','診断やってみました！','ギャラリー素敵でした☆','日記読みました！','同盟バナー貼りました♪','ランキング応援してます！','お絵かきBBS描きました！','リンク集から来ました','常連になります！','管理人さん元気ですか？','深夜に失礼します…','朝一で来ました！','キリ番逃しました…','次こそキリ番踏みます！','お礼絵ありがとうございます','プロフィール見ました！','小説の続き待ってます','占い当たってました！','素材屋さん紹介ありがとう','BBS賑わってますね☆','また遊びに来ます♪'];
+function genBbs(r){
+  const names=shuffle(r,BBS_NAMES),comments=shuffle(r,BBS_COMMENTS);
+  return Array.from({length:ri(r,4,6)},(_,i)=>[names[i],comments[i]]);
+}
+const PROFILE_VALUES={
+ '趣味':['お絵かき・音楽鑑賞','読書・散歩','ゲーム・映画鑑賞','写真・旅行','料理・園芸','天体観測','同人活動','サイト巡り','カラオケ','釣り'],
+ '好きなもの':['ねこ・星空・甘いもの','紅茶・本・雨の音','海・風・夕焼け','桜・月・和菓子','星・夢・秘密','音楽・映画・旅行','写真・手紙・切手','甘いもの・昼寝'],
+ '苦手なもの':['早起き','虫','辛いもの','人混み','締切','計算','寒さ','暑さ'],
+ 'PC':['自作PC / Windows XP','Windows Me','Windows 2000','Mac OS 9','家族共用PC','ノートPC'],
+ '回線':['ADSL 12M','ADSL 8M','光回線','ISDN','ダイヤルアップ','CATV'],
+ '同盟':['ねこ好き同盟','星空同盟','甘党同盟','夜更かし同盟','素材屋同盟','診断同盟','同人同盟'],
+ '推し':['秘密です☆','内緒です','聞かないでください','同盟参照','プロフィール参照'],
+ '血液型':['A型','B型','O型','AB型','ひみつ'],
+ '誕生日':['ひみつ','春','夏','秋','冬','キリ番の日'],
+ '座右の銘':['継続は力なり','一期一会','七転び八起き','笑う門には福来る','明日は明日の風が吹く','好きこそ物の上手なれ'],
+};
+function genProfile(r){
+  const rows=[['名前','{admin}'],['一言','{hito}']];
+  Object.keys(PROFILE_VALUES).forEach(k=>rows.push([k,pick(r,PROFILE_VALUES[k])]));
+  return shuffle(r,rows).slice(0,ri(r,5,7));
+}
+const BANNER_FIXED=['素敵サイト様','相互リンク','同盟','ランキング','素材屋さん','お友達','推しサイト','姉妹サイト','応援中','リンク集','BBS','拍手','日記','ギャラリー','占い','診断','掲示板','足跡帳','メール','プロフィール'];
+function genBannerLabels(r){
+  const labels=new Set();
+  while(labels.size<8){
+    labels.add(r()<0.6?pick(r,BANNER_FIXED):
+      pick(r,['素敵','相互','姉妹','応援','推し','お友達','同盟','素材','ランキング','リンク','掲示板','拍手','日記','ギャラリー','占い','診断'])+
+      pick(r,['サイト様','リンク','集','','部屋','広場','同盟','屋さん']));
+  }
+  return [...labels].slice(0,ri(r,4,8));
+}
+const LINK_WORDS_JP=['BBS（掲示板）','拍手ボタン','管理人プロフィール','日記','リンク集','お絵かき掲示板','足跡帳','秘密の部屋','トップ','自己紹介','更新履歴','イラスト','小説','掲示板','リンク','メール','入口','管理人室','素材置き場','同盟','ランキング','拍手','裏口','占い','診断','ギャラリー','プロフィール','注意書き','メールフォーム','同盟一覧'];
+const LINK_WORDS_EN=['TOP','PROFILE','DIARY','GALLERY','BBS','LINK','MAIL','SECRET','HOME','ABOUT','WORKS','BLOG','CLAP','LINKS','CONTACT','ENTER','MENU','NEWS','PHOTO','NOVEL','ILLUST','FORTUNE'];
+function genLinks(r){
+  const style=ri(r,0,4);
+  if(style===0)return shuffle(r,LINK_WORDS_EN).slice(0,ri(r,4,7));
+  if(style===1)return shuffle(r,LINK_WORDS_JP).slice(0,ri(r,4,7)).map(l=>'★'+l.replace(/（.*）/,'')+'★');
+  if(style===2)return shuffle(r,LINK_WORDS_JP).slice(0,ri(r,4,7));
+  if(style===3)return shuffle(r,LINK_WORDS_EN.concat(LINK_WORDS_JP.slice(0,10))).slice(0,ri(r,4,7));
+  return shuffle(r,['入口','管理人室','素材置き場','同盟','ランキング','拍手','裏口','秘密の部屋','足跡帳','注意書き']).slice(0,ri(r,4,7));
+}
+const BADGES=['直リン禁止','右クリック禁止','工事中','相互リンク募集中','キリ番報告してね','リンクフリー','無断転載禁止','IE6推奨','Made with Notepad','800x600推奨','トップ以外ブクマ禁止','拍手してね','素材直リン禁止','カキコ逃げ禁止','NEW!','更新中','同盟参加中','ランキング参加中','素材屋さんありがとう','BBS賑わってます','常連募集中','足跡残してね','診断やってみてね','占い更新中','ギャラリー更新中','日記更新中','小説連載中','お絵かきBBSあります','メールフォームあります','注意書き必読','初めての方はこちら','管理人留守中','深夜更新多め','相互リンク先様募集中','キリ番リクエスト受付中','拍手レス書いてます'];
+const DIAG_CHARS='愛夢星月猫金悩食眠友恋運力心空海花雪雨光闇甘辛苦楽笑泣怒照秘密鍵扉影音歌詩絵本手紙切符時計鏡鈴石砂泡煙風波虹雫羽根貝殻硝子'.split('');
+function genUnderTopics(r){
+  const topics=new Set();
+  while(topics.size<5){
+    topics.add(pick(r,['都市伝説','廃墟','深夜のラジオ','消えた掲示板','裏ページ','管理人','噂','写真','手記','実験','地下図書館','電脳裏路地','真実の扉','秘密の実験室','閲覧注意＊倉庫'])+
+      pick(r,['ファイル','記録','ログ','資料','について','の真相','置き場','メモ',' No.'+ri(r,1,99),'']));
+  }
+  return [...topics];
+}
+const FACE=['(^o^)','(>_<)','(*´ω`*)','m(_ _)m','(^_^)/','(T_T)','☆彡','♪','♥','★','(´∀`)','(*^_^*)','(；ω；)','(≧▽≦)','m(__)m'];
 
 // ---------- themes ----------
 const THEMES=[
@@ -186,26 +348,24 @@ function buildDesign(s){
   let counter;
   if(r()<0.35){const base=pick(r,[1000,5000,10000,7777,12345,30000,100000,4444,20000]);counter=base+ri(r,-3,3);}
   else counter=100+Math.floor(r()*90000);
-  const linkSet=pick(r,LINK_SETS);
-  const updates=shuffle(r,UPDATE_POOL).slice(0,ri(r,5,8)).map((u,i)=>{
-    const d=new Date(2003+ri(r,0,5),ri(r,0,11),ri(r,1,28));
-    return {date:(d.getFullYear())+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0'),text:u};
-  }).sort((a,b)=>b.date.localeCompare(a.date));
+  const updates=genUpdates(r);
+  const since=2001+ri(r,0,6);
+  const flavor=FLAVOR_OF[theme.name]||'plain';
   const galleryColors=Array.from({length:12},()=>pick(r,theme.title.concat([theme.accent,theme.accent2,theme.sub])));
   return {
     theme, layout, decoKind, deco, bgDots, matrixCols, counter,
     pattern: pick(r,theme.patterns),
     font: pick(r,theme.fonts),
-    site: theme.name==='underground'?pick(r,UNDER_SITES):pick(r,SITE_NAMES), admin: theme.name==='underground'?pick(r,UNDER_ADMINS):pick(r,ADMINS), hito: theme.name==='underground'?pick(r,UNDER_HITO):pick(r,HITOKOTO), underTopics: shuffle(r,UNDER_TOPICS).slice(0,5),
-    welcome: pick(r,WELCOMES), footer: pick(r,FOOTERS), notice: pick(r,NOTICES),
-    links: shuffle(r,linkSet).slice(0,ri(r,4,7)),
+    site: genSite(r,flavor,layout), admin: genAdmin(r,flavor), hito: genHito(r,flavor), underTopics: genUnderTopics(r),
+    welcome: genWelcome(r), footer: genFooter(r,since), notice: genNotice(r),
+    links: genLinks(r),
     badges: shuffle(r,BADGES).slice(0,ri(r,0,5)),
-    bannerLabels: shuffle(r,BANNER_LABELS).slice(0,ri(r,4,8)),
-    updates, bbs: shuffle(r,BBS_POOL).slice(0,ri(r,4,6)),
-    profile: shuffle(r,PROFILE_POOL).slice(0,ri(r,5,7)),
+    bannerLabels: genBannerLabels(r),
+    updates, bbs: genBbs(r),
+    profile: genProfile(r),
     galleryColors, galleryKind: pick(r,['star','heart','moon','sakura','rose','bubble','leaf']),
     diagChars: Array.from({length:24},()=>pick(r,DIAG_CHARS)),
-    since: 2001+ri(r,0,6),
+    since,
     marqueeSpeed: 55+r()*80,
     marqueeTop: r()<0.75, marqueeBottom: r()<0.6,
     titleStyle: pick(r,['rainbow','outline','shadow','bar','plain','rainbow']),
@@ -861,7 +1021,7 @@ function layoutUnderground(t){
   ctx.font='17px '+mono;ctx.fillStyle='#8a8a8a';
   ctx.fillText('管理人：'+c.admin+'　since '+design.since,CX,342);
   ctx.fillStyle='#d8d8d8';ctx.font='18px '+mono;
-  const topics=design.underTopics||UNDER_TOPICS.slice(0,5);
+  const topics=design.underTopics||[];
   topics.forEach((tp,i)=>{
     ctx.textAlign='left';ctx.fillStyle='#33ff66';
     ctx.fillText('> '+tp,72,396+i*34);
@@ -941,8 +1101,28 @@ function applySeed(s,keepEdits){
   if(!keepEdits){edits.site='';edits.admin='';edits.hito='';edits.counter='';}
   syncInputs();
 }
+// 直近に出た文言を避ける（ランダム生成ボタンと初回表示のみ。シード指定・お気に入り呼び戻しは再現優先で回避しない）
+const RECENT_KEY='retro-wallpaper-recent-v1';
+let recent={site:[],admin:[],hito:[],pair:[]};
+try{const saved=JSON.parse(localStorage.getItem(RECENT_KEY));if(saved)recent=Object.assign(recent,saved);}catch(e){}
+function rememberDesign(d){
+  const push=(arr,v,n)=>{const i=arr.indexOf(v);if(i>=0)arr.splice(i,1);arr.unshift(v);arr.length=Math.min(arr.length,n);};
+  push(recent.site,d.site,12);push(recent.admin,d.admin,12);push(recent.hito,d.hito,8);
+  push(recent.pair,d.theme.name+'/'+d.layout,6);
+  try{localStorage.setItem(RECENT_KEY,JSON.stringify(recent));}catch(e){}
+}
+function clashesRecent(d){
+  return recent.site.includes(d.site)||recent.admin.includes(d.admin)||recent.hito.includes(d.hito)
+    ||recent.pair.slice(0,2).includes(d.theme.name+'/'+d.layout);
+}
+function pickFreshSeed(){
+  let cand=Math.floor(Math.random()*1e9),d=buildDesign(cand);
+  for(let i=0;i<80&&clashesRecent(d);i++){cand=Math.floor(Math.random()*1e9);d=buildDesign(cand);}
+  return cand;
+}
 $('btn-random').addEventListener('click',()=>{
-  applySeed(Math.floor(Math.random()*1e9),false);
+  applySeed(pickFreshSeed(),true); // 編集済みテキストは上書きしない
+  rememberDesign(design);
   const ll=LAYOUTS.find(l=>l[0]===design.layout);setStatus('新しいデザインを生成したよ！（'+design.theme.label+'×'+(ll?ll[1]:design.layout)+'）');
 });
 [['in-site','site'],['in-admin','admin'],['in-hito','hito'],['in-counter','counter']].forEach(([id,key])=>{
@@ -1023,7 +1203,8 @@ $('btn-video').addEventListener('click',()=>{
   setTimeout(()=>{try{rec.stop();}catch(e){}},DURATION);
 });
 
-applySeed(seed,false);
+applySeed(pickFreshSeed(),false);
+rememberDesign(design);
 renderFavs();
 requestAnimationFrame(loop);
 </script>
