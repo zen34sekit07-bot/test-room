@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>個人サイト壁紙メーカー</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html,body { margin:0; padding:0; }
+  body {
+    font-family: "Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;
+    background:#000033;
+    background-image: radial-gradient(#ffffff55 1px, transparent 1.6px), radial-gradient(#ffff8855 1px, transparent 1.6px);
+    background-size: 46px 46px, 71px 71px;
+    background-position: 0 0, 23px 31px;
+    color:#fff; min-height:100dvh; padding:8px 10px 14px;
+  }
+  h1 {
+    margin:2px 0 8px; text-align:center; font-size:22px; letter-spacing:1px;
+    background:linear-gradient(90deg,#ff5f6d,#ffc371,#f9f871,#7CFC00,#00cfff,#c77dff,#ff5f6d);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    filter: drop-shadow(1px 1px 0 #000);
+  }
+  .stage { display:flex; justify-content:center; }
+  canvas#cv {
+    height:min(54dvh, 96vw * 1.777); max-width:100%; width:auto; aspect-ratio:9/16;
+    border:4px ridge #c0c0c0; background:#000; display:block;
+  }
+  .row { display:flex; gap:8px; margin-top:10px; }
+  button {
+    font-family:inherit; font-weight:700; cursor:pointer; border-radius:8px;
+    border:3px outset #d8d8d8; background:#c0c0c0; color:#000;
+    padding:12px 6px; font-size:16px; flex:1;
+  }
+  button:active { border-style:inset; transform:translateY(1px); }
+  button:disabled { opacity:.55; }
+  #btn-random {
+    font-size:21px; padding:15px 6px; color:#fff; border-color:#ffe27a;
+    background:linear-gradient(180deg,#ff7eb6,#e6007e);
+    text-shadow:1px 1px 0 #7a0044;
+  }
+  .edits { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
+  label { font-size:13px; font-weight:700; color:#ffff99; display:block; }
+  label.wide { grid-column:1 / -1; }
+  input {
+    width:100%; margin-top:3px; padding:10px; font-size:16px; font-family:inherit;
+    border:3px inset #d8d8d8; border-radius:4px; background:#fff; color:#000;
+  }
+  #status { min-height:22px; margin-top:8px; font-size:14px; color:#aef; text-align:center; }
+  #prog { height:14px; border:2px inset #888; background:#111; display:none; margin-top:4px; }
+  #progbar { height:100%; width:0%; background:repeating-linear-gradient(45deg,#00cfff 0 10px,#0077ff 10px 20px); }
+  #favs { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+  .fav { flex:0 1 auto; font-size:13px; padding:7px 10px; background:#fffacd; }
+  .fav b { color:#c00; margin-left:6px; }
+  .note { font-size:12px; color:#bbc; text-align:center; margin-top:8px; line-height:1.5; }
+</style>
+</head>
+<body>
+<h1>★ 個人サイト壁紙メーカー ★</h1>
+<div class="stage"><canvas id="cv" width="540" height="960"></canvas></div>
+
+<div class="row"><button id="btn-random" type="button">🎲 ランダム生成！</button></div>
+<div class="row">
+  <button id="btn-video" type="button">🎬 動画で保存</button>
+  <button id="btn-png" type="button">🖼 PNG保存</button>
+  <button id="btn-fav" type="button">♥ お気に入り</button>
+</div>
+<div id="prog"><div id="progbar"></div></div>
+<div id="status"></div>
+
+<div class="edits">
+  <label>サイト名<input id="in-site" maxlength="24"></label>
+  <label>管理人名<input id="in-admin" maxlength="16"></label>
+  <label class="wide">ひとこと（流れる文字）<input id="in-hito" maxlength="80"></label>
+  <label>カウンター数字<input id="in-counter" inputmode="numeric" maxlength="9"></label>
+  <label>シード値<input id="in-seed" inputmode="numeric" maxlength="10"></label>
+</div>
+<div id="favs"></div>
+<p class="note">動画は4秒のループ素材だよ。壁紙アプリで「動く壁紙」に設定してね。<br>直リン禁止・右クリック禁止（うそ）</p>
+
+<script>
+'use strict';
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const W = 540, H = 960;
+
+// ---------- seeded RNG ----------
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
+function pick(r,arr){return arr[Math.floor(r()*arr.length)];}
+
+// ---------- content pools ----------
+const SITE_NAMES=['ほしぞら通信','ゆめかわ☆ぱらだいす','管理人の秘密基地','ねこのしっぽ亭','月夜の図書室','どきどき☆同盟','青空日記','ぷち☆へぶん','黒猫カフェ','さくら色の部屋'];
+const ADMINS=['管理人ゆき','ねこ店長','☆みーちゃん☆','月詠','ぽん太','管理人K','さくら','ほしぞら','ゆう','黒猫'];
+const HITOKOTO=['ようこそ！ゆっくりしていってね♪','更新しました！BBSに足跡残してね☆','キリ番踏んだら報告してね！','相互リンク募集中です♪','工事中のページがあります…','拍手ありがとうございます！','隠しページ、見つけられるかな？','since 2003、細々と運営中'];
+const LINKS=['BBS（掲示板）','拍手ボタン','管理人プロフィール','日記','リンク集','お絵かき掲示板','足跡帳','秘密の部屋'];
+const BADGES=['直リン禁止','右クリック禁止','工事中','相互リンク募集中','キリ番報告してね','リンクフリー'];
+const WELCOMES=['★ ようこそ！ ★','☆ Welcome ☆','★ いらっしゃいませ ★','☆ ゆっくりしてってね ☆'];
+const FOOTERS=['Copyright (c) 管理人 All Rights Reserved.','無断転載禁止です','推奨環境：Internet Explorer 6.0','800x600以上でご覧ください'];
+
+const THEMES=[
+ {name:'neon', bg:'#050510', pattern:'stars', ink:'#e8f6ff', sub:'#8fd8ff', accent:'#ff2e88', accent2:'#00e5ff', box:'rgba(10,10,40,.82)', boxLine:'#00e5ff', link:'#7CFC00', title:['#ff2e88','#ffe600','#00e5ff','#7CFC00']},
+ {name:'pastel', bg:'#ffeef7', pattern:'dots', ink:'#7a3b5e', sub:'#c06a9a', accent:'#ff6fae', accent2:'#ffb3d1', box:'rgba(255,255,255,.88)', boxLine:'#ff9ec4', link:'#e6007e', title:['#ff6fae','#ffb347','#ff8fab','#c77dff']},
+ {name:'wafuu', bg:'#1d2a4a', pattern:'seigaiha', ink:'#f5ecd7', sub:'#cbb98a', accent:'#e8b64c', accent2:'#b03a2e', box:'rgba(16,24,48,.85)', boxLine:'#e8b64c', link:'#ffd98a', title:['#f5d76e','#e8b64c','#fff3d6','#d98e4a']},
+ {name:'space', bg:'#160a33', pattern:'nebula', ink:'#efeaff', sub:'#b9a7ff', accent:'#c77dff', accent2:'#4cc9f0', box:'rgba(30,14,66,.82)', boxLine:'#9d6bff', link:'#8be9fd', title:['#c77dff','#4cc9f0','#ff8fab','#ffe600']},
+ {name:'white', bg:'#ffffff', pattern:'check', ink:'#222222', sub:'#666666', accent:'#0057b8', accent2:'#e60012', box:'rgba(255,255,255,.92)', boxLine:'#0057b8', link:'#0000ee', title:['#e60012','#f39800','#009944','#0057b8']},
+ {name:'retroblue', bg:'#cfe8ff', pattern:'stripes', ink:'#0b2a5b', sub:'#3d6db5', accent:'#0057d8', accent2:'#ff8c00', box:'rgba(255,255,255,.9)', boxLine:'#0057d8', link:'#0000ee', title:['#0057d8','#00a0e9','#ff8c00','#e6007e']},
+];
+
+let seed = Math.floor(Math.random()*1e9);
+let design = null;
+const edits = { site:'', admin:'', hito:'', counter:'' };
+
+function buildDesign(s){
+  const r = mulberry32(s);
+  const theme = pick(r, THEMES);
+  const layout = Math.floor(r()*3);            // 0 center / 1 left-menu / 2 table
+  const decoKind = pick(r, ['star','heart','sparkle','moon']);
+  const deco = [];
+  for(let i=0;i<42;i++) deco.push({x:r()*W, y:r()*H, s:5+r()*13, ph:r()*Math.PI*2, sp:.6+r()*1.8});
+  const bgDots = [];
+  for(let i=0;i<160;i++) bgDots.push({x:r()*W, y:r()*H, s:.8+r()*2.2, ph:r()*Math.PI*2});
+  // counter: sometimes near a kiriban
+  let counter;
+  if(r()<0.35){ const base=pick(r,[1000,5000,10000,7777,12345,30000,100000]); counter=base+Math.floor(r()*7)-3; }
+  else counter = 100+Math.floor(r()*90000);
+  const links=[...LINKS].sort(()=>r()-.5).slice(0,5);
+  const badges=[...BADGES].sort(()=>r()-.5).slice(0,3);
+  return {
+    theme, layout, decoKind, deco, bgDots, counter, links, badges,
+    site: pick(r,SITE_NAMES), admin: pick(r,ADMINS), hito: pick(r,HITOKOTO),
+    welcome: pick(r,WELCOMES), footer: pick(r,FOOTERS),
+    since: 2001+Math.floor(r()*6),
+    marqueeSpeed: 55+r()*70,
+    titleSize: 44+Math.floor(r()*16),
+    hiddenPos: {x: 14+r()*(W-60), y: H-26-r()*40},
+    rainbowTitle: r()<0.8,
+  };
+}
+
+function current(){
+  return {
+    site: edits.site || design.site,
+    admin: edits.admin || design.admin,
+    hito: edits.hito || design.hito,
+    counter: edits.counter!=='' ? parseInt(edits.counter,10)||0 : design.counter,
+  };
+}
+
+// ---------- drawing helpers ----------
+function rr(x,y,w,h,rad){ctx.beginPath();ctx.moveTo(x+rad,y);ctx.arcTo(x+w,y,x+w,y+h,rad);ctx.arcTo(x+w,y+h,x,y+h,rad);ctx.arcTo(x,y+h,x,y,rad);ctx.arcTo(x,y,x+w,y,rad);ctx.closePath();}
+function text(str,x,y,size,color,align='center',bold=true){
+  ctx.font=(bold?'bold ':'')+size+'px "Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif';
+  ctx.textAlign=align; ctx.textBaseline='middle'; ctx.fillStyle=color; ctx.fillText(str,x,y);
+}
+function rainbowText(str,x,y,size,t,colors){
+  ctx.font='bold '+size+'px "Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  const w=ctx.measureText(str).width;
+  const g=ctx.createLinearGradient(x-w/2+((t*60)%(w+80))-40,0,x+w/2+((t*60)%(w+80))-40,0);
+  colors.forEach((c,i)=>g.addColorStop(i/(colors.length-1),c));
+  ctx.save();
+  ctx.shadowColor='rgba(0,0,0,.45)'; ctx.shadowOffsetX=3; ctx.shadowOffsetY=3;
+  ctx.fillStyle=g; ctx.fillText(str,x,y);
+  ctx.restore();
+}
+function drawPattern(th,t){
+  ctx.fillStyle=th.bg; ctx.fillRect(0,0,W,H);
+  if(th.pattern==='stars'||th.pattern==='nebula'){
+    if(th.pattern==='nebula'){
+      for(let i=0;i<5;i++){
+        const gx=(i*137+80)%W, gy=(i*211+120)%H;
+        const g=ctx.createRadialGradient(gx,gy,0,gx,gy,190);
+        g.addColorStop(0,['rgba(199,125,255,.35)','rgba(76,201,240,.30)','rgba(255,143,171,.28)'][i%3]);
+        g.addColorStop(1,'rgba(0,0,0,0)'); ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+      }
+    }
+    design.bgDots.forEach(d=>{
+      const a=.35+.65*Math.abs(Math.sin(t*1.6+d.ph));
+      ctx.globalAlpha=a; ctx.fillStyle='#fff';
+      ctx.beginPath(); ctx.arc(d.x,d.y,d.s,0,7); ctx.fill();
+    });
+    ctx.globalAlpha=1;
+  } else if(th.pattern==='dots'){
+    ctx.fillStyle='rgba(255,111,174,.20)';
+    for(let y=24;y<H;y+=52) for(let x=((y/52)%2)*26+13;x<W;x+=52){ctx.beginPath();ctx.arc(x,y,9,0,7);ctx.fill();}
+    ctx.fillStyle='rgba(255,179,71,.18)';
+    for(let y=50;y<H;y+=52) for(let x=((y/52)%2)*26+39;x<W;x+=52){ctx.beginPath();ctx.arc(x,y,6,0,7);ctx.fill();}
+  } else if(th.pattern==='check'){
+    ctx.fillStyle='rgba(0,87,184,.10)';
+    for(let y=0;y<H;y+=56) for(let x=0;x<W;x+=56) if(((x+y)/56)%2===0) ctx.fillRect(x,y,56,56);
+  } else if(th.pattern==='stripes'){
+    ctx.fillStyle='rgba(255,255,255,.45)';
+    for(let x=-H;x<W;x+=44){ctx.save();ctx.translate(x,0);ctx.rotate(.5);ctx.fillRect(0,-80,20,H+300);ctx.restore();}
+  } else if(th.pattern==='seigaiha'){
+    ctx.strokeStyle='rgba(232,182,76,.35)'; ctx.lineWidth=2;
+    const R=34;
+    for(let row=0;row<H/R+2;row++) for(let col=-1;col<W/R+2;col++){
+      const cx=col*R*2+(row%2?R:0), cy=row*R;
+      for(let k=3;k>=1;k--){ctx.beginPath();ctx.arc(cx,cy,R*k/3,Math.PI,0);ctx.stroke();}
+    }
+  }
+}
+function decoShape(kind,x,y,s,color){
+  ctx.fillStyle=color; ctx.save(); ctx.translate(x,y);
+  if(kind==='heart'){
+    ctx.beginPath(); ctx.moveTo(0,s*.9);
+    ctx.bezierCurveTo(-s*1.3,-s*.1,-s*.6,-s*1.1,0,-s*.35);
+    ctx.bezierCurveTo(s*.6,-s*1.1,s*1.3,-s*.1,0,s*.9); ctx.fill();
+  } else if(kind==='moon'){
+    ctx.beginPath(); ctx.arc(0,0,s,0,7); ctx.fill();
+    ctx.globalCompositeOperation='destination-out';
+    ctx.beginPath(); ctx.arc(s*.45,-s*.3,s*.85,0,7); ctx.fill();
+    ctx.globalCompositeOperation='source-over';
+  } else { // star / sparkle 4-point
+    ctx.beginPath();
+    ctx.moveTo(0,-s); ctx.quadraticCurveTo(s*.18,-s*.18,s,0); ctx.quadraticCurveTo(s*.18,s*.18,0,s);
+    ctx.quadraticCurveTo(-s*.18,s*.18,-s,0); ctx.quadraticCurveTo(-s*.18,-s*.18,0,-s); ctx.fill();
+  }
+  ctx.restore();
+}
+function badge(str,x,y,th,rot){
+  ctx.save(); ctx.translate(x,y); ctx.rotate(rot);
+  ctx.font='bold 17px sans-serif';
+  const w=ctx.measureText(str).width+22;
+  ctx.fillStyle=th.accent2; rr(-w/2,-17,w,34,6); ctx.fill();
+  ctx.lineWidth=2; ctx.strokeStyle='#fff'; ctx.stroke();
+  text(str,0,1,17,'#fff');
+  ctx.restore();
+}
+function marquee(str,y,size,color,speed,t,bg){
+  if(bg){ctx.fillStyle=bg;ctx.fillRect(0,y-size*.95,W,size*1.9);}
+  ctx.font='bold '+size+'px sans-serif';
+  const w=ctx.measureText(str).width;
+  const span=w+W;
+  let x=W-((t*speed)%span);
+  ctx.textAlign='left'; ctx.textBaseline='middle'; ctx.fillStyle=color;
+  ctx.fillText(str,x,y);
+}
+
+function draw(t){
+  const th=design.theme, c=current();
+  drawPattern(th,t);
+  // double frame
+  ctx.strokeStyle=th.boxLine; ctx.lineWidth=5; ctx.strokeRect(10,10,W-20,H-20);
+  ctx.lineWidth=1.5; ctx.strokeRect(20,20,W-40,H-40);
+
+  const cx=W/2;
+  const left = design.layout===1 ? 150 : cx;
+  const align = design.layout===1 ? 'left' : 'center';
+  const tx = design.layout===1 ? 52 : cx;
+
+  marquee('☆彡 '+c.hito+' ☆彡', 52, 22, th.accent, design.marqueeSpeed, t, null);
+
+  if(design.rainbowTitle) rainbowText(c.site, design.layout===1?cx:cx, 118, design.titleSize, t, th.title);
+  else text(c.site,cx,118,design.titleSize,th.accent);
+  text('～ '+c.admin+' のホームページ ～',cx,118+design.titleSize*.78,20,th.sub);
+  text('since '+design.since,cx,118+design.titleSize*.78+30,16,th.sub,'center',false);
+
+  // welcome blink
+  if(Math.floor(t*1.6)%2===0) text(design.welcome,cx,232,27,th.accent);
+  else text(design.welcome,cx,232,27,th.accent2);
+
+  // counter
+  const digits=String(c.counter).padStart(6,'0');
+  const bw=34,bh=46,total=digits.length*bw;
+  text('あなたは',cx,282,19,th.ink);
+  let dx=cx-total/2;
+  digits.split('').forEach(d=>{
+    ctx.fillStyle='#111'; rr(dx+2,302,bw-4,bh,4); ctx.fill();
+    ctx.strokeStyle=th.boxLine; ctx.lineWidth=2; ctx.stroke();
+    text(d,dx+bw/2,302+bh/2+1,30,'#7CFC00');
+    dx+=bw;
+  });
+  text('人目のお客様です',cx,372,19,th.ink);
+  if(Math.floor(t*2)%2===0) text('キリ番踏んだらBBSに報告してね！',cx,404,19,th.accent);
+
+  // main box: profile + links
+  const boxY=436, boxH=330;
+  ctx.fillStyle=th.box; rr(38,boxY,W-76,boxH,10); ctx.fill();
+  ctx.strokeStyle=th.boxLine; ctx.lineWidth=3; ctx.stroke();
+  if(design.layout===2){ctx.lineWidth=1;ctx.strokeRect(48,boxY+10,W-96,boxH-20);}
+
+  text('◆ 管理人プロフィール ◆',cx,boxY+34,21,th.accent);
+  text('名前：'+c.admin,tx,boxY+72,19,th.ink,align,false);
+  text('趣味：お絵かき・音楽鑑賞',tx,boxY+102,19,th.ink,align,false);
+  text('ひとこと：'+c.hito.slice(0,16),tx,boxY+132,19,th.ink,align,false);
+
+  ctx.strokeStyle=th.boxLine; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(58,boxY+158); ctx.lineTo(W-58,boxY+158); ctx.stroke();
+
+  design.links.forEach((l,i)=>{
+    const y=boxY+190+i*30;
+    const label='▶ '+l;
+    text(label,tx,y,20,th.link,align);
+    ctx.font='bold 20px sans-serif';
+    const w=ctx.measureText(label).width;
+    const ux=align==='center'?cx-w/2:tx;
+    ctx.strokeStyle=th.link; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.moveTo(ux,y+13); ctx.lineTo(ux+w,y+13); ctx.stroke();
+  });
+
+  // badges row
+  const bwTotal=design.badges.length;
+  design.badges.forEach((b,i)=>{
+    badge(b, cx+(i-(bwTotal-1)/2)*168, 812, th, (i%2? -1:1)*0.03);
+  });
+
+  marquee('相互リンク募集中♪　リンクフリーです♪　', 862, 19, th.sub, design.marqueeSpeed*.7, t+3, null);
+  text(design.footer,cx,906,15,th.sub,'center',false);
+
+  // hidden link (near-bg color dot)
+  ctx.globalAlpha=.28; text('・',design.hiddenPos.x,design.hiddenPos.y,18,th.ink); ctx.globalAlpha=1;
+
+  // sparkles
+  design.deco.forEach(d=>{
+    const a=.25+.75*Math.abs(Math.sin(t*d.sp+d.ph));
+    ctx.globalAlpha=a*.85;
+    decoShape(design.decoKind,d.x,d.y+Math.sin(t+d.ph)*4,d.s*(0.7+0.5*a),th.accent2);
+  });
+  ctx.globalAlpha=1;
+}
+
+let start=performance.now();
+function loop(now){ draw((now-start)/1000); requestAnimationFrame(loop); }
+
+// ---------- UI ----------
+const $=id=>document.getElementById(id);
+const statusEl=$('status');
+function setStatus(s){statusEl.textContent=s;}
+function syncInputs(){
+  $('in-site').value=edits.site; $('in-site').placeholder=design.site;
+  $('in-admin').value=edits.admin; $('in-admin').placeholder=design.admin;
+  $('in-hito').value=edits.hito; $('in-hito').placeholder=design.hito;
+  $('in-counter').value=edits.counter; $('in-counter').placeholder=design.counter;
+  $('in-seed').value=seed;
+}
+function applySeed(s,keepEdits){
+  seed=s>>>0; design=buildDesign(seed);
+  if(!keepEdits){edits.site='';edits.admin='';edits.hito='';edits.counter='';}
+  syncInputs();
+}
+$('btn-random').addEventListener('click',()=>{
+  applySeed(Math.floor(Math.random()*1e9),false);
+  setStatus('新しいデザインを生成したよ！（'+design.theme.name+'系）');
+});
+[['in-site','site'],['in-admin','admin'],['in-hito','hito'],['in-counter','counter']].forEach(([id,key])=>{
+  $(id).addEventListener('input',e=>{edits[key]=e.target.value.trim();});
+});
+$('in-seed').addEventListener('change',e=>{
+  const v=parseInt(e.target.value,10);
+  if(!isNaN(v)){applySeed(v,true);setStatus('シード '+seed+' のデザインを呼び出したよ');}
+});
+
+// ---------- favorites ----------
+const FAV_KEY='retro-wallpaper-favs';
+function loadFavs(){try{return JSON.parse(localStorage.getItem(FAV_KEY))||[];}catch(e){return[];}}
+function renderFavs(){
+  const box=$('favs'); box.innerHTML='';
+  loadFavs().forEach((f,i)=>{
+    const b=document.createElement('button');
+    b.type='button'; b.className='fav';
+    b.innerHTML='♥ '+f.label.replace(/[<>&]/g,'')+'<b>×</b>';
+    b.addEventListener('click',ev=>{
+      if(ev.target.tagName==='B'){
+        const arr=loadFavs(); arr.splice(i,1);
+        localStorage.setItem(FAV_KEY,JSON.stringify(arr)); renderFavs();
+        setStatus('お気に入りを消したよ'); return;
+      }
+      Object.assign(edits,f.edits); applySeed(f.seed,true);
+      setStatus('お気に入りを呼び出したよ');
+    });
+    box.appendChild(b);
+  });
+}
+$('btn-fav').addEventListener('click',()=>{
+  const arr=loadFavs();
+  arr.unshift({seed,edits:{...edits},label:current().site});
+  localStorage.setItem(FAV_KEY,JSON.stringify(arr.slice(0,12)));
+  renderFavs(); setStatus('お気に入りに保存したよ ♥');
+});
+
+// ---------- export ----------
+function download(blob,name){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+$('btn-png').addEventListener('click',()=>{
+  cv.toBlob(b=>{ if(b){download(b,'retro-wallpaper.png'); setStatus('PNGを保存したよ');} },'image/png');
+});
+$('btn-video').addEventListener('click',()=>{
+  if(!window.MediaRecorder || !cv.captureStream){
+    setStatus('このブラウザは動画書き出しに対応してないみたい…PNGで保存してね'); return;
+  }
+  const mimes=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'];
+  const mime=mimes.find(m=>{try{return MediaRecorder.isTypeSupported(m);}catch(e){return false;}});
+  if(!mime){setStatus('動画の形式が使えないみたい…PNGで保存してね');return;}
+  const ext=mime.includes('mp4')?'mp4':'webm';
+  const stream=cv.captureStream(30);
+  const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:6000000});
+  const chunks=[];
+  rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+  const DURATION=4000;
+  $('btn-video').disabled=true;
+  $('prog').style.display='block';
+  const t0=performance.now();
+  const iv=setInterval(()=>{
+    const p=Math.min(100,(performance.now()-t0)/DURATION*100);
+    $('progbar').style.width=p+'%';
+    setStatus('動画を書き出し中… '+Math.floor(p)+'%');
+  },100);
+  rec.onstop=()=>{
+    clearInterval(iv);
+    $('prog').style.display='none'; $('progbar').style.width='0%';
+    $('btn-video').disabled=false;
+    download(new Blob(chunks,{type:mime}),'retro-wallpaper.'+ext);
+    setStatus('動画（'+ext.toUpperCase()+'）を保存したよ！壁紙アプリで設定してね');
+  };
+  rec.start(200);
+  setTimeout(()=>{try{rec.stop();}catch(e){}},DURATION);
+});
+
+applySeed(seed,false);
+renderFavs();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
