@@ -131,6 +131,10 @@ const PROFILE_POOL=[
 ];
 const BANNER_LABELS=['素敵サイト様','相互リンク','同盟','ランキング','素材屋さん','お友達','推しサイト','姉妹サイト','応援中','リンク集','BBS','拍手'];
 const DIAG_CHARS='愛夢星月猫金悩食眠友恋運力心空海花雪雨光闇'.split('');
+const UNDER_SITES=['裏・電脳神社','深夜2時の掲示板','都市伝説資料室','閲覧注意＊倉庫','地下図書館','真実の扉','廃墟探索記録','裏口はこちら','電脳裏路地','秘密の実験室'];
+const UNDER_ADMINS=['管理人','名無しの管理人','地下住人','夜更かし','観測者','裏管理人'];
+const UNDER_HITO=['ここから先は自己責任で…','閲覧注意。苦手な方は戻ってください','更新は不定期です','裏ページへの入口はどこかにあります','アクセス解析中…','このサイトはリンクフリーではありません','噂の真相を追っています','深夜にだけ更新します'];
+const UNDER_TOPICS=['都市伝説ファイル No.13','廃墟に残された手記','深夜のラジオの怪音','消えた掲示板の記録','裏ページのパスワードについて','管理人の独り言','閲覧注意：写真置き場','噂検証ログ'];
 const FACE=['(^o^)','(>_<)','(*´ω`*)','m(_ _)m','(^_^)/','(T_T)','☆彡','♪','♥','★'];
 
 // ---------- themes ----------
@@ -149,12 +153,13 @@ const THEMES=[
  {name:'marine',label:'マリン',bg:'#dff6ff',patterns:['bubbles','stripes','plain'],ink:'#0b3b5b',sub:'#3d7db5',accent:'#0090d8',accent2:'#ff7e9a',box:'rgba(255,255,255,.9)',boxLine:'#0090d8',link:'#0066cc',title:['#0090d8','#00c2a8','#ff7e9a','#0090d8'],fonts:['maru','gothic'],deco:['bubble','sparkle']},
  {name:'sakura',label:'桜',bg:'#fff0f3',patterns:['sakura','dots','lace'],ink:'#6b3348',sub:'#b06a82',accent:'#e75480',accent2:'#f7a8b8',box:'rgba(255,255,255,.92)',boxLine:'#f2a0b5',link:'#c2185b',title:['#e75480','#f7a8b8','#c2185b','#ffb347'],fonts:['mincho','maru'],deco:['sakura','heart']},
  {name:'poem',label:'ポエム',bg:'#f7f5f0',patterns:['plain','lace'],ink:'#3a3a3a',sub:'#8a8a8a',accent:'#6b7f9e',accent2:'#b0a89a',box:'rgba(255,255,255,.9)',boxLine:'#c9c2b4',link:'#4a6a8a',title:['#3a3a3a','#6b7f9e','#3a3a3a','#8a8a8a'],fonts:['mincho'],deco:['moon','sparkle']},
+ {name:'underground',label:'アングラ',bg:'#000000',patterns:['scanline','plain','matrix'],ink:'#d8d8d8',sub:'#8a8a8a',accent:'#ff2222',accent2:'#33ff66',box:'rgba(8,8,8,.92)',boxLine:'#555555',link:'#33ff66',title:['#ff2222','#d8d8d8','#33ff66','#ff2222'],fonts:['mono'],deco:['cross','sparkle']},
 ];
 const LAYOUTS=[
  ['enter','入口ページ'],['frameL','左フレーム'],['frameT','上下フレーム'],['classic','中央クラシック'],
  ['table','テーブル枠'],['gallery','ギャラリー'],['bbs','掲示板'],['profile','プロフィール表'],
  ['updates','更新履歴'],['minimal','ミニマル'],['deco','デコ盛り'],['flash','Flash風'],
- ['banners','バナー集'],['diagnosis','診断メーカー'],
+ ['banners','バナー集'],['diagnosis','診断メーカー'],['underground','入口警告'],['plaintext','テキスト素朴'],
 ];
 
 let seed = Math.floor(Math.random()*1e9);
@@ -164,11 +169,16 @@ const edits = { site:'', admin:'', hito:'', counter:'' };
 function buildDesign(s){
   const r = mulberry32(s);
   const theme = pick(r, THEMES);
-  const layout = pick(r, LAYOUTS)[0];
+  const layout = theme.name==='underground'
+    ? pick(r,['underground','underground','plaintext','enter','frameL','bbs','classic'])
+    : pick(r, LAYOUTS)[0];
   const decoKind = pick(r, theme.deco);
-  const decoCount = pick(r,[0,8,18,30,45,70,95]);
+  // 装飾は背景として薄く小さく。密度上限を下げ、デコ盛り/ギャルだけ少し多め
+  let decoCount = pick(r,[0,4,8,12,18,26]);
+  if(layout==='deco'||theme.name==='gal') decoCount = pick(r,[18,26,34,42]);
+  if(layout==='minimal'||layout==='plaintext'||layout==='underground') decoCount = Math.min(decoCount,8);
   const deco=[];
-  for(let i=0;i<decoCount;i++) deco.push({x:r()*W,y:r()*H,s:5+r()*14,ph:r()*Math.PI*2,sp:.6+r()*1.8,rot:r()*Math.PI*2});
+  for(let i=0;i<decoCount;i++) deco.push({x:r()*W,y:r()*H,s:3.5+r()*8,ph:r()*Math.PI*2,sp:.6+r()*1.8,rot:r()*Math.PI*2});
   const bgDots=[];
   for(let i=0;i<170;i++) bgDots.push({x:r()*W,y:r()*H,s:.8+r()*2.2,ph:r()*Math.PI*2});
   const matrixCols=[];
@@ -186,7 +196,7 @@ function buildDesign(s){
     theme, layout, decoKind, deco, bgDots, matrixCols, counter,
     pattern: pick(r,theme.patterns),
     font: pick(r,theme.fonts),
-    site: pick(r,SITE_NAMES), admin: pick(r,ADMINS), hito: pick(r,HITOKOTO),
+    site: theme.name==='underground'?pick(r,UNDER_SITES):pick(r,SITE_NAMES), admin: theme.name==='underground'?pick(r,UNDER_ADMINS):pick(r,ADMINS), hito: theme.name==='underground'?pick(r,UNDER_HITO):pick(r,HITOKOTO), underTopics: shuffle(r,UNDER_TOPICS).slice(0,5),
     welcome: pick(r,WELCOMES), footer: pick(r,FOOTERS), notice: pick(r,NOTICES),
     links: shuffle(r,linkSet).slice(0,ri(r,4,7)),
     badges: shuffle(r,BADGES).slice(0,ri(r,0,5)),
@@ -307,7 +317,7 @@ function banner(x,y,w,h,label,seedIdx){
   ctx.fillStyle=g; ctx.fillRect(x,y,w,h);
   ctx.strokeStyle='rgba(255,255,255,.85)'; ctx.lineWidth=2; ctx.strokeRect(x+1,y+1,w-2,h-2);
   ctx.save(); ctx.beginPath(); ctx.rect(x,y,w,h); ctx.clip();
-  ctx.globalAlpha=.35; decoShape(design.decoKind,x+w-16,y+h/2,h*.42,'#fff'); ctx.globalAlpha=1;
+  ctx.globalAlpha=.20; decoShape(design.decoKind,x+w-16,y+h/2,h*.42,'#fff'); ctx.globalAlpha=1;
   ctx.restore();
   const size=fitSize(label,h>36?19:13,w-14);
   ctx.save(); ctx.shadowColor='rgba(0,0,0,.55)'; ctx.shadowOffsetX=1; ctx.shadowOffsetY=1;
@@ -426,8 +436,8 @@ function decoShape(kind,x,y,s,color){
 function decoLayer(t){
   const th=design.theme;
   design.deco.forEach(d=>{
-    const a=.25+.75*Math.abs(Math.sin(t*d.sp+d.ph));
-    ctx.globalAlpha=a*.85;
+    const a=.3+.7*Math.abs(Math.sin(t*d.sp+d.ph));
+    ctx.globalAlpha=a*.22; // 背景として薄く。文字の可読性優先
     decoShape(design.decoKind,d.x,d.y+Math.sin(t+d.ph)*5,d.s*(0.7+0.5*a),th.accent2);
   });
   ctx.globalAlpha=1;
@@ -467,7 +477,7 @@ function drawPattern(t){
     ctx.fillStyle=th.accent2+'2e';
     for(let y=50;y<H;y+=52)for(let x=((y/52)%2)*26+39;x<W;x+=52){ctx.beginPath();ctx.arc(x,y,6,0,7);ctx.fill();}
   } else if(p==='hearts'){
-    ctx.globalAlpha=.16;
+    ctx.globalAlpha=.10;
     for(let y=30;y<H;y+=64)for(let x=((y/64)%2)*32+20;x<W;x+=64)decoShape('heart',x,y,11,th.accent);
     ctx.globalAlpha=1;
   } else if(p==='check'||p==='plaid'){
@@ -515,7 +525,7 @@ function drawPattern(t){
     ctx.fillStyle='rgba(255,255,255,.07)';
     for(let y=0;y<H;y+=24)for(let x=0;x<W;x+=24)if(((x+y)/24)%2===0)ctx.fillRect(x,y,24,24);
   } else if(p==='sakura'){
-    ctx.globalAlpha=.35;
+    ctx.globalAlpha=.16;
     const r=mulberry32(4242);
     for(let i=0;i<46;i++)decoShape('sakura',r()*W,(r()*H+t*14*(0.5+r()))%(H+40)-20,7+r()*9,th.accent2);
     ctx.globalAlpha=1;
@@ -526,6 +536,14 @@ function drawPattern(t){
       const x=r()*W,y=(r()*H-t*22*(0.4+r()))%(H+60);const yy=y<0?y+H+60:y;
       ctx.beginPath();ctx.arc(x,yy-30,5+r()*15,0,7);ctx.stroke();
     }
+  } else if(p==='scanline'){
+    ctx.fillStyle='rgba(255,255,255,.05)';
+    for(let y=0;y<H;y+=4)ctx.fillRect(0,y,W,1.6);
+    const r=mulberry32(31337);
+    ctx.fillStyle='rgba(255,255,255,.16)';
+    for(let i=0;i<260;i++)ctx.fillRect(r()*W,r()*H,2,2);
+    const ny=((t*46)%(H+160))-80;
+    ctx.fillStyle='rgba(51,255,102,.06)';ctx.fillRect(0,ny,W,54);
   }
 }
 
@@ -823,16 +841,86 @@ function layoutDiagnosis(t){
   badgeRow(896);
   text(design.footer,CX,940,14,th.sub,'center',false);
 }
-const LAYOUT_FN={enter:layoutEnter,frameL:layoutFrameL,frameT:layoutFrameT,classic:layoutClassic,table:layoutTable,gallery:layoutGallery,bbs:layoutBbs,profile:layoutProfile,updates:layoutUpdates,minimal:layoutMinimal,deco:layoutDeco,flash:layoutFlash,banners:layoutBanners,diagnosis:layoutDiagnosis};
+function layoutUnderground(t){
+  const c=current();
+  ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='rgba(255,255,255,.05)';
+  for(let y=0;y<H;y+=4)ctx.fillRect(0,y,W,1.6);
+  const mono='"Courier New",monospace';
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  if(Math.floor(t*2)%2===0){ctx.font='bold 30px '+mono;ctx.fillStyle='#ff2222';ctx.fillText('!! WARNING !!',CX,92);}
+  ctx.font='bold 21px '+mono;ctx.fillStyle='#d8d8d8';
+  ctx.fillText('ここから先は自己責任でご覧ください',CX,142);
+  ctx.font='18px '+mono;ctx.fillStyle='#8a8a8a';
+  ctx.fillText('18歳未満の方、心臓の弱い方は',CX,176);
+  ctx.fillText('ブラウザの「戻る」でお戻りください',CX,204);
+  ctx.strokeStyle='#555';ctx.lineWidth=2;ctx.strokeRect(44,240,W-88,300);
+  ctx.font='bold 34px '+mono;ctx.fillStyle='#33ff66';
+  const ts=fitSize(c.site,34,W-120);ctx.font='bold '+ts+'px '+mono;
+  ctx.fillText(c.site,CX,300);
+  ctx.font='17px '+mono;ctx.fillStyle='#8a8a8a';
+  ctx.fillText('管理人：'+c.admin+'　since '+design.since,CX,342);
+  ctx.fillStyle='#d8d8d8';ctx.font='18px '+mono;
+  const topics=design.underTopics||UNDER_TOPICS.slice(0,5);
+  topics.forEach((tp,i)=>{
+    ctx.textAlign='left';ctx.fillStyle='#33ff66';
+    ctx.fillText('> '+tp,72,396+i*34);
+  });
+  ctx.textAlign='center';
+  ctx.strokeStyle='#ff2222';ctx.lineWidth=2;ctx.strokeRect(CX-120,572,240,58);
+  ctx.font='bold 24px '+mono;ctx.fillStyle='#ff2222';
+  ctx.fillText('同意して入る',CX,602);
+  ctx.font='16px '+mono;ctx.fillStyle='#8a8a8a';
+  ctx.fillText('裏ページはパスワード制です',CX,676);
+  ctx.strokeStyle='#555';ctx.strokeRect(CX-110,700,220,44);
+  ctx.fillStyle='#d8d8d8';ctx.font='20px '+mono;ctx.fillText('●●●●●●●●',CX,723);
+  ctx.font='15px '+mono;ctx.fillStyle='#33ff66';
+  ctx.fillText('アクセス解析中… IP: ***.***.***.***',CX,786);
+  if(design.showCounter){ctx.fillStyle='#8a8a8a';ctx.font='16px '+mono;
+    ctx.fillText('あなたは '+String(c.counter).padStart(6,'0')+' 人目の訪問者です',CX,826);}
+  if(design.marqueeTop)marquee(c.hito+'　',884,18,'#ff2222',design.marqueeSpeed*.7,t,null);
+  ctx.font='14px '+mono;ctx.fillStyle='#666';
+  ctx.fillText('無断転載・直リンク禁止 / 管理人',CX,934);
+}
+function layoutPlaintext(t){
+  const th=design.theme,c=current();
+  const x=44;
+  ctx.textAlign='left';ctx.textBaseline='middle';
+  ctx.font='bold 30px '+FONTS[design.font];ctx.fillStyle=th.ink;
+  const ts=fitSize(c.site,30,W-88);ctx.font='bold '+ts+'px '+FONTS[design.font];
+  ctx.fillText(c.site,x,86);
+  text(c.admin+' のホームページ（since '+design.since+'）',x,128,16,th.sub,'left',false);
+  ctx.strokeStyle=th.sub;ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(x,156);ctx.lineTo(W-x,156);ctx.stroke();
+  text(c.hito,x,192,17,th.ink,'left',false);
+  if(design.showCounter)text('アクセスカウンター：'+String(c.counter).padStart(6,'0')+'（キリ番報告は掲示板へ）',x,232,16,th.ink,'left',false);
+  text('■ メニュー',x,292,19,th.accent,'left');
+  design.links.forEach((l,i)=>{
+    const y=332+i*38;
+    text('・'+l,x+14,y,18,th.link,'left',false);
+    ctx.font=font(18,false);
+    const w=ctx.measureText('・'+l).width;
+    ctx.strokeStyle=th.link;ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(x+14,y+13);ctx.lineTo(x+14+w,y+13);ctx.stroke();
+  });
+  let y=332+design.links.length*38+34;
+  text('■ 更新履歴',x,y,19,th.accent,'left');y+=38;
+  design.updates.slice(0,5).forEach(u=>{text(u.date+' '+u.text,x+14,y,16,th.ink,'left',false);y+=32;});
+  y+=16;
+  ctx.strokeStyle=th.sub;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(W-x,y);ctx.stroke();
+  text(design.footer,x,y+30,14,th.sub,'left',false);
+  text('推奨環境：Internet Explorer 6.0 / 800x600',x,y+58,14,th.sub,'left',false);
+}
+const LAYOUT_FN={enter:layoutEnter,frameL:layoutFrameL,frameT:layoutFrameT,classic:layoutClassic,table:layoutTable,gallery:layoutGallery,bbs:layoutBbs,profile:layoutProfile,updates:layoutUpdates,minimal:layoutMinimal,deco:layoutDeco,flash:layoutFlash,banners:layoutBanners,diagnosis:layoutDiagnosis,underground:layoutUnderground,plaintext:layoutPlaintext};
 
 function draw(t){
   drawPattern(t);
+  decoLayer(t); // 装飾は文字より背面（背景レイヤー）
   LAYOUT_FN[design.layout](t);
   drawFrame();
   ctx.globalAlpha=.28;
   text('・',design.hiddenPos.x,design.hiddenPos.y,18,design.theme.ink);
   ctx.globalAlpha=1;
-  decoLayer(t);
 }
 let start=performance.now();
 function loop(now){draw((now-start)/1000);requestAnimationFrame(loop);}
