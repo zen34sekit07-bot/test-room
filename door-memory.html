@@ -232,8 +232,8 @@ function randomParams(arch,r){
 }
 const DIFF_CATS=["hairStyle","hairColor","eyes","nose","mouth","brows","beard","glasses","hat",
  "outfitColor","outfitPattern","accessory","shoes","earring"];
-const DIFF_COORD={hairStyle:[100,34],hairColor:[70,42],eyes:[76,94],nose:[100,110],mouth:[100,128],
- brows:[76,79],beard:[100,142],glasses:[124,94],hat:[100,22],outfitColor:[100,186],
+const DIFF_COORD={hairStyle:[100,43],hairColor:[70,51],eyes:[76,103],nose:[100,119],mouth:[100,137],
+ brows:[76,88],beard:[100,151],glasses:[124,103],hat:[100,31],outfitColor:[100,186],
  outfitPattern:[100,206],accessory:[140,166],shoes:[70,284],earring:[47,114]};
 const FEAT_N={hairStyle:6,hairColor:HAIR_COLORS.length,eyes:5,nose:4,mouth:5,brows:4,beard:4,
  glasses:4,hat:5,outfitColor:OUTFIT_COLORS.length,outfitPattern:5,accessory:5,
@@ -264,7 +264,7 @@ function charSVG(p){
   const shoe=SHOE_COLORS[p.shoes];
   const ink="#3a2c22";
   const child=p.age==="child",old=p.age==="old";
-  const headR=child?47:43, headCY=child?86:88;
+  const headR=child?47:43, headCY=child?95:97;
   const headTop=headCY-headR;
   let s="";
   const defs=`<defs>
@@ -325,6 +325,9 @@ function charSVG(p){
     pat=`<path d="${star(82,182,11)}" fill="#fff7c8" opacity=".95"/><path d="${star(118,202,9)}" fill="#fff7c8" opacity=".9"/>
          <path d="${star(104,166,7)}" fill="#ffffff" opacity=".85"/>`}
   if(pat)s+=`<g clip-path="url(#${uid}tor)">${pat}</g>`;
+  /* neck: head and torso must connect (no floating head) */
+  s+=`<path d="M85,120 L115,120 L117,154 Q100,161 83,154 Z" fill="${kind==="robot"?"#8fa5b5":`url(#${uid}sk)`}" stroke="${ink}" stroke-width="2.4" stroke-linejoin="round"/>
+      <ellipse cx="100" cy="146" rx="15" ry="6" fill="#000000" opacity=".14"/>`;
   if(p.outfitStyle===1){ /* dress skirt */
     s+=`<path d="M58,206 L142,206 L156,244 Q100,256 44,244 Z" fill="url(#${uid}cl)" stroke="${ink}" stroke-width="2.6" stroke-linejoin="round"/>
         <path d="M58,206 L142,206" stroke="${clothD}" stroke-width="5"/>`;
