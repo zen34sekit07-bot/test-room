@@ -42,6 +42,7 @@
   .b-ok { background: #15803d; color: #ffffff; }
   .b-low { background: #facc15; color: #171717; }
   .b-out { background: #dc2626; color: #ffffff; }
+  .ordered-mark { display: inline-flex; align-items: center; justify-content: center; width: 27px; height: 27px; border-radius: 50%; border: 2px solid #2563eb; color: #2563eb; background: #ffffff; font-size: 14px; font-weight: 800; flex-shrink: 0; }
   .meta { font-size: 13.5px; color: #525252; }
   .detail-name { font-size: 22px; font-weight: 800; margin: 2px 0 4px; }
   .big-count { font-size: 40px; font-weight: 800; color: #1d4ed8; line-height: 1.1; }
@@ -488,6 +489,7 @@ function refreshUserChip() {
 $('user-chip').addEventListener('click', () => showView('settings'));
 // ===== クレジット・更新履歴 =====
 const CHANGELOG = [
+  { date: '2026/12/26', text: '在庫一覧で発注中（未納品）の資材には残数の左に「済」マークを表示。納品済みにすると消えます' },
   { date: '2026/11/22', text: '拠点管理を追加。アカウントに拠点を持たせ、一般アカウント向け設定（名前・拠点の変更）を追加' },
   { date: '2026/11/22', text: '設定を管理者用ハブに再編（新規在庫登録・資材マスター登録・アカウント管理・コメント管理・履歴管理）。タブは権限別表示に' },
   { date: '2026/11/22', text: '在庫登録をプルダウン式に変更し、資材マスター登録を追加（表記ゆれ防止）' },
@@ -547,10 +549,13 @@ function renderStock() {
   const list = db.materials.filter((m) => (!q || m.name.includes(q)) && (!g || m.genre === g));
   const box = $('stock-list');
   if (list.length === 0) { box.innerHTML = '<p class="note">該当する資材がありません。</p>'; return; }
+  // 発注中（未納品の発注がある）資材には残数の左に「済」マークを出す。納品済みにすると消える
+  const pendingOrders = new Set(db.orders.filter((o) => !o.delivered).map((o) => o.materialId));
   box.innerHTML = '<ul class="list-reset">' + list.map((m) => {
     const st = statusOf(m);
     return '<li><button type="button" class="mat-row" data-mat="' + m.id + '">' +
       '<span class="nm">' + esc(m.name) + '</span>' +
+      (pendingOrders.has(m.id) ? '<span class="ordered-mark" title="発注中" aria-label="発注中">済</span>' : '') +
       '<span class="ct">残 ' + m.count + '</span>' +
       '<span class="badge ' + st.cls + '">' + st.label + '</span></button></li>';
   }).join('') + '</ul>';
