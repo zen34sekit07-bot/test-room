@@ -292,7 +292,7 @@ function answerKana(c,btn){
     setTimeout(()=>{if(pane==="quiz-kana")newKanaQuiz();},2900);
   }else{
     btn.classList.add("wrong","shake");sndBad();
-    speak(["ちがうよ。","もういちど きいてみよう。"],1.1,0.95);
+    speak(["ちがうよ。",kanaQuiz.target,"は どれ？"],1.1,0.95);
     setTimeout(()=>btn.classList.remove("shake"),500);
   }
 }
@@ -359,7 +359,7 @@ function answerWord(w,btn){
     setTimeout(()=>{if(pane==="quiz-word")newWordQuiz();},3000);
   }else{
     btn.classList.add("wrong","shake");sndBad();
-    speak(["ちがうよ。","もういちど きいてみよう。"],1.1,0.95);
+    speak(["ちがうよ。",wordQuiz.target[0],"は どれ？"],1.1,0.95);
     setTimeout(()=>btn.classList.remove("shake"),500);
   }
 }
@@ -372,8 +372,9 @@ function setScript(s){
   $("tg-kata").classList.toggle("on",s==="kata");
   buildKanaGrid();buildWordGrid();
   if(pane==="quiz-kana")newKanaQuiz();
-  if(pane==="quiz-word")newWordQuiz();
-  speak([s==="hira"?"ひらがな":"カタカナ"],1.15,0.95);
+  else if(pane==="quiz-word")newWordQuiz();
+  else if(pane==="learn-kana")speak([s==="hira"?"ひらがな":"カタカナ","すきな もじを おしてね"],1.15,0.95);
+  else speak([s==="hira"?"ひらがな":"カタカナ","すきな たんごを おしてね"],1.15,0.95);
 }
 $("tg-hira").onclick=()=>setScript("hira");
 $("tg-kata").onclick=()=>setScript("kata");
@@ -383,9 +384,9 @@ document.querySelectorAll("#tabs button").forEach(b=>{
     document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x===b));
     document.querySelectorAll(".pane").forEach(p=>p.classList.toggle("on",p.id==="pane-"+pane));
     if(pane==="quiz-kana")newKanaQuiz();
-    if(pane==="quiz-word")newWordQuiz();
-    if(pane==="learn-kana")speak(["すきな もじを おしてね"],1.15,0.95);
-    if(pane==="learn-word")speak(["すきな たんごを おしてね"],1.15,0.95);
+    else if(pane==="quiz-word")newWordQuiz();
+    else if(pane==="learn-kana")speak(["もじ おぼえる","すきな もじを おしてね"],1.15,0.95);
+    else if(pane==="learn-word")speak(["たんご おぼえる","すきな たんごを おしてね"],1.15,0.95);
   };
 });
 $("btn-sound").onclick=()=>{
