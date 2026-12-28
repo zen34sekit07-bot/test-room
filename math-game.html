@@ -199,6 +199,18 @@ const OBJECTS=[
 ];
 const ALIVE=["さかな","ひよこ","くるま","ねこ","いぬ","うさぎ","くま","ぺんぎん","ぞう","でんしゃ","バス","ひこうき","ふね","じてんしゃ"];
 const NUM=["ゼロ","いち","に","さん","よん","ご","ろく","なな","はち","きゅう","じゅう"];
+/* 助数詞の正しい読み（ひとつ・ふたつ・よっつ、いっこ・ろっこ等） */
+const COUNTER_READING={
+  "つ":["ゼロ","ひとつ","ふたつ","みっつ","よっつ","いつつ","むっつ","ななつ","やっつ","ここのつ","とお"],
+  "こ":["ゼロこ","いっこ","にこ","さんこ","よんこ","ごこ","ろっこ","ななこ","はっこ","きゅうこ","じゅっこ"],
+  "ひき":["ゼロひき","いっぴき","にひき","さんびき","よんひき","ごひき","ろっぴき","ななひき","はっぴき","きゅうひき","じゅっぴき"],
+  "わ":["ゼロわ","いちわ","にわ","さんわ","よんわ","ごわ","ろくわ","ななわ","はちわ","きゅうわ","じゅうわ"],
+  "だい":["ゼロだい","いちだい","にだい","さんだい","よんだい","ごだい","ろくだい","ななだい","はちだい","きゅうだい","じゅうだい"],
+  "とう":["ゼロとう","いっとう","にとう","さんとう","よんとう","ごとう","ろっとう","ななとう","はっとう","きゅうとう","じゅっとう"],
+  "き":["ゼロき","いっき","にき","さんき","よんき","ごき","ろっき","ななき","はっき","きゅうき","じゅっき"],
+  "そう":["ゼロそう","いっそう","にそう","さんそう","よんそう","ごそう","ろくそう","ななそう","はっそう","きゅうそう","じゅっそう"],
+};
+const counterPhrase=(obj,n)=>(COUNTER_READING[obj.counter]||[])[n]||(NUM[n]+obj.counter);
 const $=id=>document.getElementById(id);
 const questionEl=$("question"),boxA=$("box-a"),boxB=$("box-b"),opEl=$("op"),
       eqEl=$("equation"),choicesEl=$("choices"),scoreEl=$("score"),resultEl=$("result");
@@ -323,12 +335,12 @@ function questionLines(q){
   const o=q.obj;
   const exist=ALIVE.includes(o.name)?"いるよ":"あるよ";
   if(q.mode==="add")return[
-    `${o.name}が ${NUM[q.a]}${o.counter} ${exist}。`,
-    `あとから ${NUM[q.b]}${o.counter} きたよ。`,
+    `${o.name}が ${counterPhrase(o,q.a)} ${exist}。`,
+    `あとから ${counterPhrase(o,q.b)} きたよ。`,
     `あわせて いくつ？`];
   return[
-    `${o.name}が ${NUM[q.a]}${o.counter} ${exist}。`,
-    `${NUM[q.b]}${o.counter} ${o.verb}。`,
+    `${o.name}が ${counterPhrase(o,q.a)} ${exist}。`,
+    `${counterPhrase(o,q.b)} ${o.verb}。`,
     `のこりは いくつ？`];
 }
 function startQuestion(){
