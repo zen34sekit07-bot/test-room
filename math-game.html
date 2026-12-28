@@ -46,6 +46,15 @@
   @keyframes flyAway{0%{transform:translate(0,0) rotate(0)}20%{transform:translate(14vw,-34px) rotate(-14deg)}
     45%{transform:translate(34vw,-12px) rotate(10deg)}70%{transform:translate(58vw,-70px) rotate(-12deg)}
     100%{transform:translate(110vw,-150px) rotate(8deg)}}
+  .item.anim-run{animation:runAway 1.3s ease-in forwards}
+  @keyframes runAway{0%{transform:translate(0,0)}20%{transform:translate(18vw,-12px) rotate(-5deg)}
+    40%{transform:translate(38vw,0) rotate(4deg)}60%{transform:translate(60vw,-12px) rotate(-5deg)}
+    100%{transform:translate(115vw,0) rotate(3deg)}}
+  .item.anim-hop{animation:hopAway 1.5s ease-in forwards}
+  @keyframes hopAway{0%{transform:translate(0,0)}18%{transform:translate(16vw,-52px)}
+    36%{transform:translate(34vw,0)}54%{transform:translate(54vw,-52px)}
+    72%{transform:translate(76vw,0)}100%{transform:translate(115vw,-40px)}}
+  .item.anim-slide{transition:transform 1.3s ease-in;transform:translateX(115vw) rotate(18deg)}
   .item.anim-sparkle{transition:all .9s ease;opacity:0;transform:scale(1.9) rotate(40deg)}
   .item.anim-crack{animation:crackIt .9s ease forwards}
   @keyframes crackShake{0%,100%{transform:rotate(0)}15%{transform:rotate(-10deg)}
@@ -163,27 +172,38 @@
 })();
 
 const OBJECTS=[
-  {e:"🍎",name:"りんご",anim:"eat",counter:"こ",verb:"たべちゃった"},
-  {e:"🍊",name:"みかん",anim:"eat",counter:"こ",verb:"たべちゃった"},
-  {e:"🍓",name:"いちご",anim:"eat",counter:"こ",verb:"たべちゃった"},
-  {e:"🍑",name:"もも",anim:"eat",counter:"こ",verb:"たべちゃった"},
-  {e:"🍋",name:"レモン",anim:"eat",counter:"こ",verb:"たべちゃった"},
-  {e:"🥚",name:"たまご",anim:"crack",counter:"こ",verb:"われちゃった"},
-  {e:"🍬",name:"あめ",anim:"eat",counter:"こ",verb:"たべちゃった"},
-  {e:"⭐",name:"ほし",anim:"sparkle",counter:"つ",verb:"きえちゃった"},
-  {e:"❤️",name:"ハート",anim:"sparkle",counter:"つ",verb:"きえちゃった"},
-  {e:"⚽",name:"ボール",anim:"roll",counter:"こ",verb:"ころがっていっちゃった"},
-  {e:"🐟",name:"さかな",anim:"swim",counter:"ひき",verb:"およいでいっちゃった"},
-  {e:"🐤",name:"ひよこ",anim:"fly",counter:"わ",verb:"とんでいっちゃった"},
-  {e:"🚗",name:"くるま",anim:"drive",counter:"だい",verb:"はしっていっちゃった"},
+  {e:"🍎",name:"りんご",cat:"food",anim:"eat",counter:"こ",verb:"たべちゃった"},
+  {e:"🍊",name:"みかん",cat:"food",anim:"eat",counter:"こ",verb:"たべちゃった"},
+  {e:"🍓",name:"いちご",cat:"food",anim:"eat",counter:"こ",verb:"たべちゃった"},
+  {e:"🍑",name:"もも",cat:"food",anim:"eat",counter:"こ",verb:"たべちゃった"},
+  {e:"🍋",name:"レモン",cat:"food",anim:"eat",counter:"こ",verb:"たべちゃった"},
+  {e:"🥚",name:"たまご",cat:"food",anim:"crack",counter:"こ",verb:"われちゃった"},
+  {e:"🍬",name:"あめ",cat:"food",anim:"eat",counter:"こ",verb:"たべちゃった"},
+  {e:"⭐",name:"ほし",cat:"other",anim:"sparkle",counter:"つ",verb:"きえちゃった"},
+  {e:"❤️",name:"ハート",cat:"other",anim:"sparkle",counter:"つ",verb:"きえちゃった"},
+  {e:"⚽",name:"ボール",cat:"other",anim:"roll",counter:"こ",verb:"ころがっていっちゃった"},
+  {e:"🐟",name:"さかな",cat:"animal",anim:"swim",counter:"ひき",verb:"およいでいっちゃった"},
+  {e:"🐤",name:"ひよこ",cat:"animal",anim:"fly",counter:"わ",verb:"とんでいっちゃった"},
+  {e:"🚗",name:"くるま",cat:"vehicle",anim:"drive",counter:"だい",verb:"はしっていっちゃった"},
+  {e:"🐱",name:"ねこ",cat:"animal",anim:"run",counter:"ひき",verb:"にげていっちゃった"},
+  {e:"🐶",name:"いぬ",cat:"animal",anim:"run",counter:"ひき",verb:"にげていっちゃった"},
+  {e:"🐰",name:"うさぎ",cat:"animal",anim:"hop",counter:"わ",verb:"ぴょんぴょん いっちゃった"},
+  {e:"🐻",name:"くま",cat:"animal",anim:"run",counter:"ひき",verb:"にげていっちゃった"},
+  {e:"🐧",name:"ぺんぎん",cat:"animal",anim:"slide",counter:"わ",verb:"すべっていっちゃった"},
+  {e:"🐘",name:"ぞう",cat:"animal",anim:"run",counter:"とう",verb:"あるいていっちゃった"},
+  {e:"🚃",name:"でんしゃ",cat:"vehicle",anim:"train",counter:"だい",verb:"はしっていっちゃった"},
+  {e:"🚌",name:"バス",cat:"vehicle",anim:"drive",counter:"だい",verb:"はしっていっちゃった"},
+  {e:"✈️",name:"ひこうき",cat:"vehicle",anim:"plane",counter:"き",verb:"とんでいっちゃった"},
+  {e:"⛵",name:"ふね",cat:"vehicle",anim:"swim",counter:"そう",verb:"すすんでいっちゃった"},
+  {e:"🚲",name:"じてんしゃ",cat:"vehicle",anim:"bike",counter:"だい",verb:"はしっていっちゃった"},
 ];
-const ALIVE=["さかな","ひよこ","くるま"];
+const ALIVE=["さかな","ひよこ","くるま","ねこ","いぬ","うさぎ","くま","ぺんぎん","ぞう","でんしゃ","バス","ひこうき","ふね","じてんしゃ"];
 const NUM=["ゼロ","いち","に","さん","よん","ご","ろく","なな","はち","きゅう","じゅう"];
 const $=id=>document.getElementById(id);
 const questionEl=$("question"),boxA=$("box-a"),boxB=$("box-b"),opEl=$("op"),
       eqEl=$("equation"),choicesEl=$("choices"),scoreEl=$("score"),resultEl=$("result");
 
-let mode="add",score=0,soundOn=true,current=null,counted=0,locked=false,answerLocked=false,lastSpeech=[],forcedObj=null;
+let mode="add",score=0,soundOn=true,current=null,counted=0,locked=false,answerLocked=false,lastSpeech=[],forcedObj=null,recentObjs=[],lastCat=null;
 
 /* ---------- voice (female guide) ---------- */
 function speak(lines,pitch=1.15,rate=0.98){
@@ -253,14 +273,26 @@ const sndSplash=()=>{noiseBurst(0.5,1400,0.22,0,"bandpass");tone(600,1100,0.3,"s
 const sndFlap=()=>{for(let i=0;i<5;i++)noiseBurst(0.12,900,0.14,i*0.18,"bandpass")};
 const sndRoll=()=>noiseBurst(1.1,260,0.3);
 const sndSparkle=()=>[1319,1568,2093].forEach((f,i)=>tone(f,f,0.3,"sine",0.16,i*0.1));
+const sndRun=()=>{for(let i=0;i<6;i++)noiseBurst(0.07,600,0.16,i*0.16)};
+const sndWhistle=()=>{tone(880,880,0.35,"sine",0.18);tone(1109,1109,0.35,"sine",0.14);tone(880,1320,0.5,"sine",0.16,0.4)};
+const sndBell=()=>{tone(2093,2093,0.4,"sine",0.2);tone(2093,2093,0.4,"sine",0.2,0.28)};
+const sndHorn=()=>tone(196,185,0.8,"triangle",0.3);
 const sndCrack=()=>{noiseBurst(0.1,2600,0.4,0,"highpass");noiseBurst(0.16,1800,0.35,0.14,"highpass")};
 
 /* ---------- game ---------- */
 function maxN(){return score<5?5:score<10?8:10}
 function makeQuestion(){
   const m=mode==="mix"?(Math.random()<0.5?"add":"sub"):mode;
-  const obj=forcedObj?OBJECTS.find(o=>o.name===forcedObj)||OBJECTS[0]:OBJECTS[Math.floor(Math.random()*OBJECTS.length)];
-  forcedObj=null;
+  let obj;
+  if(forcedObj){obj=OBJECTS.find(o=>o.name===forcedObj)||OBJECTS[0];forcedObj=null;}
+  else{
+    const cats=[...new Set(OBJECTS.map(o=>o.cat))].filter(c=>c!==lastCat);
+    const cat=cats[Math.floor(Math.random()*cats.length)];
+    let pool=OBJECTS.filter(o=>o.cat===cat&&!recentObjs.includes(o.name));
+    if(!pool.length)pool=OBJECTS.filter(o=>o.cat===cat);
+    obj=pool[Math.floor(Math.random()*pool.length)];
+  }
+  lastCat=obj.cat;recentObjs.push(obj.name);if(recentObjs.length>4)recentObjs.shift();
   let a,b,ans;
   if(m==="add"){
     const cap=maxN();
@@ -384,7 +416,9 @@ function removeItems(q,gone){
     setTimeout(()=>{answerLocked=false;},gone.length*420+2200);
     return;
   }
-  const snd={swim:sndSplash,fly:sndFlap,roll:sndRoll,sparkle:sndSparkle}[type]||sndPop;
+  const motion={train:"drive",plane:"fly",bike:"roll"}[type]||type;
+  const snd={swim:sndSplash,fly:sndFlap,roll:sndRoll,sparkle:sndSparkle,run:sndRun,hop:sndRun,
+    slide:sndSplash,train:sndWhistle,plane:sndEngine,bike:sndBell}[type]||sndPop;
   snd();
   setTimeout(()=>{answerLocked=false;},gone.length*260+1600);
   gone.forEach((el,i)=>setTimeout(()=>{
@@ -397,7 +431,7 @@ function removeItems(q,gone){
       sp.style.setProperty("--dy",(Math.random()*130-65)+"px");
       document.body.appendChild(sp);setTimeout(()=>sp.remove(),850);
     }
-    el.classList.add("gone","anim-"+type);
+    el.classList.add("gone","anim-"+motion);
   },i*260));
 }
 function confetti(){
@@ -428,7 +462,18 @@ function answer(n,btn){
   }else{
     btn.classList.add("wrong","shake");
     sndBad();
-    speak(["ちがうよ。","ゆびで かぞえてみよう。"],1.1,0.98);
+    speak(["ちがうよ。","いっしょに かぞえよう。"],1.1,0.98);
+    answerLocked=true;
+    const remain=[...document.querySelectorAll(".item:not(.gone)")];
+    remain.forEach(el=>{el.classList.remove("counted");});
+    counted=0;
+    remain.forEach((el,i)=>setTimeout(()=>{
+      counted=i+1;
+      el.querySelector(".badge").textContent=counted;
+      el.classList.add("counted");
+      sndPop(counted);speak([NUM[counted]],1.25,1.0);
+    },950+i*620));
+    setTimeout(()=>{answerLocked=false;},950+remain.length*620+350);
   }
 }
 function start(m){
