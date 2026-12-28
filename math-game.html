@@ -55,6 +55,32 @@
     36%{transform:translate(34vw,0)}54%{transform:translate(54vw,-52px)}
     72%{transform:translate(76vw,0)}100%{transform:translate(115vw,-40px)}}
   .item.anim-slide{transition:transform 1.3s ease-in;transform:translateX(115vw) rotate(18deg)}
+  .item.arrive-pop{animation:arrivePop .55s cubic-bezier(.2,1.7,.4,1) backwards}
+  @keyframes arrivePop{0%{transform:translateY(-90px) scale(.4);opacity:0}
+    70%{transform:translateY(8px) scale(1.12);opacity:1}100%{transform:translateY(0) scale(1)}}
+  .item.arrive-drive{animation:arriveDrive 1.15s cubic-bezier(.2,.7,.3,1) backwards}
+  @keyframes arriveDrive{0%{transform:translateX(85vw)}70%{transform:translateX(-8px)}100%{transform:translateX(0)}}
+  .item.arrive-run{animation:arriveRun 1.05s ease-out backwards}
+  @keyframes arriveRun{0%{transform:translateX(85vw)}35%{transform:translateX(42vw) translateY(-14px) rotate(-5deg)}
+    65%{transform:translateX(16vw) translateY(0) rotate(4deg)}85%{transform:translateX(2vw) translateY(-9px)}
+    100%{transform:translateX(0) translateY(0)}}
+  .item.arrive-hop{animation:arriveHop 1.25s ease-out backwards}
+  @keyframes arriveHop{0%{transform:translateX(85vw)}25%{transform:translateX(52vw) translateY(-56px)}
+    48%{transform:translateX(30vw) translateY(0)}70%{transform:translateX(13vw) translateY(-50px)}
+    88%{transform:translateX(3vw) translateY(0)}100%{transform:translateX(0) translateY(-14px)}}
+  .item.arrive-fly{animation:arriveFly 1.25s ease-out backwards}
+  @keyframes arriveFly{0%{transform:translate(85vw,-120px) rotate(12deg)}
+    45%{transform:translate(38vw,-46px) rotate(-10deg)}75%{transform:translate(12vw,-16px) rotate(6deg)}
+    100%{transform:translate(0,0) rotate(0)}}
+  .item.arrive-swim{animation:arriveSwim 1.35s ease-out backwards}
+  @keyframes arriveSwim{0%{transform:translateX(85vw)}30%{transform:translateX(48vw) translateY(-14px) rotate(-6deg)}
+    60%{transform:translateX(20vw) translateY(9px) rotate(5deg)}100%{transform:translateX(0) translateY(0)}}
+  .item.arrive-roll{animation:arriveRoll 1.1s ease-out backwards}
+  @keyframes arriveRoll{0%{transform:translateX(85vw) rotate(720deg)}100%{transform:translateX(0) rotate(0)}}
+  .item.arrive-slide{animation:arriveSlide 1.05s ease-out backwards}
+  @keyframes arriveSlide{0%{transform:translateX(85vw) rotate(20deg)}75%{transform:translateX(-7px) rotate(-6deg)}
+    100%{transform:translateX(0) rotate(0)}}
+  #box-b .waiting{font-size:56px;font-weight:900;color:#f2b183;opacity:.75;align-self:center}
   .item.anim-sparkle{transition:all .9s ease;opacity:0;transform:scale(1.9) rotate(40deg)}
   .item.anim-crack{animation:crackIt .9s ease forwards}
   @keyframes crackShake{0%,100%{transform:rotate(0)}15%{transform:rotate(-10deg)}
@@ -215,7 +241,7 @@ const $=id=>document.getElementById(id);
 const questionEl=$("question"),boxA=$("box-a"),boxB=$("box-b"),opEl=$("op"),
       eqEl=$("equation"),choicesEl=$("choices"),scoreEl=$("score"),resultEl=$("result");
 
-let mode="add",score=0,soundOn=true,current=null,counted=0,locked=false,answerLocked=false,lastSpeech=[],forcedObj=null,recentObjs=[],lastCat=null;
+let mode="add",score=0,soundOn=true,current=null,counted=0,locked=false,answerLocked=false,lastSpeech=[],forcedObj=null,recentObjs=[],lastCat=null,qSeq=0;
 
 /* ---------- voice (female guide) ---------- */
 function speak(lines,pitch=1.15,rate=0.98){
@@ -344,6 +370,7 @@ function questionLines(q){
     `のこりは いくつ？`];
 }
 function startQuestion(){
+  const seq=++qSeq;
   locked=false;answerLocked=false;counted=0;
   current=makeQuestion();
   const q=current,o=q.obj;
@@ -353,7 +380,26 @@ function startQuestion(){
   if(q.mode==="add"){
     questionEl.innerHTML=`${o.name}が <span class="num">${q.a}${o.counter}</span> ${ALIVE.includes(o.name)?"いるよ":"あるよ"}<br>あとから <span class="num">${q.b}${o.counter}</span> きたよ<br>あわせて いくつ？`;
     for(let i=0;i<q.a;i++)boxA.appendChild(itemEl(o,i,true));
-    for(let i=0;i<q.b;i++)boxB.appendChild(itemEl(o,q.a+i,true));
+    /* あとから来る分は、少し待ってモーション付きで登場 */
+    const wait=document.createElement("div");wait.className="waiting";wait.textContent="？";
+    boxB.appendChild(wait);
+    answerLocked=true;
+    const motion={eat:"pop",crack:"pop",sparkle:"pop",drive:"drive",train:"drive",
+      plane:"fly",bike:"roll",run:"run",hop:"hop",slide:"slide",swim:"swim",fly:"fly",roll:"roll"}[o.anim]||"pop";
+    setTimeout(()=>{if(seq!==qSeq)return;
+      wait.remove();
+      const snd={drive:sndEngine,train:sndWhistle,plane:sndEngine,bike:sndBell,
+        swim:sndSplash,fly:sndFlap,run:sndRun,hop:sndRun,slide:sndSplash,roll:sndRoll}[o.anim];
+      if(snd)snd();
+      for(let i=0;i<q.b;i++){
+        const el=itemEl(o,0,true);
+        el.classList.add("arrive-"+motion);
+        el.style.animationDelay=(i*0.32)+"s";
+        boxB.appendChild(el);
+        if(motion==="pop")setTimeout(()=>sndPop(i+1),i*320+120);
+      }
+      setTimeout(()=>{if(seq===qSeq)answerLocked=false;},q.b*320+1250);
+    },2400);
     eqEl.innerHTML=`${q.a} ＋ ${q.b} ＝ <span class="ans">？</span>`;
   }else{
     questionEl.innerHTML=`${o.name}が <span class="num">${q.a}${o.counter}</span> ${ALIVE.includes(o.name)?"いるよ":"あるよ"}<br><span class="num">${q.b}${o.counter}</span> ${o.verb}<br>のこりは いくつ？`;
@@ -362,7 +408,7 @@ function startQuestion(){
     for(let i=0;i<q.a;i++){const el=itemEl(o,i,true);boxA.appendChild(el);items.push(el);}
     eqEl.innerHTML=`${q.a} − ${q.b} ＝ <span class="ans">？</span>`;
     answerLocked=true;
-    setTimeout(()=>removeItems(q,items.slice(q.ans)),2400);
+    setTimeout(()=>{if(seq===qSeq)removeItems(q,items.slice(q.ans));},2400);
   }
   if(q.mode==="add"){boxB.style.display="";opEl.style.display="";boxA.classList.remove("wide");}
   /* choices */
