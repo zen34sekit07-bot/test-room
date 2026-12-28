@@ -282,21 +282,21 @@ function newKanaQuiz(){
     b.onclick=()=>answerKana(c,b);
     box.appendChild(b);
   });
-  speak([`「${target}」は どれ？`],1.15,0.9);
+  speak([target,"は どれ？"],1.15,0.9);
 }
 function answerKana(c,btn){
   if(quizLock||!kanaQuiz)return;
   if(c===kanaQuiz.target){
     quizLock=true;btn.classList.add("correct");addScore();sndGood();showMaru();
-    speak(["せいかい！",`「${c}」だね！`],1.2,0.95);
-    setTimeout(()=>{if(pane==="quiz-kana")newKanaQuiz();},1900);
+    speak(["せいかい！",`${c} だね！`],1.2,0.95);
+    setTimeout(()=>{if(pane==="quiz-kana")newKanaQuiz();},2900);
   }else{
     btn.classList.add("wrong","shake");sndBad();
     speak(["ちがうよ。","もういちど きいてみよう。"],1.1,0.95);
     setTimeout(()=>btn.classList.remove("shake"),500);
   }
 }
-$("kana-replay").onclick=()=>{if(kanaQuiz)speak([`「${kanaQuiz.target}」は どれ？`],1.15,0.9);};
+$("kana-replay").onclick=()=>{if(kanaQuiz)speak([kanaQuiz.target,"は どれ？"],1.15,0.9);};
 
 /* ---------- たんご おぼえる ---------- */
 let currentWord=null;
@@ -348,22 +348,22 @@ function newWordQuiz(){
     b.onclick=()=>answerWord(w,b);
     box.appendChild(b);
   });
-  speak([`「${target[0]}」は どれ？`],1.15,0.9);
+  speak([target[0],"は どれ？"],1.15,0.9);
 }
 function answerWord(w,btn){
   if(quizLock||!wordQuiz)return;
   if(w===wordQuiz.target){
     quizLock=true;btn.classList.add("correct");addScore();sndGood();showMaru();
     btn.querySelector(".c-sub").textContent=w[0];
-    speak(["せいかい！",`「${w[0]}」だね！`],1.2,0.95);
-    setTimeout(()=>{if(pane==="quiz-word")newWordQuiz();},2100);
+    speak(["せいかい！",`${w[0]} だね！`],1.2,0.95);
+    setTimeout(()=>{if(pane==="quiz-word")newWordQuiz();},3000);
   }else{
     btn.classList.add("wrong","shake");sndBad();
     speak(["ちがうよ。","もういちど きいてみよう。"],1.1,0.95);
     setTimeout(()=>btn.classList.remove("shake"),500);
   }
 }
-$("word-replay").onclick=()=>{if(wordQuiz)speak([`「${wordQuiz.target[0]}」は どれ？`],1.15,0.9);};
+$("word-replay").onclick=()=>{if(wordQuiz)speak([wordQuiz.target[0],"は どれ？"],1.15,0.9);};
 
 /* ---------- 切替 ---------- */
 function setScript(s){
