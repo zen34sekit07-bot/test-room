@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>資材在庫管理（試作）</title>
+<title>資材在庫管理</title>
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -23,11 +23,11 @@
   nav.tabs { display: flex; background: #ffffff; border-bottom: 2px solid #dbe4ff; position: sticky; top: 53px; z-index: 19; }
   nav.tabs button { flex: 1; background: none; border: none; border-bottom: 3px solid transparent; padding: 12px 4px; font-size: 16px; font-weight: 700; color: #3d3d3d; cursor: pointer; }
   nav.tabs button.active { color: #1d4ed8; border-bottom-color: #2563eb; }
-  main { max-width: 760px; margin: 0 auto; padding: 14px 14px 40px; }
+  main { max-width: 760px; margin: 0 auto; padding: 14px 14px calc(40px + env(safe-area-inset-bottom, 0px)); }
   .card { background: #ffffff; border: 1px solid #d9d9d7; border-radius: 12px; padding: 14px; margin-bottom: 14px; }
   .card h2 { font-size: 17px; font-weight: 800; margin: 0 0 10px 0; border-left: 5px solid #2563eb; padding-left: 9px; }
   label.f { display: block; font-size: 14px; font-weight: 700; color: #3d3d3d; margin: 10px 0 4px; }
-  input[type="text"], input[type="number"], input[type="date"], select, textarea { width: 100%; font-size: 16px; padding: 10px; border: 1px solid #b9c4d6; border-radius: 8px; background: #ffffff; color: #171717; }
+  input[type="text"], input[type="number"], input[type="date"], input[type="password"], select, textarea { width: 100%; font-size: 16px; padding: 10px; border: 1px solid #b9c4d6; border-radius: 8px; background: #ffffff; color: #171717; }
   textarea { min-height: 64px; resize: vertical; }
   .btn-primary { background: #2563eb; color: #ffffff; border: none; border-radius: 8px; padding: 11px 16px; font-size: 16px; font-weight: 700; cursor: pointer; width: 100%; margin-top: 12px; }
   .btn-sub { background: #ffffff; color: #1d4ed8; border: 1.5px solid #2563eb; border-radius: 8px; padding: 8px 12px; font-size: 15px; font-weight: 700; cursor: pointer; }
@@ -35,14 +35,24 @@
   .btn-mini { padding: 5px 10px; font-size: 13.5px; border-radius: 6px; }
   .row-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
   .mat-row { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: #ffffff; border: 1px solid #d9d9d7; border-radius: 10px; padding: 13px 12px; margin-bottom: 9px; cursor: pointer; font-size: 16px; }
-  .mat-row .nm { font-weight: 700; flex: 1; color: #171717; }
-  .mat-row .ct { font-weight: 800; color: #171717; white-space: nowrap; }
-  .badge { border-radius: 9999px; padding: 3px 11px; font-size: 14px; font-weight: 800; white-space: nowrap; }
+  .mat-row .nm { font-weight: 700; flex: 1; min-width: 0; color: #171717; word-break: break-word; }
+  .mat-row .ct { font-weight: 800; color: #171717; white-space: nowrap; min-width: 62px; text-align: right; }
+  .badge { border-radius: 9999px; padding: 3px 11px; font-size: 14px; font-weight: 800; white-space: nowrap; min-width: 58px; text-align: center; }
+  .mat-row.ordered { background: #eaf2ff; border-color: #bcd3ff; box-shadow: inset 5px 0 0 #2563eb; }
+  .ordered-label { display: block; font-size: 13.5px; font-weight: 800; color: #1d4ed8; margin-top: 1px; }
+  .ordered-legend { font-size: 13.5px; font-weight: 700; color: #1d4ed8; margin: 0 0 9px; }
+  .branch-band { background: #1e3a8a; color: #ffffff; font-weight: 800; font-size: 15px; border-radius: 8px; padding: 9px 12px; margin-bottom: 12px; }
+  #sync-bar { display: none; align-items: center; gap: 10px; padding: 8px 14px; font-size: 14px; font-weight: 700; background: #eff6ff; color: #1d4ed8; border-bottom: 1px solid #dbe4ff; }
+  #sync-bar.error { background: #fef2f2; color: #b91c1c; }
+  #sync-bar button { margin-left: auto; }
+  #auth-screen { position: fixed; inset: 0; background: #f4f6fb; z-index: 60; overflow-y: auto; padding: 24px 16px calc(24px + env(safe-area-inset-bottom, 0px)); }
+  .auth-card { background: #ffffff; border: 1px solid #d9d9d7; border-radius: 12px; padding: 20px; max-width: 420px; margin: 24px auto; }
+  .auth-card h2 { font-size: 20px; font-weight: 800; margin: 0 0 6px; border-left: 5px solid #2563eb; padding-left: 9px; }
+  .auth-link { width: 100%; margin-top: 10px; }
   .b-over { background: #2563eb; color: #ffffff; }
   .b-ok { background: #15803d; color: #ffffff; }
   .b-low { background: #facc15; color: #171717; }
   .b-out { background: #dc2626; color: #ffffff; }
-  .ordered-mark { display: inline-flex; align-items: center; justify-content: center; width: 27px; height: 27px; border-radius: 50%; border: 2px solid #2563eb; color: #2563eb; background: #ffffff; font-size: 14px; font-weight: 800; flex-shrink: 0; }
   .meta { font-size: 13.5px; color: #525252; }
   .detail-name { font-size: 22px; font-weight: 800; margin: 2px 0 4px; }
   .big-count { font-size: 40px; font-weight: 800; color: #1d4ed8; line-height: 1.1; }
@@ -73,24 +83,31 @@
   .modal { background: #ffffff; border-radius: 12px; padding: 20px; width: 100%; max-width: 420px; }
   .modal h3 { margin: 0 0 8px; font-size: 18px; font-weight: 800; }
   .note { font-size: 13.5px; color: #525252; }
-  table.accounts { width: 100%; border-collapse: collapse; font-size: 15px; }
-  table.accounts th, table.accounts td { border-bottom: 1px solid #e7e7e4; padding: 8px 6px; text-align: left; }
+  .acc-card { border: 1px solid #d9d9d7; border-radius: 10px; padding: 12px; margin-bottom: 10px; background: #ffffff; }
+  .acc-card .acc-name { font-weight: 800; font-size: 16.5px; }
+  .device-warn { background: #fef2f2; border: 1.5px solid #dc2626; color: #b91c1c; font-weight: 800; font-size: 14.5px; border-radius: 8px; padding: 8px 10px; margin: 8px 0; }
+  .device-warn button { margin-top: 6px; }
+  .admin-check { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; margin-top: 10px; }
+  .admin-check input { width: 22px; height: 22px; }
 </style>
 </head>
 <body>
 <a class="skip-link" id="skip-link" href="#view-stock">メインコンテンツへ移動</a>
 <header>
   <h1 class="title">資材在庫管理</h1>
-  <button type="button" class="user-chip" id="user-chip">👤 未登録</button>
+  <button type="button" class="user-chip" id="user-chip">ログイン</button>
 </header>
 <nav class="tabs">
   <button type="button" data-view="stock" class="active">在庫一覧</button>
   <button type="button" data-view="orders">発注管理</button>
+  <button type="button" data-view="history">履歴</button>
   <button type="button" data-view="settings" id="tab-settings">設定</button>
 </nav>
+<div id="sync-bar"><span id="sync-msg"></span><button type="button" class="btn-sub btn-mini" id="sync-retry" style="display:none;">再送する</button></div>
 <main>
   <!-- 在庫一覧 -->
   <section id="view-stock">
+    <div class="branch-band" id="branch-band" style="display:none;"></div>
     <div class="filter-row">
       <input type="text" id="stock-search" placeholder="資材名で検索" aria-label="資材名で検索">
       <select id="stock-genre" aria-label="ジャンルで絞り込み"><option value="">全ジャンル</option></select>
@@ -106,6 +123,7 @@
 
   <!-- 発注管理 -->
   <section id="view-orders" style="display:none;">
+    <div class="branch-band" id="branch-band-orders" style="display:none;"></div>
     <div class="card">
       <h2>発注を登録</h2>
       <label class="f" for="ord-genre">ジャンルで絞り込み</label>
@@ -123,11 +141,22 @@
     <div id="order-list"></div>
   </section>
 
+  <!-- 変更履歴（全員閲覧可） -->
+  <section id="view-history" style="display:none;">
+    <div class="branch-band" id="branch-band-history" style="display:none;"></div>
+    <div class="card">
+      <h2>変更履歴</h2>
+      <p class="note" id="history-branch-note"></p>
+      <div id="history-list"></div>
+    </div>
+  </section>
+
   <!-- 新規在庫登録（設定内） -->
   <section id="view-setreg" style="display:none;">
     <button type="button" class="back-btn" data-back-settings>← 設定へ戻る</button>
     <div class="card">
       <h2>新規在庫登録</h2>
+      <p class="note" id="reg-branch-note"></p>
       <label class="f" for="reg-genre">ジャンル</label>
       <select id="reg-genre"><option value="">選んでください</option></select>
       <label class="f" for="reg-name">資材名（ジャンルを選ぶと表示されます）</label>
@@ -187,6 +216,23 @@
   <!-- 設定ハブ（管理者専用） -->
   <section id="view-settings" style="display:none;">
     <div class="card">
+      <h2>アカウントと表示拠点</h2>
+      <p class="note" id="set-info"></p>
+      <label class="f" for="set-view-branch">表示する拠点（管理者のみ他拠点を見られます）</label>
+      <select id="set-view-branch"></select>
+      <label class="f" for="set-pw-current">現在のパスワード</label>
+      <input type="password" id="set-pw-current" autocomplete="current-password">
+      <label class="f" for="set-pw-new">新しいパスワード（4文字以上）</label>
+      <input type="password" id="set-pw-new" autocomplete="new-password">
+      <button type="button" class="btn-sub" id="set-pw-btn" style="margin-top:10px;">パスワードを変更する</button>
+      <button type="button" class="btn-danger" id="btn-logout-admin" style="margin-top:10px;">ログアウト</button>
+    </div>
+    <div class="card" id="migration-card" style="display:none;">
+      <h2>旧データ移行</h2>
+      <p class="note">この端末に残っている旧・端末内データを、表示中の拠点へ移行できます。移行すると表示中拠点の資材・発注・コメント・履歴は旧データで置き換わります。</p>
+      <button type="button" class="btn-sub" id="btn-migrate-manual">旧データを移行する</button>
+    </div>
+    <div class="card">
       <h2>設定（管理者専用）</h2>
       <button type="button" class="mat-row" data-goto="setreg"><span class="nm">新規在庫登録</span><span>›</span></button>
       <button type="button" class="mat-row" data-goto="setmaster"><span class="nm">資材マスター登録</span><span>›</span></button>
@@ -208,13 +254,14 @@
   <section id="view-usersettings" style="display:none;">
     <div class="card">
       <h2>自分の設定</h2>
-      <label class="f" for="us-name">名前</label>
-      <input type="text" id="us-name">
-      <button type="button" class="btn-primary" id="us-name-save">名前を変更する</button>
-      <label class="f" for="us-branch">拠点</label>
-      <select id="us-branch"></select>
-      <button type="button" class="btn-primary" id="us-branch-save">拠点を変更する</button>
-      <p class="note">名前を変えても、過去の投稿に表示される名前はそのまま残ります。</p>
+      <p class="note" id="us-info"></p>
+      <p class="note">名前・拠点の変更は管理者がアカウント管理で行います。</p>
+      <label class="f" for="us-pw-current">現在のパスワード</label>
+      <input type="password" id="us-pw-current" autocomplete="current-password">
+      <label class="f" for="us-pw-new">新しいパスワード（4文字以上）</label>
+      <input type="password" id="us-pw-new" autocomplete="new-password">
+      <button type="button" class="btn-primary" id="us-pw-btn">パスワードを変更する</button>
+      <button type="button" class="btn-danger" id="btn-logout-user" style="margin-top:12px;">ログアウト</button>
     </div>
     <div class="card">
       <h2>クレジット</h2>
@@ -231,28 +278,35 @@
     <button type="button" class="back-btn" data-back-settings>← 設定へ戻る</button>
     <div class="card">
       <h2>アカウント管理</h2>
-      <p class="note">管理者は「履歴の削除」と「管理者設定の変更」ができます。最初の登録者が自動で管理者になります。</p>
+      <p class="note">管理者権限の付与・解除は管理者のみできます。拠点を変更すると、その人が見られる資材も変わります。</p>
       <label class="f" for="acc-name">新しいアカウント名</label>
       <input type="text" id="acc-name" placeholder="例：関貴文">
       <label class="f" for="acc-branch">拠点</label>
       <select id="acc-branch"></select>
+      <label class="f" for="acc-password">初期パスワード（4文字以上）</label>
+      <input type="password" id="acc-password" autocomplete="new-password">
+      <label class="f" for="acc-admin"><input type="checkbox" id="acc-admin" style="width:20px;height:20px;vertical-align:-4px;"> 管理者にする</label>
       <button type="button" class="btn-primary" id="btn-acc-add">アカウントを追加</button>
-      <div style="margin-top:14px;">
-        <table class="accounts"><thead><tr><th>名前</th><th>拠点</th><th>管理者</th><th></th></tr></thead><tbody id="acc-body"></tbody></table>
-      </div>
-      <label class="f" for="acc-current">操作する人（現在のユーザー）</label>
-      <select id="acc-current"></select>
+      <div style="margin-top:14px;" id="acc-body"></div>
     </div>
     <div class="card">
       <h2>拠点マスター</h2>
-      <p class="note">アカウント登録で選べる拠点の一覧です。名前を変えると、アカウントの拠点も連動して変わります。</p>
+      <p class="note">アカウント登録で選べる拠点の一覧です。名前を変えると、アカウントの拠点と、その拠点の資材データも連動して移ります。</p>
       <div class="filter-row"><input type="text" id="br-name" placeholder="新しい拠点名" aria-label="新しい拠点名"><button type="button" class="btn-sub" id="br-add" style="flex:0 0 84px;">追加</button></div>
       <div id="br-list"></div>
     </div>
     <div class="card">
       <h2>データ</h2>
-      <p class="note">この試作版のデータは、この端末の中（localStorage）にだけ保存されます。</p>
-      <button type="button" class="btn-danger" id="btn-wipe">全データを初期化（管理者のみ）</button>
+      <p class="note">データは共有サーバー（スプレッドシート「資材在庫管理DB」）に保存され、ログインした全員で共有されます。拠点ごとに分かれて保存され、一般アカウントは自分の拠点の資材しか見られません。</p>
+    </div>
+  </section>
+
+  <!-- アカウント別変更履歴（設定内・管理者） -->
+  <section id="view-acchistory" style="display:none;">
+    <button type="button" class="back-btn" data-back-setaccount>← アカウント管理へ戻る</button>
+    <div class="card">
+      <h2 id="acchistory-title">変更履歴</h2>
+      <div id="acchistory-list"></div>
     </div>
   </section>
 
@@ -276,87 +330,308 @@
   </section>
 </main>
 
-<!-- 初回アカウント登録モーダル -->
-<div class="modal-bg" id="setup-modal">
-  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="setup-title">
-    <h3 id="setup-title">あなたの名前を登録してください</h3>
-    <p class="note">投稿者名・更新者名として表示されます。最初の登録者は自動で管理者になります。</p>
-    <input type="text" id="setup-name" placeholder="例：関貴文" aria-label="あなたの名前">
-    <label class="f" for="setup-branch">拠点</label>
-    <select id="setup-branch"></select>
-    <button type="button" class="btn-primary" id="btn-setup">登録して始める</button>
+<!-- パスワード再設定モーダル（管理者） -->
+<div class="modal-bg" id="pw-reset-modal">
+  <div class="modal">
+    <h3 id="pw-reset-title">パスワード再設定</h3>
+    <label class="f" for="pw-reset-new">新しいパスワード（4文字以上）</label>
+    <input type="password" id="pw-reset-new" autocomplete="new-password">
+    <label class="f" for="pw-reset-new2">新しいパスワード（確認用）</label>
+    <input type="password" id="pw-reset-new2" autocomplete="new-password">
+    <p class="field-error" id="pw-reset-error" style="display:none;"></p>
+    <button type="button" class="btn-primary" id="pw-reset-save">再設定する</button>
+    <button type="button" class="btn-sub" id="pw-reset-cancel" style="width:100%;margin-top:10px;">キャンセル</button>
+  </div>
+</div>
+
+<!-- ログイン／新規アカウント登録 -->
+<div id="auth-screen" style="display:none;">
+  <div class="auth-card">
+    <h2>資材在庫管理</h2>
+    <div id="auth-unconfigured" style="display:none;">
+      <p class="note">共有サーバー未設定のため、まだ使えません。</p>
+      <p class="note">管理者が共有サーバー（GAS）の設置を終えて、接続先URLを設定すると、ログインできるようになります。</p>
+    </div>
+    <div id="auth-login">
+      <p class="note">名前とパスワードでログインしてください。自分の拠点の資材が表示されます。</p>
+      <label class="f" for="login-name">名前</label>
+      <input type="text" id="login-name" placeholder="例：関貴文" autocomplete="username">
+      <label class="f" for="login-password">パスワード</label>
+      <input type="password" id="login-password" autocomplete="current-password">
+      <p class="field-error" id="login-error" style="display:none;"></p>
+      <button type="button" class="btn-primary" id="btn-login">ログイン</button>
+      <button type="button" class="btn-sub auth-link" id="btn-goto-register">新規アカウント登録はこちら</button>
+    </div>
+    <div id="auth-register" style="display:none;">
+      <p class="note">初めて使う人は、アカウントを登録してください。</p>
+      <label class="f" for="reg-acc-name">名前</label>
+      <input type="text" id="reg-acc-name" placeholder="例：関貴文" autocomplete="username">
+      <label class="f" for="reg-acc-branch">拠点</label>
+      <select id="reg-acc-branch"></select>
+      <label class="f" for="reg-acc-password">パスワード（好きなもの・4文字以上）</label>
+      <input type="password" id="reg-acc-password" autocomplete="new-password">
+      <label class="f" for="reg-acc-password2">パスワード（確認用）</label>
+      <input type="password" id="reg-acc-password2" autocomplete="new-password">
+      <p class="field-error" id="register-error" style="display:none;"></p>
+      <button type="button" class="btn-primary" id="btn-register">登録して始める</button>
+      <button type="button" class="btn-sub auth-link" id="btn-goto-login">ログインへ戻る</button>
+    </div>
   </div>
 </div>
 
 <script>
 'use strict';
-// ===== データ =====
-const LS_KEY = 'tool9_zaiko_v1';
-const LS_USER = 'tool9_zaiko_user';
+// ===== 共有サーバー接続 =====
+// GAS（Apps Script ウェブアプリ）のURL。設置後にここへ設定する。空の間は「共有サーバー未設定」画面を出す
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbyF8--uBGHJkXZV5wtJLnuMywjZVx5b_DnJD46TpEad7vjUz0lOH6iwlgmn_vw6yJGpWg/exec';
+const LS_KEY = 'tool9_zaiko_v1'; // 旧・端末内データ（移行元として読むだけ。新規保存はしない）
+const LS_TOKEN = 'tool9_zaiko_token';
+const LS_MIGRATED = 'tool9_zaiko_migrated';
+const LS_DEVICE = 'tool9_device_id';
+// 端末の識別番号（Webでは端末固有IDが取れないため、ブラウザに保存するランダムIDを使う）
+function deviceId() {
+  let id = localStorage.getItem(LS_DEVICE);
+  if (!id) {
+    id = 'dev' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+    localStorage.setItem(LS_DEVICE, id);
+  }
+  return id;
+}
 const COALESCE_MS = 10 * 60 * 1000; // 連続編集を1件にまとめる間隔
 const SILENT_EDIT_MS = 24 * 60 * 60 * 1000; // 自分の登録は24時間以内なら編集履歴を残さない
 
-let db = null;
-let currentUserId = localStorage.getItem(LS_USER) || null;
+function defaultMasters() {
+  return {
+    genres: ['土台・フォーム', 'ラッピング', 'リボン・装飾', '札・カード', '道具・消耗品'],
+    colors: ['緑', '白', '紺', '木目', '透明'],
+    places: ['資材棚A-2', '資材棚B-1（リボンケース）'],
+    items: [
+      { id: 'mi0', name: 'フローラルフォーム ブリック', genre: '土台・フォーム' },
+      { id: 'mi1', name: 'ラッピングペーパー 不織布', genre: 'ラッピング' },
+      { id: 'mi2', name: 'サテンリボン 25mm', genre: 'リボン・装飾' },
+      { id: 'mi3', name: '供花札（木札）', genre: '札・カード' },
+      { id: 'mi4', name: 'セロファンロール', genre: 'ラッピング' },
+      { id: 'mi5', name: '結束バンド 200mm', genre: '道具・消耗品' }
+    ]
+  };
+}
+function normalizeMasters(m) {
+  const d = defaultMasters();
+  if (!m || typeof m !== 'object') return d;
+  return {
+    genres: Array.isArray(m.genres) ? m.genres : d.genres,
+    colors: Array.isArray(m.colors) ? m.colors : d.colors,
+    places: Array.isArray(m.places) ? m.places : d.places,
+    items: Array.isArray(m.items) ? m.items : d.items
+  };
+}
+
+// db はサーバーから取得した内容を組み立てたもの（common + 表示中拠点のドキュメント）
+let db = { users: [], materials: [], orders: [], comments: [], history: [], commonHistory: [], masters: defaultMasters(), branches: [] };
+let me = null;               // ログイン中の自分 {id,name,branch,isAdmin}
+let currentUserId = null;
 let currentDetailId = null;
 let currentView = 'stock';
+let viewBranch = '';         // いま表示している拠点
+let commonVersion = 0;
+let branchVersion = 0;
+let authToken = localStorage.getItem(LS_TOKEN) || null;
+let lastCommonJson = '';
+let lastBranchJson = '';
+let syncTimer = null;
+let retryTimer = null;
+let syncing = false;
+let syncDirty = false;
+let retryCount = 0;
+let savedHistoryIds = new Set(); // サーバー保存済みの履歴ID（保存済みは統合で書き換えない）
 
 function uid() { return 'id' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
 function now() { return Date.now(); }
-function save() { localStorage.setItem(LS_KEY, JSON.stringify(db)); }
 function pad(n) { return String(n).padStart(2, '0'); }
 function fmtDateTime(ts) { const d = new Date(ts); return d.getFullYear() + '/' + pad(d.getMonth() + 1) + '/' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
 function fmtDay(ts) { const d = new Date(ts); return d.getFullYear() + '/' + pad(d.getMonth() + 1) + '/' + pad(d.getDate()); }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
-function seed() {
-  const t = now();
-  const mats = [
-    { name: 'フローラルフォーム ブリック', color: '緑', genre: '土台・フォーム', count: 42, low: 10, high: 40 },
-    { name: 'ラッピングペーパー 不織布', color: '白', genre: 'ラッピング', count: 18, low: 10, high: 30 },
-    { name: 'サテンリボン 25mm', color: '紺', genre: 'リボン・装飾', count: 3, low: 5, high: 20 },
-    { name: '供花札（木札）', color: '木目', genre: '札・カード', count: 0, low: 10, high: 100 },
-    { name: 'セロファンロール', color: '透明', genre: 'ラッピング', count: 25, low: 8, high: 30 },
-    { name: '結束バンド 200mm', color: '白', genre: '道具・消耗品', count: 12, low: 20, high: 200 }
-  ];
-  db = { users: [], materials: [], orders: [], comments: [], history: [], masters: null, branches: ['所沢支店'] };
-  db.masters = {
-    genres: ['土台・フォーム', 'ラッピング', 'リボン・装飾', '札・カード', '道具・消耗品'],
-    colors: ['緑', '白', '紺', '木目', '透明'],
-    places: ['資材棚A-2', '資材棚B-1（リボンケース）'],
-    items: mats.map((m, i) => ({ id: uid() + 'mi' + i, name: m.name, genre: m.genre }))
-  };
-  mats.forEach((m, i) => {
-    db.materials.push({ id: uid() + i, name: m.name, color: m.color, genre: m.genre, count: m.count, lowLine: m.low, highLine: m.high, createdAt: t - (mats.length - i) * 60000, createdById: null, createdByName: 'システム', updatedAt: t - 3600000, updatedByName: 'システム' });
+// GAS への通信。POST は text/plain で送り、CORS の事前確認を回避する
+async function api(payload) {
+  if (!GAS_URL) throw new Error('共有サーバー未設定');
+  const res = await fetch(GAS_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(payload)
   });
-  const ribon = db.materials[2];
-  db.comments.push({ id: uid() + 'p1', materialId: db.materials[0].id, section: 'place', authorId: null, authorName: 'システム', text: '資材棚A-2', createdAt: t - 3500000, editedAt: null });
-  db.comments.push({ id: uid() + 'p2', materialId: ribon.id, section: 'place', authorId: null, authorName: 'システム', text: '資材棚B-1（リボンケース）', createdAt: t - 3400000, editedAt: null });
-  db.orders.push({ id: uid() + 'o1', materialId: ribon.id, qty: 10, orderDate: fmtDay(t), orderedByName: 'システム', postedById: null, postedByName: 'システム', postedAt: t - 3000000, delivered: false, deliveredAt: null, deliveredByName: null });
-  save();
+  const text = await res.text();
+  return JSON.parse(text);
 }
-function load() {
-  try { db = JSON.parse(localStorage.getItem(LS_KEY)); } catch (e) { db = null; }
-  if (!db || !Array.isArray(db.materials)) seed();
-  if (!db.masters) {
-    // 既存データからマスターを自動生成（移行）
-    const g = new Set(), c = new Set(), p = new Set();
-    db.materials.forEach((m) => { if (m.genre) g.add(m.genre); if (m.color) c.add(m.color); });
-    db.comments.forEach((x) => { if (x.section === 'place' && x.text) p.add(x.text); });
-    const seen = new Set();
-    const items = [];
-    db.materials.forEach((m) => {
-      const k = m.genre + '|' + m.name;
-      if (!seen.has(k)) { seen.add(k); items.push({ id: uid() + items.length, name: m.name, genre: m.genre }); }
-    });
-    db.masters = { genres: Array.from(g), colors: Array.from(c), places: Array.from(p), items: items };
-    save();
+
+function commonPayload() {
+  return {
+    branches: db.branches,
+    masters: db.masters,
+    history: db.commonHistory,
+    users: db.users.map((u) => ({ id: u.id, name: u.name, branch: u.branch || '', isAdmin: !!u.isAdmin }))
+  };
+}
+function branchPayload() {
+  return { materials: db.materials, orders: db.orders, comments: db.comments, history: db.history };
+}
+function hasUnsaved() {
+  return !!me && (JSON.stringify(commonPayload()) !== lastCommonJson || JSON.stringify(branchPayload()) !== lastBranchJson);
+}
+
+// 既存コードの save() はここに集約。変更のあったドキュメントだけをサーバーへ送る
+function save() { scheduleSync(); }
+function scheduleSync() {
+  if (!authToken || !me) return;
+  syncDirty = true;
+  updateSyncBar('pending');
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => { flushSync(); }, 600);
+}
+async function flushSync() {
+  if (!authToken || !me) return false;
+  if (syncing) {
+    // 実行中の保存が終わるまで待ってから、未保存が残っていないかで判定する
+    while (syncing) await new Promise((r) => setTimeout(r, 120));
+    return !syncDirty && !hasUnsaved();
   }
-  if (!Array.isArray(db.branches)) { db.branches = ['所沢支店']; save(); }
-  db.users.forEach((u) => { if (u.branch === undefined) u.branch = ''; });
+  clearTimeout(syncTimer);
+  clearTimeout(retryTimer);
+  syncing = true;
+  try {
+    const cj = JSON.stringify(commonPayload());
+    if (cj !== lastCommonJson) {
+      if (isAdmin()) {
+        updateSyncBar('saving');
+        const res = await api({ action: 'saveCommon', token: authToken, data: JSON.parse(cj), baseVersion: commonVersion });
+        if (!res.ok) { await handleSyncError(res); return false; }
+        commonVersion = res.commonVersion;
+        lastCommonJson = cj;
+        const mine = userById(me.id);
+        if (mine) { me = { id: mine.id, name: mine.name, branch: mine.branch || '', isAdmin: !!mine.isAdmin }; refreshUserChip(); updateBranchBands(); }
+      } else {
+        // 一般アカウントは共通データ（アカウント・マスター・拠点）を送らない
+        lastCommonJson = cj;
+      }
+    }
+    const bj = JSON.stringify(branchPayload());
+    if (bj !== lastBranchJson) {
+      updateSyncBar('saving');
+      const res = await api({ action: 'saveBranch', token: authToken, branch: viewBranch, data: JSON.parse(bj), baseVersion: branchVersion });
+      if (!res.ok) { await handleSyncError(res); return false; }
+      branchVersion = res.branchVersion;
+      lastBranchJson = bj;
+      db.history.forEach((h) => savedHistoryIds.add(h.id));
+    }
+    if (hasUnsaved()) { syncing = false; scheduleSync(); return false; }
+    syncDirty = false;
+    retryCount = 0;
+    updateSyncBar('saved');
+    return true;
+  } catch (e) {
+    scheduleRetry();
+    return false;
+  } finally {
+    syncing = false;
+  }
 }
+async function handleSyncError(res) {
+  if (res.code === 'conflict') {
+    syncDirty = false;
+    alert('他の人が更新しました。再読み込みします');
+    const st = await fetchState(viewBranch);
+    if (st && st.ok) refreshCurrentView();
+    updateSyncBar('idle');
+    return;
+  }
+  if (res.code === 'auth') {
+    forceLogout('ログインの有効期限が切れました。再度ログインしてください');
+    return;
+  }
+  // 入力エラー等は自動再送せず、保留したまま手動再送に任せる（保存できたつもりにしない）
+  updateSyncBar('error', '保存できませんでした：' + (res.error || '不明なエラー'));
+}
+function scheduleRetry() {
+  retryCount += 1;
+  const delays = [10, 30, 60, 120];
+  const sec = delays[Math.min(retryCount - 1, delays.length - 1)];
+  updateSyncBar('error', '接続できません。' + sec + '秒後に自動で再送します（変更は保留中です）');
+  clearTimeout(retryTimer);
+  retryTimer = setTimeout(() => { flushSync(); }, sec * 1000);
+}
+function updateSyncBar(state, msg) {
+  const bar = document.getElementById('sync-bar');
+  if (!bar) return;
+  const label = document.getElementById('sync-msg');
+  const retryBtn = document.getElementById('sync-retry');
+  bar.classList.toggle('error', state === 'error');
+  retryBtn.style.display = state === 'error' ? '' : 'none';
+  if (state === 'idle') { bar.style.display = 'none'; return; }
+  bar.style.display = 'flex';
+  if (state === 'pending') label.textContent = '未保存の変更があります…';
+  else if (state === 'saving') label.textContent = '保存中…';
+  else if (state === 'saved') {
+    const d = new Date();
+    label.textContent = '保存しました（' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + '）';
+  } else if (state === 'error') label.textContent = msg || '保存できませんでした';
+}
+window.addEventListener('beforeunload', (e) => {
+  if (syncDirty || hasUnsaved()) { e.preventDefault(); e.returnValue = ''; }
+});
+
+// サーバーから状態を取得して db に組み立てる
+async function fetchState(branch) {
+  const payload = { action: 'getState', token: authToken };
+  if (branch) payload.branch = branch;
+  const res = await api(payload);
+  if (res.ok) assembleState(res);
+  return res;
+}
+function assembleState(res) {
+  me = res.me;
+  currentUserId = me.id;
+  db.users = Array.isArray(res.users) ? res.users : [];
+  db.branches = Array.isArray(res.branches) ? res.branches : [];
+  db.masters = normalizeMasters(res.masters);
+  db.commonHistory = Array.isArray(res.commonHistory) ? res.commonHistory : [];
+  const bd = res.branchData || {};
+  db.materials = Array.isArray(bd.materials) ? bd.materials : [];
+  db.orders = Array.isArray(bd.orders) ? bd.orders : [];
+  db.comments = Array.isArray(bd.comments) ? bd.comments : [];
+  db.history = Array.isArray(bd.history) ? bd.history : [];
+  savedHistoryIds = new Set(db.history.map((h) => h.id));
+  viewBranch = res.branch;
+  db.materials.forEach((m) => { if (!m.branch) m.branch = viewBranch; });
+  commonVersion = res.commonVersion;
+  branchVersion = res.branchVersion;
+  lastCommonJson = JSON.stringify(commonPayload());
+  lastBranchJson = JSON.stringify(branchPayload());
+  syncDirty = false;
+  retryCount = 0;
+  refreshUserChip();
+  updateBranchBands();
+  updateSyncBar('idle');
+}
+function updateBranchBands() {
+  const show = !!(me && viewBranch && viewBranch !== me.branch);
+  ['branch-band', 'branch-band-orders', 'branch-band-history'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.style.display = show ? '' : 'none';
+    el.textContent = show ? '表示中：' + viewBranch + '（管理者）' : '';
+  });
+}
+function refreshCurrentView() {
+  if (currentView === 'detail') {
+    if (materialById(currentDetailId)) { renderDetail(); return; }
+    showView('stock');
+    return;
+  }
+  showView(currentView);
+}
+
 function userById(id) { return db.users.find((u) => u.id === id) || null; }
-function currentUser() { return userById(currentUserId); }
+function currentUser() { return me || userById(currentUserId); }
 function isAdmin() { const u = currentUser(); return !!(u && u.isAdmin); }
 function materialById(id) { return db.materials.find((m) => m.id === id) || null; }
 function statusOf(m) {
@@ -380,6 +655,7 @@ function addHistory(materialId, type, text, opts) {
   const entry = {
     id: uid(), ts: now(), materialId: materialId || null,
     materialName: opts.materialName || (m ? m.name : ''),
+    authorId: u ? u.id : null, authorName: opts.userName || (u ? u.name : 'システム'),
     userId: u ? u.id : null, userName: opts.userName || (u ? u.name : 'システム'),
     type: type, text: text, red: !!opts.red, mergeKey: opts.mergeKey || null,
     fromText: opts.fromText || null, toText: opts.toText || null
@@ -387,7 +663,7 @@ function addHistory(materialId, type, text, opts) {
   // 連続編集の統合：同じ資材・同じ人・同じ対象の編集が短時間に続いたら1件にまとめる
   if ((type === 'edit' || type === 'stock') && entry.mergeKey) {
     const last = db.history[db.history.length - 1];
-    if (last && last.type === type && last.mergeKey === entry.mergeKey && last.materialId === entry.materialId && last.userId === entry.userId && (entry.ts - last.ts) < COALESCE_MS) {
+    if (last && !savedHistoryIds.has(last.id) && last.type === type && last.mergeKey === entry.mergeKey && last.materialId === entry.materialId && last.userId === entry.userId && (entry.ts - last.ts) < COALESCE_MS) {
       last.toText = entry.toText;
       if (entry.mergeKey.indexOf('stock:') === 0 && last.fromText !== null) {
         last.text = '在庫数を ' + last.fromText + ' → ' + entry.toText + ' に更新';
@@ -414,9 +690,22 @@ function shouldLogEdit(item) {
   return true;
 }
 
+// 管理操作（アカウント・拠点・マスター）の履歴。common ドキュメントに残し、管理者だけが見られる
+function addCommonHistory(text) {
+  const u = currentUser();
+  db.commonHistory.push({
+    id: uid(), ts: now(),
+    authorId: u ? u.id : null, authorName: u ? u.name : 'システム',
+    userId: u ? u.id : null, userName: u ? u.name : 'システム',
+    text: text
+  });
+  if (db.commonHistory.length > 1000) db.commonHistory = db.commonHistory.slice(-1000);
+  save();
+}
+
 // ===== 画面切り替え =====
 const $ = (id) => document.getElementById(id);
-const ADMIN_VIEWS = ['setreg', 'setmaster', 'setaccount', 'setcomments', 'sethistory'];
+const ADMIN_VIEWS = ['setreg', 'setmaster', 'setaccount', 'setcomments', 'sethistory', 'acchistory'];
 let hasShownView = false;
 let lastStockMatId = null;
 // 欄のそばにエラーを表示する（alert の置き換え）
@@ -447,7 +736,7 @@ function showView(v) {
   if (v === 'settings') v = isAdmin() ? 'settings' : 'usersettings'; // 管理者は管理ハブ、一般は自分の設定
   if (ADMIN_VIEWS.includes(v) && !isAdmin()) v = 'stock'; // 管理画面は管理者専用
   currentView = v;
-  ['stock', 'detail', 'orders', 'settings', 'usersettings', 'setreg', 'setmaster', 'setaccount', 'setcomments', 'sethistory'].forEach((k) => {
+  ['stock', 'detail', 'orders', 'history', 'settings', 'usersettings', 'setreg', 'setmaster', 'setaccount', 'setcomments', 'sethistory', 'acchistory'].forEach((k) => {
     $('view-' + k).style.display = (k === v) ? '' : 'none';
   });
   document.querySelectorAll('nav.tabs button').forEach((b) => {
@@ -459,7 +748,8 @@ function showView(v) {
   if (skip) skip.setAttribute('href', '#view-' + v);
   if (v === 'stock') renderStock();
   if (v === 'orders') renderOrders();
-  if (v === 'settings') fillCredits();
+  if (v === 'history') renderHistoryView();
+  if (v === 'settings') renderSettingsHub();
   if (v === 'usersettings') renderUserSettings();
   if (v === 'setreg') renderRegister();
   if (v === 'setmaster') renderMasters();
@@ -482,13 +772,16 @@ document.querySelectorAll('nav.tabs button').forEach((b) => {
 });
 document.querySelectorAll('[data-goto]').forEach((b) => b.addEventListener('click', () => showView(b.dataset.goto)));
 document.querySelectorAll('[data-back-settings]').forEach((b) => b.addEventListener('click', () => showView('settings')));
+document.querySelectorAll('[data-back-setaccount]').forEach((b) => b.addEventListener('click', () => showView('setaccount')));
 function refreshUserChip() {
   const u = currentUser();
-  $('user-chip').textContent = '👤 ' + (u ? u.name + (u.isAdmin ? '（管理者）' : '') : '未登録');
+  $('user-chip').textContent = u ? u.name + (u.isAdmin ? '（管理者）' : '') : 'ログイン';
 }
 $('user-chip').addEventListener('click', () => showView('settings'));
 // ===== クレジット・更新履歴 =====
 const CHANGELOG = [
+  { date: '2026/12/30', text: '変更履歴を全員が見られる「履歴」タブを追加。管理者はアカウント管理からアカウントごとの変更履歴も見られます。登録時と違う端末でログインすると、管理者のアカウント一覧に警告が出ます（管理者が許可すると消えます）。その他、セキュリティと表示の細部を修正しました' },
+  { date: '2026/12/30', text: '正式版になりました。データは共有サーバーに保存され、ログインした全員で共有されます。アカウント登録（名前・拠点・パスワード）とログイン方式を導入し、一般アカウントは自分の拠点の資材しか見られません（管理者は設定から他拠点も見られます）。在庫一覧の発注済表示は、行の背景色＋「発注済（発注日）」表示に変えました' },
   { date: '2026/12/26', text: '在庫一覧で発注中（未納品）の資材には残数の左に「済」マークを表示。納品済みにすると消えます' },
   { date: '2026/11/22', text: '拠点管理を追加。アカウントに拠点を持たせ、一般アカウント向け設定（名前・拠点の変更）を追加' },
   { date: '2026/11/22', text: '設定を管理者用ハブに再編（新規在庫登録・資材マスター登録・アカウント管理・コメント管理・履歴管理）。タブは権限別表示に' },
@@ -497,7 +790,7 @@ const CHANGELOG = [
 ];
 function fillCredits() {
   document.querySelectorAll('.credits-box').forEach((el) => {
-    el.innerHTML = '<p style="margin:4px 0;">資材在庫管理ツール（試作版）</p>' +
+    el.innerHTML = '<p style="margin:4px 0;">資材在庫管理ツール</p>' +
       '<p style="margin:4px 0;">制作：関貴文（株式会社ユー花園 所沢支店 施工課）</p>' +
       '<p style="margin:4px 0;">開発支援：Gemini (Google) / Muse (Meta)</p>';
   });
@@ -505,31 +798,118 @@ function fillCredits() {
     el.innerHTML = CHANGELOG.map((c) => '<div class="hist"><div class="h-head">' + c.date + '</div>' + esc(c.text) + '</div>').join('');
   });
 }
-// ===== 一般アカウント向け設定 =====
+// ===== 設定ハブ（管理者）・自分の設定（一般） =====
+function accountInfoText() {
+  const u = currentUser();
+  if (!u) return '';
+  return '名前：' + u.name + '　拠点：' + (u.branch || '未設定') + (u.isAdmin ? '　権限：管理者' : '　権限：一般');
+}
+function renderSettingsHub() {
+  fillCredits();
+  $('migration-card').style.display = oldLocalData() ? '' : 'none';
+  $('set-info').textContent = accountInfoText();
+  const sel = $('set-view-branch');
+  sel.innerHTML = db.branches.map((b) => '<option value="' + esc(b) + '"' + (b === viewBranch ? ' selected' : '') + '>' + esc(b) + (me && b === me.branch ? '（自分の拠点）' : '') + '</option>').join('');
+}
 function renderUserSettings() {
   fillCredits();
-  const u = currentUser();
-  if (!u) return;
-  $('us-name').value = u.name;
-  $('us-branch').innerHTML = '<option value="">未設定</option>' + db.branches.map((b) => '<option value="' + esc(b) + '"' + (u.branch === b ? ' selected' : '') + '>' + esc(b) + '</option>').join('');
+  $('us-info').textContent = accountInfoText();
 }
-$('us-name-save').addEventListener('click', () => {
-  const u = currentUser();
-  if (!u) return;
-  const name = ($('us-name').value || '').trim();
-  if (!name) { fieldError($('us-name'), '名前を入れてください'); return; }
-  u.name = name;
-  save();
-  refreshUserChip();
-  alert('名前を変更しました');
+async function changeOwnPassword(currentId, newId) {
+  const cur = $(currentId).value || '';
+  const nxt = $(newId).value || '';
+  if (!cur) { fieldError($(currentId), '現在のパスワードを入れてください'); return; }
+  if (nxt.length < 4) { fieldError($(newId), 'パスワードは4文字以上にしてください'); return; }
+  await flushSync();
+  try {
+    const res = await api({ action: 'changePassword', token: authToken, currentPassword: cur, newPassword: nxt });
+    if (!res.ok) { alert(res.error || '変更できませんでした'); return; }
+    commonVersion = res.commonVersion;
+    $(currentId).value = '';
+    $(newId).value = '';
+    alert('パスワードを変更しました');
+  } catch (e) {
+    alert('接続できませんでした。通信を確認してください');
+  }
+}
+$('set-pw-btn').addEventListener('click', () => changeOwnPassword('set-pw-current', 'set-pw-new'));
+$('us-pw-btn').addEventListener('click', () => changeOwnPassword('us-pw-current', 'us-pw-new'));
+$('set-view-branch').addEventListener('change', async () => {
+  const target = $('set-view-branch').value;
+  if (!target || target === viewBranch) return;
+  await flushSync();
+  if (syncDirty || hasUnsaved()) {
+    alert('未保存の変更があるため、拠点を切り替えられません。保存が終わってから試してください');
+    $('set-view-branch').value = viewBranch;
+    return;
+  }
+  try {
+    const res = await fetchState(target);
+    if (!res.ok) {
+      alert(res.error || '切り替えできませんでした');
+      $('set-view-branch').value = viewBranch;
+      return;
+    }
+    showView('stock');
+  } catch (e) {
+    alert('接続できませんでした。通信を確認してください');
+    $('set-view-branch').value = viewBranch;
+  }
 });
-$('us-branch-save').addEventListener('click', () => {
-  const u = currentUser();
-  if (!u) return;
-  u.branch = $('us-branch').value;
-  save();
-  alert('拠点を変更しました');
-});
+async function doLogout() {
+  if ((syncDirty || hasUnsaved()) && !confirm('未保存の変更があります。ログアウトすると、その変更は保存されません。ログアウトしますか？')) return;
+  const token = authToken;
+  clearAuth();
+  showAuth('login');
+  if (token) { try { await api({ action: 'logout', token: token }); } catch (e) { /* 通信失敗でも端末側はログアウト済み */ } }
+}
+$('btn-logout-admin').addEventListener('click', doLogout);
+$('btn-logout-user').addEventListener('click', doLogout);
+
+// ===== 変更履歴（全員閲覧可） =====
+function historyEntryHtml(x, showBranch) {
+  return '<li class="hist' + (x.red ? ' red' : '') + '"><div class="h-head">' + fmtDateTime(x.ts) + ' ・ ' +
+    esc(x.authorName || x.userName || '') + (x.materialName ? ' ・ ' + esc(x.materialName) : '') +
+    (showBranch && x._branch ? ' ・ ' + esc(x._branch) : '') + '</div>' + esc(x.text) + '</li>';
+}
+function renderHistoryView() {
+  updateBranchBands();
+  $('history-branch-note').textContent = '拠点「' + viewBranch + '」の変更履歴です（新しい順）。';
+  const hs = db.history.slice().reverse();
+  $('history-list').innerHTML = hs.length
+    ? '<ul class="list-reset">' + hs.map((x) => historyEntryHtml(x, false)).join('') + '</ul>'
+    : '<p class="note">履歴はまだありません。</p>';
+}
+// アカウント別履歴（管理者）。他拠点のアカウントはその拠点ドキュメントを取得して絞り込む（表示中拠点は変えない）
+async function openAccountHistory(userId) {
+  const target = userById(userId);
+  if (!target) return;
+  showView('acchistory');
+  $('acchistory-title').textContent = '「' + target.name + '」の変更履歴';
+  $('acchistory-list').innerHTML = '<p class="note">読み込み中…</p>';
+  const mine = (x) => (x.authorId || x.userId) === target.id ||
+    (!(x.authorId || x.userId) && (x.authorName || x.userName) === target.name);
+  let entries = db.commonHistory.filter(mine).map((x) => Object.assign({}, x, { _branch: '管理操作' }));
+  let branchHistory = null;
+  let branchName = target.branch || viewBranch;
+  if (branchName === viewBranch) {
+    branchHistory = db.history;
+  } else {
+    try {
+      const res = await api({ action: 'getState', token: authToken, branch: branchName });
+      if (res.ok && res.branchData) branchHistory = res.branchData.history || [];
+    } catch (e) { branchHistory = null; }
+  }
+  if (branchHistory) {
+    entries = entries.concat(branchHistory.filter(mine).map((x) => Object.assign({}, x, { _branch: branchName })));
+  }
+  entries.sort((a, b) => b.ts - a.ts);
+  $('acchistory-list').innerHTML =
+    (branchHistory ? '' : '<p class="note">拠点「' + esc(branchName) + '」の履歴を取得できませんでした。</p>') +
+    (entries.length
+      ? '<ul class="list-reset">' + entries.map((x) => historyEntryHtml(x, true)).join('') + '</ul>'
+      : '<p class="note">このアカウントの変更履歴はまだありません。</p>');
+}
 
 // ===== 在庫一覧 =====
 function genres() {
@@ -543,20 +923,31 @@ function fillGenreSelect(sel, keep) {
   sel.value = cur;
 }
 function renderStock() {
+  updateBranchBands();
   fillGenreSelect($('stock-genre'), true);
   const q = ($('stock-search').value || '').trim();
   const g = $('stock-genre').value;
   const list = db.materials.filter((m) => (!q || m.name.includes(q)) && (!g || m.genre === g));
   const box = $('stock-list');
   if (list.length === 0) { box.innerHTML = '<p class="note">該当する資材がありません。</p>'; return; }
-  // 発注中（未納品の発注がある）資材には残数の左に「済」マークを出す。納品済みにすると消える
-  const pendingOrders = new Set(db.orders.filter((o) => !o.delivered).map((o) => o.materialId));
-  box.innerHTML = '<ul class="list-reset">' + list.map((m) => {
+  // 発注中（未納品の発注がある）資材は行の背景を薄青にし、名前の下に「発注済（発注日）」を出す。
+  // 名前の幅と右側（残数・状態バッジ）の並びは変えない。納品済みにすると消える
+  const pendingSince = {};
+  db.orders.filter((o) => !o.delivered).forEach((o) => {
+    if (!pendingSince[o.materialId] || o.orderDate < pendingSince[o.materialId]) pendingSince[o.materialId] = o.orderDate;
+  });
+  const hasPending = list.some((m) => pendingSince[m.id]);
+  const fmtOrderDay = (d) => {
+    const p = String(d || '').split('/');
+    return p.length === 3 ? (parseInt(p[1], 10) + '/' + parseInt(p[2], 10)) : d;
+  };
+  box.innerHTML = (hasPending ? '<p class="ordered-legend">青い行は発注済（未納品）です</p>' : '') +
+    '<ul class="list-reset">' + list.map((m) => {
     const st = statusOf(m);
-    return '<li><button type="button" class="mat-row" data-mat="' + m.id + '">' +
-      '<span class="nm">' + esc(m.name) + '</span>' +
-      (pendingOrders.has(m.id) ? '<span class="ordered-mark" title="発注中" aria-label="発注中">済</span>' : '') +
-      '<span class="ct">残 ' + m.count + '</span>' +
+    const since = pendingSince[m.id];
+    return '<li><button type="button" class="mat-row' + (since ? ' ordered' : '') + '" data-mat="' + esc(m.id) + '">' +
+      '<span class="nm">' + esc(m.name) + (since ? '<span class="ordered-label">発注済（' + esc(fmtOrderDay(since)) + '発注）</span>' : '') + '</span>' +
+      '<span class="ct">残 ' + esc(m.count) + '</span>' +
       '<span class="badge ' + st.cls + '">' + st.label + '</span></button></li>';
   }).join('') + '</ul>';
   box.querySelectorAll('[data-mat]').forEach((b) => b.addEventListener('click', () => openDetail(b.dataset.mat)));
@@ -584,7 +975,7 @@ $('btn-back-stock').addEventListener('click', () => {
   showView('stock');
   // 一覧へ戻ったら、開いていた資材の行へフォーカスを戻す
   if (lastStockMatId) {
-    const row = document.querySelector('#stock-list [data-mat="' + lastStockMatId + '"]');
+    const row = document.querySelector('#stock-list [data-mat="' + (window.CSS && CSS.escape ? CSS.escape(lastStockMatId) : lastStockMatId) + '"]');
     if (row) row.focus({ preventScroll: true });
   }
 });
@@ -592,17 +983,17 @@ $('btn-back-stock').addEventListener('click', () => {
 function commentHtml(c) {
   const u = currentUser();
   const mine = canModify(c.authorId);
-  let h = '<div class="comment" data-cid="' + c.id + '">';
+  let h = '<div class="comment" data-cid="' + esc(c.id) + '">';
   h += '<div class="c-head">' + esc(c.authorName) + ' ・ ' + fmtDateTime(c.createdAt) + (c.editedAt ? '（編集済み）' : '') + '</div>';
   if (editingCommentId === c.id) {
-    h += '<textarea id="edit-ta-' + c.id + '" aria-label="コメントを編集">' + esc(c.text) + '</textarea>' +
-      '<div class="row-btns"><button type="button" class="btn-sub btn-mini" data-act="cedit-save" data-id="' + c.id + '">保存</button>' +
+    h += '<textarea id="edit-ta-' + esc(c.id) + '" aria-label="コメントを編集">' + esc(c.text) + '</textarea>' +
+      '<div class="row-btns"><button type="button" class="btn-sub btn-mini" data-act="cedit-save" data-id="' + esc(c.id) + '">保存</button>' +
       '<button type="button" class="btn-sub btn-mini" data-act="cedit-cancel">キャンセル</button></div>';
   } else {
     h += '<div class="c-text">' + esc(c.text) + '</div>';
     if (mine) {
-      h += '<div class="row-btns"><button type="button" class="btn-sub btn-mini" data-act="cedit" data-id="' + c.id + '">編集</button>' +
-        '<button type="button" class="btn-danger btn-mini" data-act="cdel" data-id="' + c.id + '">削除</button></div>';
+      h += '<div class="row-btns"><button type="button" class="btn-sub btn-mini" data-act="cedit" data-id="' + esc(c.id) + '">編集</button>' +
+        '<button type="button" class="btn-danger btn-mini" data-act="cdel" data-id="' + esc(c.id) + '">削除</button></div>';
     }
   }
   return h + '</div>';
@@ -619,7 +1010,7 @@ function historyHtml(materialId) {
   if (!hs.length) return '<p class="note">履歴はまだありません。</p>';
   return '<ul class="list-reset">' + hs.map((x) => {
     let h = '<li class="hist' + (x.red ? ' red' : '') + '"><div class="h-head">' + fmtDateTime(x.ts) + ' ・ ' + esc(x.userName) + '</div>' + esc(x.text);
-    if (isAdmin()) h += ' <button type="button" class="btn-danger btn-mini" data-act="hdel" data-id="' + x.id + '">この履歴を消す</button>';
+    if (isAdmin()) h += ' <button type="button" class="btn-danger btn-mini" data-act="hdel" data-id="' + esc(x.id) + '">この履歴を消す</button>';
     return h + '</li>';
   }).join('') + '</ul>';
 }
@@ -630,22 +1021,21 @@ function renderDetail() {
   const orders = db.orders.filter((o) => o.materialId === m.id).slice().reverse();
   const ordersHtml = orders.length ? orders.map((o) =>
     '<div class="hist"><div class="h-head">' + esc(o.orderDate) + ' ・ 発注者：' + esc(o.orderedByName) + ' ・ 投稿：' + esc(o.postedByName) + '</div>' +
-    o.qty + '個 ・ ' + (o.delivered ? '納品済み（' + fmtDay(o.deliveredAt) + '）' : '未納品') + '</div>').join('')
+    esc(o.qty) + '個 ・ ' + (o.delivered ? '納品済み（' + fmtDay(o.deliveredAt) + '）' : '未納品') + '</div>').join('')
     : '<p class="note">この資材の発注はまだありません。</p>';
-  const mine = canModify(m.createdById);
   $('detail-body').innerHTML =
     '<div class="card">' +
       '<div class="detail-name">' + esc(m.name) + ' <span class="badge ' + st.cls + '">' + st.label + '</span></div>' +
-      '<div class="meta">色：' + esc(m.color || '—') + '　ジャンル：' + esc(m.genre || '—') + '</div>' +
+      '<div class="meta">色：' + esc(m.color || '—') + '　ジャンル：' + esc(m.genre || '—') + '　拠点：' + esc(m.branch || viewBranch) + '</div>' +
       '<div style="margin-top:10px;" class="meta">残り数</div>' +
-      '<div class="big-count">' + m.count + '</div>' +
+      '<div class="big-count">' + esc(m.count) + '</div>' +
       '<div class="meta">更新日：' + fmtDateTime(m.updatedAt) + '　更新者：' + esc(m.updatedByName || '—') + '</div>' +
       '<div class="meta" style="margin-top:4px;">保管場所：' + esc(latestPlace(m.id)) + '</div>' +
       '<label class="f" for="stk-input">在庫数を更新</label>' +
-      '<div class="stock-ctl"><button type="button" id="stk-minus" aria-label="在庫数を減らす">−</button><input type="number" id="stk-input" value="' + m.count + '" min="0"><button type="button" id="stk-plus" aria-label="在庫数を増やす">＋</button></div>' +
+      '<div class="stock-ctl"><button type="button" id="stk-minus" aria-label="在庫数を減らす">−</button><input type="number" id="stk-input" value="' + esc(m.count) + '" min="0"><button type="button" id="stk-plus" aria-label="在庫数を増やす">＋</button></div>' +
       '<button type="button" class="btn-primary" id="stk-save">在庫数を保存</button>' +
-      (mine && !editingMaterial ? '<div class="row-btns"><button type="button" class="btn-sub" id="mat-edit">資材情報を編集</button><button type="button" class="btn-danger" id="mat-del">この資材を削除</button></div>' : '') +
-      (mine && editingMaterial ? editFormHtml(m) : '') +
+      (isAdmin() && !editingMaterial ? '<div class="row-btns"><button type="button" class="btn-sub" id="mat-edit">資材情報を編集</button><button type="button" class="btn-danger" id="mat-del">この資材を削除</button></div>' : '') +
+      (isAdmin() && editingMaterial ? editFormHtml(m) : '') +
     '</div>' +
     '<div class="acc" id="acc-order"><button type="button" class="acc-head" data-acc="acc-order" aria-expanded="false" aria-controls="acc-order-body">発注・数量 <span aria-hidden="true">▾</span></button><div class="acc-body" id="acc-order-body">' + ordersHtml + '<hr style="border:none;border-top:1px solid #e7e7e4;margin:10px 0;">' + threadHtml(m.id, 'order') + '</div></div>' +
     '<div class="acc" id="acc-place"><button type="button" class="acc-head" data-acc="acc-place" aria-expanded="false" aria-controls="acc-place-body">保管場所 <span aria-hidden="true">▾</span></button><div class="acc-body" id="acc-place-body">' + threadHtml(m.id, 'place') + '</div></div>' +
@@ -670,7 +1060,7 @@ function renderDetail() {
     save();
     renderDetail();
   });
-  if (mine && !editingMaterial) {
+  if (isAdmin() && !editingMaterial) {
     $('mat-del').addEventListener('click', () => {
       if (!confirm('「' + m.name + '」を削除しますか？（履歴には削除の記録が残ります）')) return;
       addHistory(m.id, 'delete', '資材「' + m.name + '」を削除', { red: true, materialName: m.name });
@@ -680,9 +1070,11 @@ function renderDetail() {
       save();
       showView('stock');
     });
+  }
+  if (isAdmin() && !editingMaterial) {
     $('mat-edit').addEventListener('click', () => startEditMaterial());
   }
-  if (mine && editingMaterial) {
+  if (isAdmin() && editingMaterial) {
     fillEditNames(m);
     $('ed-genre').addEventListener('change', () => fillEditNames(m));
     $('ed-cancel').addEventListener('click', () => { editingMaterial = false; renderDetail(); });
@@ -768,8 +1160,8 @@ function editFormHtml(m) {
     '<label class="f" for="ed-genre">ジャンル</label><select id="ed-genre">' + genreOpts + '</select>' +
     '<label class="f" for="ed-name">資材名</label><select id="ed-name"></select>' +
     '<label class="f" for="ed-color">色</label><select id="ed-color">' + colorOpts + '</select>' +
-    '<label class="f" for="ed-low">品薄ライン</label><input type="number" id="ed-low" min="0" value="' + m.lowLine + '">' +
-    '<label class="f" for="ed-high">過多ライン</label><input type="number" id="ed-high" min="1" value="' + m.highLine + '">' +
+    '<label class="f" for="ed-low">品薄ライン</label><input type="number" id="ed-low" min="0" value="' + esc(m.lowLine) + '">' +
+    '<label class="f" for="ed-high">過多ライン</label><input type="number" id="ed-high" min="1" value="' + esc(m.highLine) + '">' +
     '<div class="row-btns"><button type="button" class="btn-sub" id="ed-save">保存する</button><button type="button" class="btn-sub" id="ed-cancel">キャンセル</button></div></div>';
 }
 function fillEditNames(m) {
@@ -818,7 +1210,7 @@ function saveEditMaterial(m) {
 function fillOrderMaterials() {
   const g = $('ord-genre').value;
   const list = db.materials.filter((m) => (!g || m.genre === g));
-  $('ord-material').innerHTML = list.map((m) => '<option value="' + m.id + '">' + esc(m.name) + '（残 ' + m.count + '）</option>').join('') || '<option value="">該当する資材がありません</option>';
+  $('ord-material').innerHTML = list.map((m) => '<option value="' + esc(m.id) + '">' + esc(m.name) + '（残 ' + esc(m.count) + '）</option>').join('') || '<option value="">該当する資材がありません</option>';
 }
 function renderOrders() {
   fillGenreSelect($('ord-genre'), true);
@@ -833,13 +1225,13 @@ function renderOrders() {
     const m = materialById(o.materialId);
     const mine = canModify(o.postedById);
     return '<div class="order-row">' +
-      '<div style="font-weight:800;font-size:17px;">' + esc(m ? m.name : '（削除された資材）') + ' × ' + o.qty + '</div>' +
+      '<div style="font-weight:800;font-size:17px;">' + esc(m ? m.name : '（削除された資材）') + ' × ' + esc(o.qty) + '</div>' +
       '<div class="meta">発注日：' + esc(o.orderDate) + '　発注者：' + esc(o.orderedByName) + '</div>' +
       '<div class="meta">投稿者：' + esc(o.postedByName) + '　投稿日：' + fmtDateTime(o.postedAt) + '</div>' +
       (o.delivered ? '<div class="meta">納品日：' + fmtDay(o.deliveredAt) + '　納品処理：' + esc(o.deliveredByName || '—') + '</div>' : '') +
       '<div class="row-btns">' +
-        '<button type="button" class="deliver-btn ' + (o.delivered ? 'done' : 'undone') + '" data-act="deliver" data-id="' + o.id + '">' + (o.delivered ? '納品済み' : '未納品（タップで納品済みに）') + '</button>' +
-        (mine ? '<button type="button" class="btn-sub" data-act="oedit" data-id="' + o.id + '">編集</button><button type="button" class="btn-danger" data-act="odel" data-id="' + o.id + '">削除</button>' : '') +
+        '<button type="button" class="deliver-btn ' + (o.delivered ? 'done' : 'undone') + '" data-act="deliver" data-id="' + esc(o.id) + '">' + (o.delivered ? '納品済み' : '未納品（タップで納品済みに）') + '</button>' +
+        (mine ? '<button type="button" class="btn-sub" data-act="oedit" data-id="' + esc(o.id) + '">編集</button><button type="button" class="btn-danger" data-act="odel" data-id="' + esc(o.id) + '">削除</button>' : '') +
       '</div></div>';
   }).join('');
   box.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', () => handleOrderAction(b)));
@@ -926,6 +1318,7 @@ function fillRegNames() {
   sel.disabled = !items.length;
 }
 function renderRegister() {
+  $('reg-branch-note').textContent = '登録先の拠点：' + viewBranch + (me && viewBranch !== me.branch ? '（管理者として他拠点を表示中）' : '');
   const gsel = $('reg-genre');
   const gcur = gsel.value;
   gsel.innerHTML = '<option value="">選んでください</option>' + db.masters.genres.map((g) => '<option value="' + esc(g) + '">' + esc(g) + '</option>').join('');
@@ -939,9 +1332,9 @@ function renderRegister() {
     const st = statusOf(m);
     const mine = canModify(m.createdById);
     return '<div class="order-row"><div style="font-weight:800;">' + esc(m.name) + ' <span class="badge ' + st.cls + '">' + st.label + '</span></div>' +
-      '<div class="meta">色：' + esc(m.color || '—') + '　ジャンル：' + esc(m.genre || '—') + '　残 ' + m.count + '</div>' +
+      '<div class="meta">色：' + esc(m.color || '—') + '　ジャンル：' + esc(m.genre || '—') + '　残 ' + esc(m.count) + '</div>' +
       '<div class="meta">登録：' + fmtDateTime(m.createdAt) + '　登録者：' + esc(m.createdByName || '—') + '</div>' +
-      (mine ? '<div class="row-btns"><button type="button" class="btn-sub btn-mini" data-ract="edit" data-id="' + m.id + '">編集</button><button type="button" class="btn-danger btn-mini" data-ract="del" data-id="' + m.id + '">削除</button></div>' : '') +
+      (mine ? '<div class="row-btns"><button type="button" class="btn-sub btn-mini" data-ract="edit" data-id="' + esc(m.id) + '">編集</button>' + (isAdmin() ? '<button type="button" class="btn-danger btn-mini" data-ract="del" data-id="' + esc(m.id) + '">削除</button>' : '') + '</div>' : '') +
       '</div>';
   }).join('');
   box.querySelectorAll('[data-ract]').forEach((b) => b.addEventListener('click', () => {
@@ -976,7 +1369,7 @@ $('btn-reg-add').addEventListener('click', () => {
     return;
   }
   const m = {
-    id: uid(), name: name, color: color, genre: genre,
+    id: uid(), name: name, color: color, genre: genre, branch: viewBranch,
     count: Math.max(0, parseInt($('reg-count').value, 10) || 0),
     lowLine: Math.max(0, parseInt($('reg-low').value, 10) || 0),
     highLine: Math.max(1, parseInt($('reg-high').value, 10) || 1),
@@ -1013,8 +1406,8 @@ function renderMasters() {
     return '<div class="meta" style="margin-top:8px;font-weight:700;">' + esc(g) + '</div><ul class="list-reset">' + items.map((x) =>
       '<li class="hist"><span style="font-size:15.5px;">' + esc(x.name) + '</span>' +
       '<span class="row-btns" style="display:inline-flex;margin-left:10px;">' +
-      '<button type="button" class="btn-sub btn-mini" data-mact="item-edit" data-val="' + x.id + '">編集</button>' +
-      '<button type="button" class="btn-danger btn-mini" data-mact="item-del" data-val="' + x.id + '">削除</button></span></li>').join('') + '</ul>';
+      '<button type="button" class="btn-sub btn-mini" data-mact="item-edit" data-val="' + esc(x.id) + '">編集</button>' +
+      '<button type="button" class="btn-danger btn-mini" data-mact="item-del" data-val="' + esc(x.id) + '">削除</button></span></li>').join('') + '</ul>';
   }).join('') || '<p class="note">なし</p>';
   document.querySelectorAll('#view-setmaster [data-mact]').forEach((b) => b.addEventListener('click', () => handleMasterAction(b)));
 }
@@ -1024,6 +1417,7 @@ function addMasterValue(kind, inputId) {
   const list = db.masters[kind];
   if (list.includes(v)) { fieldError($(inputId), 'すでにあります'); return; }
   list.push(v);
+  addCommonHistory('マスターに「' + v + '」を追加');
   save();
   $(inputId).value = '';
   renderMasters();
@@ -1038,6 +1432,7 @@ $('ms-item-add').addEventListener('click', () => {
   if (!name) { fieldError($('ms-item-name'), '資材名を入れてください'); return; }
   if (db.masters.items.some((x) => x.genre === g && x.name === name)) { fieldError($('ms-item-name'), 'すでにあります'); return; }
   db.masters.items.push({ id: uid(), name: name, genre: g });
+  addCommonHistory('資材名マスターに「' + name + '」（' + g + '）を追加');
   save();
   $('ms-item-name').value = '';
   renderMasters();
@@ -1061,6 +1456,7 @@ function handleMasterAction(b) {
     }
     if (kind === 'colors') db.materials.forEach((m) => { if (m.color === val) m.color = name; });
     if (kind === 'places') db.comments.forEach((c) => { if (c.section === 'place' && c.text === val) c.text = name; });
+    addCommonHistory('マスター「' + val + '」を「' + name + '」に変更');
     save();
     renderMasters();
   }
@@ -1072,6 +1468,7 @@ function handleMasterAction(b) {
     }
     if (!confirm('「' + val + '」をマスターから削除しますか？（登録済みの資材の表示はそのまま残ります）')) return;
     M[kind] = M[kind].filter((x) => x !== val);
+    addCommonHistory('マスター「' + val + '」を削除');
     save();
     renderMasters();
   }
@@ -1087,6 +1484,7 @@ function handleMasterAction(b) {
       // 同じ名前・ジャンルの登録済み資材にも連動
       db.materials.forEach((m) => { if (m.name === it.name && m.genre === it.genre) m.name = name; });
       db.history.forEach((h) => { if (h.materialName === it.name) h.materialName = name; });
+      addCommonHistory('資材名マスター「' + it.name + '」を「' + name + '」に変更');
       it.name = name;
     }
     save();
@@ -1097,6 +1495,7 @@ function handleMasterAction(b) {
     if (!it) return;
     if (!confirm('資材名「' + it.name + '」をマスターから削除しますか？（登録済みの資材はそのまま残ります）')) return;
     M.items = M.items.filter((x) => x.id !== val);
+    addCommonHistory('資材名マスター「' + it.name + '」を削除');
     save();
     renderMasters();
   }
@@ -1104,25 +1503,56 @@ function handleMasterAction(b) {
 
 // ===== 設定：アカウント管理 =====
 function branchOptions(selected) {
-  return '<option value="">未設定</option>' + db.branches.map((b) => '<option value="' + esc(b) + '"' + (selected === b ? ' selected' : '') + '>' + esc(b) + '</option>').join('');
+  const opts = db.branches.map((b) => '<option value="' + esc(b) + '"' + (selected === b ? ' selected' : '') + '>' + esc(b) + '</option>').join('');
+  // 現在の値が拠点一覧にない場合（未設定など）は、その状態が見えるように先頭に出す
+  return (selected && db.branches.includes(selected)) ? opts
+    : '<option value="' + esc(selected || '') + '" selected>' + esc(selected || '未設定') + '</option>' + opts;
 }
 function renderSetAccount() {
   refreshUserChip();
   const u = currentUser();
   $('acc-branch').innerHTML = branchOptions(db.branches[0] || '');
-  $('acc-current').innerHTML = db.users.map((x) => '<option value="' + x.id + '"' + (u && x.id === u.id ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('') || '<option value="">（未登録）</option>';
-  const adminExists = db.users.some((x) => x.isAdmin);
   $('acc-body').innerHTML = db.users.map((x) => {
-    const canToggle = isAdmin() || !adminExists;
-    return '<tr><td>' + esc(x.name) + (u && x.id === u.id ? '（現在のユーザー）' : '') + '</td>' +
-      '<td><select data-ubranch="' + x.id + '" aria-label="' + esc(x.name) + 'の拠点" style="padding:6px;font-size:14.5px;">' + branchOptions(x.branch || '') + '</select></td>' +
-      '<td><input type="checkbox" data-admin="' + x.id + '" aria-label="' + esc(x.name) + 'を管理者にする"' + (x.isAdmin ? ' checked' : '') + (canToggle ? '' : ' disabled') + ' style="width:22px;height:22px;"></td>' +
-      '<td>' + (isAdmin() && (!u || x.id !== u.id) ? '<button type="button" class="btn-danger btn-mini" data-udel="' + x.id + '">削除</button>' : '') + '</td></tr>';
-  }).join('') || '<tr><td colspan="4" class="note">アカウントがありません</td></tr>';
+    const isSelf = !!(u && x.id === u.id);
+    // 管理者権限の付与・解除は管理者のみ。自分自身の権限はここでは変えられない（締め出し防止）
+    const canToggle = isAdmin() && !isSelf;
+    const warn = x.deviceWarnAt
+      ? '<div class="device-warn">⚠ 別の端末からログイン（' + fmtDateTime(x.deviceWarnAt) + '）' +
+        '<br><button type="button" class="btn-sub btn-mini" data-uapprove="' + esc(x.id) + '">この端末を許可する</button></div>'
+      : '';
+    return '<div class="acc-card">' +
+      '<div class="acc-name">' + esc(x.name) + (isSelf ? '（自分）' : '') + (x.isAdmin ? '・管理者' : '') + '</div>' + warn +
+      '<label class="f" for="ubranch-' + esc(x.id) + '">拠点</label>' +
+      '<select id="ubranch-' + esc(x.id) + '" data-ubranch="' + esc(x.id) + '" aria-label="' + esc(x.name) + 'の拠点">' + branchOptions(x.branch || '') + '</select>' +
+      '<label class="admin-check"><input type="checkbox" data-admin="' + esc(x.id) + '" aria-label="' + esc(x.name) + 'を管理者にする"' + (x.isAdmin ? ' checked' : '') + (canToggle ? '' : ' disabled') + '> 管理者にする</label>' +
+      '<div class="row-btns">' +
+      '<button type="button" class="btn-sub btn-mini" data-uhistory="' + esc(x.id) + '">変更履歴</button>' +
+      '<button type="button" class="btn-sub btn-mini" data-upw="' + esc(x.id) + '">パスワード再設定</button>' +
+      (isAdmin() && !isSelf ? '<button type="button" class="btn-danger btn-mini" data-udel="' + esc(x.id) + '">削除</button>' : '') +
+      '</div></div>';
+  }).join('') || '<p class="note">アカウントがありません</p>';
+  $('acc-body').querySelectorAll('[data-upw]').forEach((b) => b.addEventListener('click', () => openPwReset(b.dataset.upw)));
+  $('acc-body').querySelectorAll('[data-uhistory]').forEach((b) => b.addEventListener('click', () => openAccountHistory(b.dataset.uhistory)));
+  $('acc-body').querySelectorAll('[data-uapprove]').forEach((b) => b.addEventListener('click', async () => {
+    const target = userById(b.dataset.uapprove);
+    if (!target) return;
+    if (!confirm('「' + target.name + '」の別端末ログインを許可しますか？（機種変更などの場合は許可してください）')) return;
+    await flushSync();
+    try {
+      const res = await api({ action: 'approveDevice', token: authToken, userId: target.id });
+      if (!res.ok) { alert(res.error || '許可できませんでした'); return; }
+      const st = await fetchState(viewBranch);
+      if (st.ok) renderSetAccount();
+    } catch (e) {
+      alert('接続できませんでした。通信を確認してください');
+    }
+  }));
   $('acc-body').querySelectorAll('[data-ubranch]').forEach((sel) => sel.addEventListener('change', () => {
     const target = userById(sel.dataset.ubranch);
-    if (!target) return;
+    if (!target || target.branch === sel.value) return;
+    const from = target.branch || '未設定';
     target.branch = sel.value;
+    addCommonHistory('アカウント「' + target.name + '」の拠点を「' + from + '」→「' + (sel.value || '未設定') + '」に変更');
     save();
   }));
   $('br-list').innerHTML = db.branches.length ? '<ul class="list-reset">' + db.branches.map((b) =>
@@ -1130,7 +1560,7 @@ function renderSetAccount() {
     '<span class="row-btns" style="display:inline-flex;margin-left:10px;">' +
     '<button type="button" class="btn-sub btn-mini" data-bact="edit" data-val="' + esc(b) + '">編集</button>' +
     '<button type="button" class="btn-danger btn-mini" data-bact="del" data-val="' + esc(b) + '">削除</button></span></li>').join('') + '</ul>' : '<p class="note">なし</p>';
-  $('br-list').querySelectorAll('[data-bact]').forEach((b) => b.addEventListener('click', () => {
+  $('br-list').querySelectorAll('[data-bact]').forEach((b) => b.addEventListener('click', async () => {
     const val = b.dataset.val;
     if (b.dataset.bact === 'edit') {
       const nv = prompt('拠点名', val);
@@ -1138,15 +1568,61 @@ function renderSetAccount() {
       const name = nv.trim();
       if (!name || name === val) return;
       if (db.branches.includes(name)) { alert('すでにあります'); return; }
-      db.branches = db.branches.map((x) => (x === val ? name : x));
-      db.users.forEach((x) => { if (x.branch === val) x.branch = name; });
-      save();
-      renderSetAccount();
+      // 拠点ドキュメント（資材データ）も新しい名前へ移す。移せない場合は何も変えない
+      await flushSync();
+      if (syncDirty || hasUnsaved()) { alert('未保存の変更があるため、拠点名を変更できません'); return; }
+      try {
+        const dest = await api({ action: 'getState', token: authToken, branch: name });
+        if (!dest.ok) { alert(dest.error || '変更できませんでした'); return; }
+        const destData = dest.branchData || {};
+        if ((destData.materials || []).length || (destData.orders || []).length) {
+          alert('「' + name + '」の資材データがすでに存在するため、変更できません');
+          return;
+        }
+        let sourceData;
+        if (val === viewBranch) {
+          sourceData = branchPayload();
+        } else {
+          const srcState = await api({ action: 'getState', token: authToken, branch: val });
+          if (!srcState.ok) { alert(srcState.error || '変更できませんでした'); return; }
+          sourceData = srcState.branchData;
+        }
+        (sourceData.materials || []).forEach((m) => { m.branch = name; });
+        const moved = await api({ action: 'saveBranch', token: authToken, branch: name, data: sourceData, baseVersion: dest.branchVersion });
+        if (!moved.ok) { alert(moved.error || '変更できませんでした'); return; }
+        db.branches = db.branches.map((x) => (x === val ? name : x));
+        db.users.forEach((x) => { if (x.branch === val) x.branch = name; });
+        if (me && me.branch === val) me.branch = name;
+        if (viewBranch === val) {
+          viewBranch = name;
+          branchVersion = moved.branchVersion;
+          db.materials.forEach((m) => { m.branch = name; });
+          lastBranchJson = JSON.stringify(branchPayload());
+        }
+        addCommonHistory('拠点「' + val + '」を「' + name + '」に改名');
+        save();
+        const flushed = await flushSync();
+        if (flushed) {
+          // 旧名の資材データをサーバーから消す（同名拠点の再作成で復活しないように）
+          try { await api({ action: 'deleteBranchDoc', token: authToken, branch: val }); } catch (e) { /* 次回改名・削除時に再試行できる */ }
+        }
+        updateBranchBands();
+        renderSetAccount();
+      } catch (e) {
+        alert('接続できませんでした。通信を確認してください');
+      }
     } else {
-      if (!confirm('拠点「' + val + '」を削除しますか？（この拠点のアカウントは「未設定」になります）')) return;
+      if (val === viewBranch) { alert('表示中の拠点は削除できません。先に設定で表示する拠点を切り替えてください'); return; }
+      const assigned = db.users.filter((x) => x.branch === val).length;
+      if (assigned) { alert('拠点「' + val + '」には所属アカウントが' + assigned + '件あります。先にアカウントの拠点を変更してください'); return; }
+      if (!confirm('拠点「' + val + '」を削除しますか？この拠点の資材データもサーバーから削除されます（元に戻せません）')) return;
       db.branches = db.branches.filter((x) => x !== val);
-      db.users.forEach((x) => { if (x.branch === val) x.branch = ''; });
+      addCommonHistory('拠点「' + val + '」を削除');
       save();
+      const flushed = await flushSync();
+      if (flushed) {
+        try { await api({ action: 'deleteBranchDoc', token: authToken, branch: val }); } catch (e) { /* 拠点一覧からは消えている */ }
+      }
       renderSetAccount();
     }
   }));
@@ -1155,6 +1631,7 @@ function renderSetAccount() {
     if (!target) return;
     if (!cb.checked && target.isAdmin && db.users.filter((x) => x.isAdmin).length <= 1) { alert('管理者が最低1人必要です'); cb.checked = true; return; }
     target.isAdmin = cb.checked;
+    addCommonHistory('アカウント「' + target.name + '」に管理者権限を' + (cb.checked ? '付与' : '解除'));
     save();
     renderSetAccount();
   }));
@@ -1164,6 +1641,7 @@ function renderSetAccount() {
     if (target.isAdmin && db.users.filter((x) => x.isAdmin).length <= 1) { alert('最後の管理者は削除できません'); return; }
     if (!confirm('アカウント「' + target.name + '」を削除しますか？（過去の投稿は名前が残ります）')) return;
     db.users = db.users.filter((x) => x.id !== target.id);
+    addCommonHistory('アカウント「' + target.name + '」を削除');
     save();
     renderSetAccount();
   }));
@@ -1173,7 +1651,7 @@ function renderSetHistory() {
   const hs = db.history.slice().reverse();
   $('global-history').innerHTML = hs.length ? '<ul class="list-reset">' + hs.map((x) =>
     '<li class="hist' + (x.red ? ' red' : '') + '"><div class="h-head">' + fmtDateTime(x.ts) + ' ・ ' + esc(x.userName) + ' ・ ' + esc(x.materialName || '') + '</div>' + esc(x.text) +
-    ' <button type="button" class="btn-danger btn-mini" data-ghdel="' + x.id + '">この履歴を消す</button></li>').join('') + '</ul>'
+    ' <button type="button" class="btn-danger btn-mini" data-ghdel="' + esc(x.id) + '">この履歴を消す</button></li>').join('') + '</ul>'
     : '<p class="note">履歴はまだありません。</p>';
   $('global-history').querySelectorAll('[data-ghdel]').forEach((b) => b.addEventListener('click', () => {
     if (!confirm('この履歴を削除しますか？（管理者のみ可能）')) return;
@@ -1193,13 +1671,13 @@ function renderSetComments() {
     const m = materialById(c.materialId);
     let h = '<div class="comment"><div class="c-head">' + esc(m ? m.name : '（削除された資材）') + ' ・ ' + SECTION_LABEL[c.section] + ' ・ ' + esc(c.authorName) + ' ・ ' + fmtDateTime(c.createdAt) + (c.editedAt ? '（編集済み）' : '') + '</div>';
     if (setEditingCommentId === c.id) {
-      h += '<textarea id="set-edit-ta-' + c.id + '" aria-label="コメントを編集">' + esc(c.text) + '</textarea>' +
-        '<div class="row-btns"><button type="button" class="btn-sub btn-mini" data-sact="save" data-id="' + c.id + '">保存</button>' +
+      h += '<textarea id="set-edit-ta-' + esc(c.id) + '" aria-label="コメントを編集">' + esc(c.text) + '</textarea>' +
+        '<div class="row-btns"><button type="button" class="btn-sub btn-mini" data-sact="save" data-id="' + esc(c.id) + '">保存</button>' +
         '<button type="button" class="btn-sub btn-mini" data-sact="cancel">キャンセル</button></div>';
     } else {
       h += '<div class="c-text">' + esc(c.text) + '</div>' +
-        '<div class="row-btns"><button type="button" class="btn-sub btn-mini" data-sact="edit" data-id="' + c.id + '">編集</button>' +
-        '<button type="button" class="btn-danger btn-mini" data-sact="del" data-id="' + c.id + '">削除</button></div>';
+        '<div class="row-btns"><button type="button" class="btn-sub btn-mini" data-sact="edit" data-id="' + esc(c.id) + '">編集</button>' +
+        '<button type="button" class="btn-danger btn-mini" data-sact="del" data-id="' + esc(c.id) + '">削除</button></div>';
     }
     return h + '</div>';
   }).join('');
@@ -1235,66 +1713,248 @@ $('br-add').addEventListener('click', () => {
   if (!v) { fieldError($('br-name'), '拠点名を入れてください'); return; }
   if (db.branches.includes(v)) { fieldError($('br-name'), 'すでにあります'); return; }
   db.branches.push(v);
+  addCommonHistory('拠点「' + v + '」を追加');
   save();
   $('br-name').value = '';
   renderSetAccount();
 });
-$('btn-acc-add').addEventListener('click', () => {
+$('btn-acc-add').addEventListener('click', async () => {
   const name = ($('acc-name').value || '').trim();
   if (!name) { fieldError($('acc-name'), '名前を入れてください'); return; }
-  const nu = { id: uid(), name: name, isAdmin: db.users.length === 0, branch: $('acc-branch').value || '' };
-  db.users.push(nu);
-  if (!currentUser()) { currentUserId = nu.id; localStorage.setItem(LS_USER, nu.id); }
-  save();
-  $('acc-name').value = '';
-  renderSetAccount();
-});
-$('acc-current').addEventListener('change', () => {
-  currentUserId = $('acc-current').value || null;
-  if (currentUserId) localStorage.setItem(LS_USER, currentUserId); else localStorage.removeItem(LS_USER);
-  refreshUserChip();
-  if (isAdmin()) renderSetAccount(); else showView('stock');
-});
-$('btn-wipe').addEventListener('click', () => {
-  if (!isAdmin()) { alert('初期化は管理者のみ可能です'); return; }
-  if (!confirm('全データを初期化しますか？（元に戻せません）')) return;
-  if (!confirm('本当に初期化しますか？')) return;
-  localStorage.removeItem(LS_KEY);
-  localStorage.removeItem(LS_USER);
-  currentUserId = null;
-  seed();
-  refreshUserChip();
-  showSetupIfNeeded();
-  showView('stock');
+  const branch = $('acc-branch').value;
+  if (!branch) { fieldError($('acc-branch'), '拠点を選んでください'); return; }
+  const password = $('acc-password').value || '';
+  if (password.length < 4) { fieldError($('acc-password'), '初期パスワードは4文字以上にしてください'); return; }
+  await flushSync();
+  try {
+    const res = await api({
+      action: 'createAccount', token: authToken, name: name, branch: branch,
+      password: password, isAdmin: $('acc-admin').checked
+    });
+    if (!res.ok) { alert(res.error || '作成できませんでした'); return; }
+    $('acc-name').value = '';
+    $('acc-password').value = '';
+    $('acc-admin').checked = false;
+    const st = await fetchState(viewBranch);
+    if (st.ok) renderSetAccount();
+    alert('アカウント「' + name + '」を作成しました');
+  } catch (e) {
+    alert('接続できませんでした。通信を確認してください');
+  }
 });
 
-// ===== 初回セットアップ・初期化 =====
-function showSetupIfNeeded() {
-  const show = db.users.length === 0;
-  $('setup-modal').classList.toggle('show', show);
-  if (show) {
-    $('setup-branch').innerHTML = branchOptions(db.branches[0] || '');
-    $('setup-name').focus();
+// ===== パスワード再設定モーダル（管理者） =====
+let pwResetTargetId = null;
+function openPwReset(userId) {
+  const target = userById(userId);
+  if (!target) return;
+  pwResetTargetId = userId;
+  $('pw-reset-title').textContent = '「' + target.name + '」のパスワード再設定';
+  $('pw-reset-new').value = '';
+  $('pw-reset-new2').value = '';
+  $('pw-reset-error').style.display = 'none';
+  $('pw-reset-modal').classList.add('show');
+  $('pw-reset-new').focus();
+}
+$('pw-reset-cancel').addEventListener('click', () => $('pw-reset-modal').classList.remove('show'));
+$('pw-reset-save').addEventListener('click', async () => {
+  const target = userById(pwResetTargetId);
+  if (!target) { $('pw-reset-modal').classList.remove('show'); return; }
+  const pw = $('pw-reset-new').value || '';
+  const pw2 = $('pw-reset-new2').value || '';
+  const err = $('pw-reset-error');
+  if (pw.length < 4) { err.textContent = 'パスワードは4文字以上にしてください'; err.style.display = ''; return; }
+  if (pw !== pw2) { err.textContent = '確認用パスワードが一致しません'; err.style.display = ''; return; }
+  err.style.display = 'none';
+  $('pw-reset-save').disabled = true;
+  try {
+    await flushSync();
+    const res = await api({ action: 'resetPassword', token: authToken, userId: target.id, newPassword: pw });
+    if (!res.ok) { err.textContent = res.error || '再設定できませんでした'; err.style.display = ''; return; }
+    $('pw-reset-modal').classList.remove('show');
+    const st = await fetchState(viewBranch);
+    if (st.ok) renderSetAccount();
+    alert('「' + target.name + '」のパスワードを再設定しました。本人に伝えてください');
+  } catch (e) {
+    err.textContent = '接続できませんでした。通信を確認してください';
+    err.style.display = '';
+  } finally {
+    $('pw-reset-save').disabled = false;
+  }
+});
+
+// ===== ログイン・新規アカウント登録 =====
+function showAuth(panel) {
+  $('auth-screen').style.display = '';
+  $('auth-unconfigured').style.display = panel === 'unconfigured' ? '' : 'none';
+  $('auth-login').style.display = panel === 'login' ? '' : 'none';
+  $('auth-register').style.display = panel === 'register' ? '' : 'none';
+  if (panel === 'register') loadRegisterBranches();
+}
+function hideAuth() { $('auth-screen').style.display = 'none'; }
+function authError(id, msg) {
+  const el = $(id);
+  el.textContent = msg || '';
+  el.style.display = msg ? '' : 'none';
+}
+async function loadRegisterBranches() {
+  const sel = $('reg-acc-branch');
+  try {
+    const res = await api({ action: 'listBranches' });
+    const branches = res.ok && Array.isArray(res.branches) && res.branches.length ? res.branches : ['所沢支店'];
+    sel.innerHTML = branches.map((b) => '<option value="' + esc(b) + '">' + esc(b) + '</option>').join('');
+  } catch (e) {
+    sel.innerHTML = '<option value="">取得できませんでした</option>';
+    console.error(e); authError('register-error', '接続できませんでした。通信を確認してください');
   }
 }
-$('btn-setup').addEventListener('click', () => {
-  const name = ($('setup-name').value || '').trim();
-  if (!name) { fieldError($('setup-name'), '名前を入れてください'); return; }
-  const nu = { id: uid(), name: name, isAdmin: true, branch: $('setup-branch').value || '' };
-  db.users.push(nu);
-  currentUserId = nu.id;
-  localStorage.setItem(LS_USER, nu.id);
-  save();
-  $('setup-modal').classList.remove('show');
+function clearAuth() {
+  authToken = null;
+  me = null;
+  currentUserId = null;
+  localStorage.removeItem(LS_TOKEN);
+  db = { users: [], materials: [], orders: [], comments: [], history: [], commonHistory: [], masters: defaultMasters(), branches: [] };
+  viewBranch = '';
+  syncDirty = false;
+  clearTimeout(syncTimer);
+  clearTimeout(retryTimer);
   refreshUserChip();
+  updateSyncBar('idle');
+}
+function forceLogout(msg) {
+  clearAuth();
+  showAuth('login');
+  authError('login-error', msg || '');
+}
+async function enterApp() {
+  hideAuth();
   showView('stock');
+  await maybeMigrateLocalData();
+}
+async function afterAuth(res) {
+  authToken = res.token;
+  localStorage.setItem(LS_TOKEN, authToken);
+  me = res.user;
+  const st = await fetchState();
+  if (!st.ok) {
+    forceLogout(st.error || 'データを取得できませんでした');
+    return;
+  }
+  await enterApp();
+}
+$('btn-goto-register').addEventListener('click', () => { authError('login-error', ''); showAuth('register'); });
+$('btn-goto-login').addEventListener('click', () => { authError('register-error', ''); showAuth('login'); });
+$('btn-login').addEventListener('click', async () => {
+  const name = ($('login-name').value || '').trim();
+  const password = $('login-password').value || '';
+  if (!name) { authError('login-error', '名前を入れてください'); return; }
+  if (!password) { authError('login-error', 'パスワードを入れてください'); return; }
+  authError('login-error', '');
+  $('btn-login').disabled = true;
+  try {
+    const res = await api({ action: 'login', name: name, password: password, deviceId: deviceId() });
+    if (!res.ok) { authError('login-error', res.error || 'ログインできませんでした'); return; }
+    $('login-password').value = '';
+    await afterAuth(res);
+  } catch (e) {
+    console.error(e); authError('login-error', '接続できませんでした。通信を確認してください');
+  } finally {
+    $('btn-login').disabled = false;
+  }
 });
+$('login-password').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('btn-login').click(); });
+$('btn-register').addEventListener('click', async () => {
+  const name = ($('reg-acc-name').value || '').trim();
+  const branch = $('reg-acc-branch').value;
+  const password = $('reg-acc-password').value || '';
+  const password2 = $('reg-acc-password2').value || '';
+  if (!name) { authError('register-error', '名前を入れてください'); return; }
+  if (!branch) { authError('register-error', '拠点を選んでください'); return; }
+  if (password.length < 4) { authError('register-error', 'パスワードは4文字以上にしてください'); return; }
+  if (password !== password2) { authError('register-error', '確認用パスワードが一致しません'); return; }
+  authError('register-error', '');
+  $('btn-register').disabled = true;
+  try {
+    const res = await api({ action: 'register', name: name, branch: branch, password: password, deviceId: deviceId() });
+    if (!res.ok) { authError('register-error', res.error || '登録できませんでした'); return; }
+    $('reg-acc-password').value = '';
+    $('reg-acc-password2').value = '';
+    await afterAuth(res);
+  } catch (e) {
+    console.error(e); authError('register-error', '接続できませんでした。通信を確認してください');
+  } finally {
+    $('btn-register').disabled = false;
+  }
+});
+$('reg-acc-password2').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('btn-register').click(); });
+$('sync-retry').addEventListener('click', () => { retryCount = 0; flushSync(); });
+
+// ===== 旧・端末内データの移行（管理者） =====
+function oldLocalData() {
+  let old = null;
+  try { old = JSON.parse(localStorage.getItem(LS_KEY)); } catch (e) { old = null; }
+  return (old && Array.isArray(old.materials) && old.materials.length) ? old : null;
+}
+async function runMigration(old) {
+  db.materials = old.materials.map((m) => Object.assign({}, m, { branch: m.branch || viewBranch }));
+  db.orders = Array.isArray(old.orders) ? old.orders : [];
+  db.comments = Array.isArray(old.comments) ? old.comments : [];
+  db.history = Array.isArray(old.history) ? old.history : [];
+  if (old.masters) db.masters = normalizeMasters(old.masters);
+  if (Array.isArray(old.branches)) {
+    old.branches.forEach((b) => { if (b && !db.branches.includes(b)) db.branches.push(b); });
+  }
+  save();
+  const flushed = await flushSync();
+  if (flushed && !syncDirty && !hasUnsaved()) {
+    localStorage.setItem(LS_MIGRATED, '1'); // 旧データ自体は消さずに残す
+    alert('移行しました。みんなで同じ在庫を見られます');
+    showView('stock');
+    return true;
+  }
+  // 競合・失敗時は成功扱いにしない（フラグも立てない）。設定画面から再実行できる
+  alert('移行の保存が完了しませんでした。通信を確認して、設定画面の「旧データ移行」からもう一度試してください');
+  showView('stock');
+  return false;
+}
+async function maybeMigrateLocalData() {
+  if (!isAdmin()) return;
+  if (localStorage.getItem(LS_MIGRATED)) return;
+  if (db.materials.length > 0) return;
+  const old = oldLocalData();
+  if (!old) return;
+  if (!confirm('この端末の既存データを共有サーバーへ移行しますか？（資材' + old.materials.length + '件・拠点「' + viewBranch + '」へ）')) {
+    localStorage.setItem(LS_MIGRATED, 'declined'); // 辞退したら再提案しない（設定画面から手動実行は可能）
+    return;
+  }
+  await runMigration(old);
+}
+$('btn-migrate-manual').addEventListener('click', async () => {
+  const old = oldLocalData();
+  if (!old) { alert('この端末に旧データがありません'); return; }
+  if (!confirm('旧データを拠点「' + viewBranch + '」へ移行しますか？（資材' + old.materials.length + '件。表示中拠点の現在の資材・発注・コメント・履歴は置き換わります）')) return;
+  await flushSync();
+  await runMigration(old);
+});
+
+// ===== 起動 =====
 document.querySelectorAll('main > section').forEach((s) => s.setAttribute('tabindex', '-1'));
-load();
-if (currentUserId && !userById(currentUserId)) { currentUserId = null; localStorage.removeItem(LS_USER); }
-refreshUserChip();
-showSetupIfNeeded();
-showView('stock');
+(async function boot() {
+  refreshUserChip();
+  if (!GAS_URL) { showAuth('unconfigured'); return; }
+  if (!authToken) { showAuth('login'); return; }
+  try {
+    const st = await fetchState();
+    if (!st.ok) {
+      forceLogout(st.code === 'auth' ? 'ログインの有効期限が切れました。再度ログインしてください' : (st.error || 'データを取得できませんでした'));
+      return;
+    }
+    await enterApp();
+  } catch (e) {
+    showAuth('login');
+    authError('login-error', '接続できませんでした。通信を確認して、もう一度ログインしてください');
+  }
+})();
 
 </script>
 </body>
