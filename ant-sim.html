@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>アリ観察</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden;background:#1c241a;font-family:"Hiragino Sans","Noto Sans JP",sans-serif}
+  #cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  #hint{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:12px;color:#fff;background:rgba(0,0,0,.38);
+    border-radius:999px;padding:6px 13px;font-size:12.5px;pointer-events:none;transition:opacity 1.2s}
+  #card{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:460px;margin:0 auto;
+    background:rgba(24,30,22,.88);color:#f5f1e2;border-radius:16px;padding:12px 16px 13px;display:none;
+    box-shadow:0 8px 28px rgba(0,0,0,.45);backdrop-filter:blur(4px)}
+  #card h2{font-size:16px;margin-bottom:3px}
+  #card p{font-size:13.5px;line-height:1.65;opacity:.95}
+  #card .meta{font-size:12px;opacity:.72;margin-top:5px}
+  #closeBtn{position:absolute;top:8px;right:10px;width:30px;height:30px;border:none;border-radius:50%;
+    background:rgba(255,255,255,.16);color:#fff;font-size:15px;cursor:pointer}
+  #telop{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translate(-50%,-90px);
+    max-width:min(92vw,620px);background:linear-gradient(90deg,#c62828,#e4572e);color:#fff;font-weight:bold;
+    font-size:16.5px;line-height:1.45;text-align:center;border-radius:14px;padding:11px 20px;cursor:pointer;
+    box-shadow:0 8px 26px rgba(0,0,0,.45);transition:transform .45s cubic-bezier(.2,1.4,.4,1);z-index:5}
+  #telop.show{transform:translate(-50%,0)}
+  #telop small{display:block;font-size:11.5px;font-weight:normal;opacity:.92}
+  #arrow{position:fixed;width:0;height:0;pointer-events:none;z-index:4;display:none;
+    border-left:17px solid transparent;border-right:17px solid transparent;border-top:30px solid #e53935;
+    filter:drop-shadow(0 3px 5px rgba(0,0,0,.5))}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="hint">ドラッグで移動 ／ ピンチで拡大縮小 ／ アリをタップで追跡</div>
+<div id="telop"></div><div id="arrow"></div>
+<div id="card"><button id="closeBtn">×</button><h2 id="cardTitle"></h2><p id="cardBody"></p><div class="meta" id="cardMeta"></div></div>
+<script>
+(function(){
+'use strict';
+var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+var VW=0,VH=0,DPR=1;
+function resize(){
+  DPR=Math.min(2,window.devicePixelRatio||1);
+  VW=window.innerWidth;VH=window.innerHeight;
+  cv.width=VW*DPR;cv.height=VH*DPR;
+}
+window.addEventListener('resize',resize);resize();
+
+// ===== 世界 =====
+var WORLD_W=2800, SURF=340, WORLD_H=1180;
+var frame=0, day=1;
+var sugarStore=36, proteinStore=26;
+var rainUntil=0, spider=null, nextSpider=5400;
+function rnd(a,b){return a+Math.random()*(b-a);}
+function dist(x1,y1,x2,y2){var dx=x2-x1,dy=y2-y1;return Math.sqrt(dx*dx+dy*dy);}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+
+// カメラ
+var cam={x:1150,y:430,scale:0.62};
+var selected=null;
+function worldToScreen(x,y){return {x:(x-cam.x)*cam.scale+VW/2,y:(y-cam.y)*cam.scale+VH/2};}
+function screenToWorld(x,y){return {x:(x-VW/2)/cam.scale+cam.x,y:(y-VH/2)/cam.scale+cam.y};}
+
+// ===== 巣（部屋グラフ。掘削で増え、広がる） =====
+var nodes=[
+  {id:0,x:1180,y:SURF,r:10,kind:'entrance',label:'巣口'},
+  {id:1,x:1150,y:470,r:34,kind:'junction',label:''},
+  {id:2,x:1030,y:590,r:58,kind:'brood',label:'幼虫の部屋'},
+  {id:3,x:1280,y:680,r:64,kind:'queen',label:'女王の部屋'},
+  {id:4,x:980,y:800,r:48,kind:'food',label:'食料庫'},
+  {id:5,x:1420,y:860,r:42,kind:'rest',label:'休憩所'}
+];
+var edges=[[0,1],[1,2],[1,3],[2,4],[3,5],[2,3]];
+var nextNodeId=6;
+var moundSize=26;
+var digWork=0, digTarget=null; // 掘っている新部屋 {from,x,y,r,progress}
+function nodeByKind(k){for(var i=0;i<nodes.length;i++)if(nodes[i].kind===k)return nodes[i];return nodes[1];}
+function neighbors(id){
+  var out=[];
+  edges.forEach(function(e){if(e[0]===id)out.push(e[1]);if(e[1]===id)out.push(e[0]);});
+  return out;
+}
+function route(fromId,toId){
+  if(fromId===toId)return[toId];
+  var prev={},q=[fromId];prev[fromId]=-1;
+  while(q.length){
+    var cur=q.shift();
+    if(cur===toId)break;
+    neighbors(cur).forEach(function(n){if(!(n in prev)){prev[n]=cur;q.push(n);}});
+  }
+  if(!(toId in prev))return[toId];
+  var path=[],c=toId;
+  while(c!==-1){path.unshift(c);c=prev[c];}
+  return path;
+}
+function nearestNode(x,y){
+  var best=nodes[0],bd=1e18;
+  nodes.forEach(function(n){var d=dist(x,y,n.x,n.y);if(d<bd){bd=d;best=n;}});
+  return best;
+}
+
+// ===== 自然の餌 =====
+var foods=[]; // {x,y,type,amount,kind}
+var aphidPlant={x:2050};
+function spawnNaturalFood(initial){
+  var r=Math.random();
+  if(r<0.45){
+    var fx=rnd(150,WORLD_W-150),fa=rnd(35,70);
+    foods.push({x:fx,y:SURF-6,type:'protein',kind:'insect',amount:fa,rot:rnd(0,6.3)});
+    if(!initial&&fa>58)announce('🦗 大きな虫の死骸が落ちている！',fx,SURF-20,'見つけたアリが道しるべを作って仲間を呼ぶよ');
+  }else if(r<0.8){
+    foods.push({x:rnd(150,WORLD_W-150),y:SURF-4,type:'protein',kind:'seed',amount:rnd(18,34),rot:rnd(0,6.3)});
+  }else{
+    foods.push({x:aphidPlant.x+rnd(-30,30),y:SURF-64,type:'sugar',kind:'honeydew',amount:rnd(20,36),rot:0});
+  }
+}
+for(var fi0=0;fi0<7;fi0++)spawnNaturalFood(true);
+var nextFood=900;
+
+// ===== フェロモン =====
+var phero=[];
+function deposit(x,y,amt){
+  for(var i=0;i<phero.length;i++){
+    var p=phero[i];
+    if(Math.abs(p.x-x)<16&&Math.abs(p.y-y)<16){p.s=Math.min(3,p.s+amt);return;}
+  }
+  if(phero.length<900)phero.push({x:x,y:y,s:amt});
+}
+function pheroAt(x,y){
+  var sum=0;
+  for(var i=0;i<phero.length;i++){
+    var p=phero[i],d=dist(x,y,p.x,p.y);
+    if(d<54)sum+=p.s*(1-d/54);
+  }
+  return sum;
+}
+
+// ===== アリ =====
+var ants=[],brood=[],eggsCarried=[];
+var nextId=1;
+function makeAnt(caste,age){
+  var ch=nodeByKind('brood');
+  return {id:nextId++,caste:caste,age:age==null?rnd(0,70):age,
+    x:ch.x+rnd(-30,30),y:ch.y+rnd(-20,20),dir:rnd(0,6.28),phase:rnd(0,9),
+    state:'idle',role:null,target:null,carry:null,wait:rnd(0,500),
+    life:rnd(120,300),path:null,pathIdx:0,action:'巣の中で休んでいる',dead:false};
+}
+for(var i=0;i<58;i++){var _a=makeAnt('minor');_a.age=i<24?rnd(1,18):i<40?rnd(20,38):rnd(40,75);_a.role=roleOf(_a);ants.push(_a);}
+for(var j=0;j<9;j++)ants.push(makeAnt('major'));
+var queen={x:1280,y:680,dir:0.4,phase:0,layTimer:420,laying:0};
+var lastHatchAnnounce=-9999;
+for(var b=0;b<18;b++){
+  var st=['egg','larva','pupa'][b%3];
+  brood.push({stage:st,t:rnd(0,500),x:1030+rnd(-44,44),y:590+rnd(-30,30)});
+}
+function roleOf(a){
+  if(a.caste==='major')return 'guard';
+  if(a.age<20)return 'nurse';
+  if(a.age<40)return Math.random()<0.55?'digger':'nurse';
+  return 'forager';
+}
+var ROLE_JP={nurse:'内勤（幼虫の世話）',digger:'掘削担当',forager:'外勤（餌集め）',guard:'大型働きアリ（守衛）'};
+function moveToward(a,tx,ty,sp){
+  var d=dist(a.x,a.y,tx,ty);
+  if(d<5)return true;
+  var want=Math.atan2(ty-a.y,tx-a.x);
+  var diff=((want-a.dir+Math.PI*3)%(Math.PI*2))-Math.PI;
+  a.dir+=clamp(diff,-0.24,0.24);
+  a.x+=Math.cos(a.dir)*sp;a.y+=Math.sin(a.dir)*sp;
+  a.phase+=sp*1.1;
+  return d<12;
+}
+function wander(a,sp,cx,cy,r){
+  if(Math.random()<0.03)a.dir+=rnd(-1,1);
+  if(dist(a.x,a.y,cx,cy)>r)a.dir=Math.atan2(cy-a.y,cx-a.x)+rnd(-.4,.4);
+  a.x+=Math.cos(a.dir)*sp;a.y+=Math.sin(a.dir)*sp;a.phase+=sp*1.1;
+}
+// 部屋グラフをたどって移動。終わったらtrue
+function travelTo(a,toNode,sp){
+  if(!a.path){
+    var from=nearestNode(a.x,a.y);
+    a.path=route(from.id,toNode.id);a.pathIdx=0;
+  }
+  while(a.pathIdx<a.path.length){
+    var n=nodes[a.path[a.pathIdx]];
+    if(!n){a.path=null;return true;}
+    if(moveToward(a,n.x+rnd(-2,2),n.y+rnd(-2,2),sp))a.pathIdx++;
+    else return false;
+  }
+  a.path=null;return true;
+}
+var tempFactor=1;
+function updateAnt(a){
+  var sp=(a.caste==='major'?1.0:1.35)*tempFactor;
+  a.age+=1/3600; // 1分=1日
+  if(a.pale>0)a.pale=Math.max(0,a.pale-0.0009);
+  if(a.age>a.life){a.dead=true;a.action='寿命で死んだ';return;}
+  if(a.wait>0){a.wait--;return;}
+  if(!a.role||frame%1800===0)a.role=roleOf(a);
+
+  if(spider&&a.caste==='major'&&spider.hp>0){
+    a.action='警報を受けて天敵に噛みついている';
+    a.path=null;
+    if(moveToward(a,spider.x,spider.y,sp*1.9)){spider.hp-=0.07;spider.shake=6;}
+    return;
+  }
+
+  if(a.role==='nurse'){
+    // 女王が産んだ卵を運ぶ
+    if((a.state==='idle'||a.state==='tend')&&eggsCarried.length){
+      for(var ei=0;ei<eggsCarried.length;ei++){
+        if(!eggsCarried[ei].taken){
+          eggsCarried[ei].taken=true;eggsCarried[ei].since=frame;
+          a.target=eggsCarried[ei];a.state='fetchEgg';a.carry=null;a.path=null;
+          break;
+        }
+      }
+    }
+    if(a.state==='fetchEgg'&&a.target){
+      a.action='女王の産んだ卵を取りに行っている';
+      if(travelTo(a,nodeByKind('queen'),sp)){
+        if(moveToward(a,a.target.x,a.target.y,sp)){
+          a.carry='egg';a.state='carryEgg';a.path=null;
+          eggsCarried.splice(eggsCarried.indexOf(a.target),1);
+        }
+      }
+    }else if(a.state==='carryEgg'){
+      a.action='卵を幼虫の部屋へ運んでいる';
+      if(travelTo(a,nodeByKind('brood'),sp)){
+        var bc=nodeByKind('brood');
+        brood.push({stage:'egg',t:0,x:bc.x+rnd(-44,44),y:bc.y+rnd(-30,30)});
+        a.carry=null;a.state='idle';a.wait=rnd(60,240);
+      }
+    }else if(a.state==='tend'&&a.target){
+      a.action=a.target.stage==='larva'?'幼虫に餌を与えて世話している':'卵と蛹の手入れをしている';
+      a.carry=a.target.stage==='larva'?'protein':null;
+      if(moveToward(a,a.target.x,a.target.y,sp)){a.carry=null;a.wait=rnd(90,260);a.state='idle';}
+    }else{
+      a.action='幼虫の部屋で世話の順番を待っている';
+      var ch=nodeByKind('brood');
+      wander(a,sp*0.5,ch.x,ch.y,ch.r-10);
+      if(Math.random()<0.008&&brood.length){a.state='tend';a.target=brood[Math.floor(Math.random()*brood.length)];}
+    }
+  }
+  else if(a.role==='digger'){
+    if(!digTarget)startDig();
+    if(a.state==='idle')a.state='goDig';
+    if(a.state==='goDig'){
+      a.action='掘削現場へ向かっている';
+      var from=nodes[digTarget.from];
+      if(travelTo(a,from,sp))a.state='dig';
+    }else if(a.state==='dig'){
+      a.action='土を掘って巣を広げている';
+      var tx=digTarget.x+Math.cos(a.id*2.4)*(digTarget.r+6);
+      var ty=digTarget.y+Math.sin(a.id*2.4)*(digTarget.r*0.7+5);
+      if(moveToward(a,tx,ty,sp)){
+        a.wait=rnd(70,160);a.state='carrySoil';a.carry='soil';a.path=null;
+        digTarget.progress+=1;
+        digTarget.r=Math.min(58,16+digTarget.progress*0.55);
+        if(digTarget.progress>=76)finishDig();
+      }
+    }else if(a.state==='carrySoil'){
+      a.action='掘った土を巣口の外へ運び出している';
+      if(travelTo(a,nodes[0],sp)){
+        moundSize=Math.min(64,moundSize+0.35);
+        a.carry=null;a.state='goDig';a.path=null;a.wait=rnd(10,60);
+      }
+    }
+  }
+  else if(a.role==='guard'){
+    a.action='巣口のまわりを警戒している';
+    if(dist(a.x,a.y,nodes[0].x,SURF-6)>70){a.path=null;moveToward(a,nodes[0].x+((a.id%7)-3)*26,SURF-6,sp);}
+    else wander(a,sp*0.42,nodes[0].x+((a.id%7)-3)*26,SURF-6,34);
+  }
+  else{ // forager
+    if(a.state==='idle'||a.state==='leave'){
+      a.action='餌を探しに巣を出るところ';
+      if(travelTo(a,nodes[0],sp)){a.state='search';a.dir=Math.random()<0.5?rnd(-0.4,0.4):Math.PI+rnd(-0.4,0.4);a.searchT=0;}
+    }else if(a.state==='search'){
+      a.action=pheroAt(a.x,a.y)>0.25?'フェロモンの道しるべをたどって餌場へ向かっている':'触角で匂いを探りながら餌を探している';
+      a.searchT=(a.searchT||0)+1;
+      var ahead=pheroAt(a.x+Math.cos(a.dir)*34,a.y);
+      var left=pheroAt(a.x+Math.cos(a.dir-0.8)*34,a.y);
+      var right=pheroAt(a.x+Math.cos(a.dir+0.8)*34,a.y);
+      if(left>ahead&&left>right)a.dir-=0.17;
+      else if(right>ahead&&right>left)a.dir+=0.17;
+      else a.dir+=rnd(-0.15,0.15);
+      a.x+=Math.cos(a.dir)*sp*1.7;
+      var groundY=SURF-5;
+      a.y+=(groundY-a.y)*0.1+Math.sin(frame*0.25+a.id)*0.4;
+      a.phase+=sp*1.7;
+      if(a.x>WORLD_W-30)a.dir=Math.PI+rnd(-.3,.3);
+      if(a.x<30)a.dir=rnd(-.3,.3);
+      for(var fi=0;fi<foods.length;fi++){
+        var f=foods[fi];
+        if(f.amount>0&&dist(a.x,a.y,f.x,f.y)<26){
+          a.state='eat';a.target=f;a.wait=rnd(70,150);
+          deposit(a.x,a.y,1.4);
+          break;
+        }
+      }
+      if(a.searchT>5200||Math.random()<0.00025)a.state='return';
+    }else if(a.state==='eat'){
+      a.action=a.target&&a.target.kind==='honeydew'?'アブラムシの甘露を飲んでいる':'餌を切り取って持ち帰る準備をしている';
+      if(a.target&&a.target.amount>0){
+        if(moveToward(a,a.target.x,a.target.y,sp)&&a.wait<=0){
+          a.target.amount-=1;a.carry=a.target.type;a.state='return';
+        }
+      }else a.state='search';
+    }else if(a.state==='return'){
+      a.action=a.carry?'餌を抱えてフェロモンの道を巣へ戻っている':'餌が見つからず巣へ戻っている';
+      if(frame%6===0&&a.carry)deposit(a.x,a.y,0.6);
+      if(moveToward(a,nodes[0].x+((a.id%11)-5)*4,SURF-5,sp*1.7)){a.state='store';a.path=null;}
+    }else if(a.state==='store'){
+      a.action='食料庫へ餌を運び、仲間と栄養交換している';
+      if(travelTo(a,nodeByKind('food'),sp)){
+        if(a.carry==='sugar')sugarStore+=2.4;
+        if(a.carry==='protein')proteinStore+=2.8;
+        a.carry=null;a.state='idle';a.wait=rnd(120,700);
+      }
+    }
+  }
+}
+function startDig(){
+  // 既存の部屋から新しい枝を掘る
+  var parents=nodes.filter(function(n){return n.kind!=='entrance';});
+  var from=parents[Math.floor(Math.random()*parents.length)];
+  var ang=rnd(0,Math.PI*2);
+  var nx=clamp(from.x+Math.cos(ang)*rnd(190,300),180,WORLD_W-180);
+  var ny=clamp(from.y+Math.abs(Math.sin(ang))*rnd(90,220)+40,SURF+150,WORLD_H-110);
+  digTarget={from:from.id,x:nx,y:ny,r:16,progress:0};
+}
+function finishDig(){
+  var kinds=['brood','food','rest','brood','rest'];
+  var kind=kinds[Math.floor(Math.random()*kinds.length)];
+  var labels={brood:'幼虫の部屋',food:'食料庫',rest:'休憩所'};
+  var nn={id:nextNodeId++,x:digTarget.x,y:digTarget.y,r:digTarget.r,kind:kind,label:labels[kind]};
+  nodes.push(nn);edges.push([digTarget.from,nn.id]);
+  announce('🏠 巣に新しい部屋ができた！',nn.x,nn.y,'掘削担当が土を運び出して広げたんだ');
+  digTarget=null;
+  ants.forEach(function(a){if(a.role==='digger'){a.path=null;if(a.state==='dig')a.state='goDig';}});
+}
+
+// ===== 女王・繁殖 =====
+function updateQueen(){
+  queen.phase+=0.06;
+  var qc=nodeByKind('queen');
+  queen.x=qc.x+Math.sin(frame*0.0035)*22;
+  queen.y=qc.y+Math.cos(frame*0.0028)*12;
+  queen.dir=Math.sin(frame*0.0035)*0.7+0.4;
+  if(queen.laying>0)queen.laying--;
+  queen.layTimer--;
+  if(queen.layTimer<=0){
+    queen.layTimer=rnd(380,760);
+    if(proteinStore>5&&sugarStore>4&&brood.length+eggsCarried.length<80){
+      proteinStore-=1.8;sugarStore-=0.9;queen.laying=90;
+      eggsCarried.push({x:queen.x-Math.cos(queen.dir)*26,y:queen.y-Math.sin(queen.dir)*14,taken:false,born:frame});
+    }
+  }
+}
+function updateBrood(){
+  for(var i=brood.length-1;i>=0;i--){
+    var b=brood[i];b.t++;
+    if(b.stage==='egg'&&b.t>540){b.stage='larva';b.t=0;}
+    else if(b.stage==='larva'){
+      if(frame%420===0){if(proteinStore>0.5)proteinStore-=0.5;else b.t-=120;}
+      if(b.t>900){b.stage='pupa';b.t=0;}
+    }else if(b.stage==='pupa'&&b.t>720){
+      brood.splice(i,1);
+      var caste=Math.random()<0.13?'major':'minor';
+      var na=makeAnt(caste,0);na.x=b.x;na.y=b.y;na.pale=1;na.role=caste==='major'?'guard':'nurse';na.wait=120;
+      ants.push(na);
+      if(frame-lastHatchAnnounce>2400){lastHatchAnnounce=frame;
+        announce('🐜 新しい働きアリが生まれた！',na.x,na.y,'白っぽいのは生まれたての印。だんだん色が濃くなるよ');}
+    }
+  }
+}
+
+// ===== 天敵 =====
+function spawnSpider(){
+  spider={x:clamp(nodes[0].x+rnd(500,900)*(Math.random()<0.5?-1:1),80,WORLD_W-80),y:SURF-30,hp:100,state:'hunt',shake:0,legPhase:0};
+  announce('🕷 天敵のクモが現れた！アリが狙われている',spider.x,spider.y,'大型働きアリが警報を受けて駆けつけるよ',spider);
+}
+function updateSpider(){
+  if(!spider){if(--nextSpider<=0){spawnSpider();nextSpider=rnd(7000,12000);}return;}
+  spider.legPhase+=0.35;
+  if(spider.shake>0)spider.shake--;
+  if(spider.hp<=0&&spider.state!=='flee'){
+    spider.state='flee';
+    announce('🐜 大型働きアリの反撃でクモが逃げ出した！',spider.x,spider.y,'みんなで力を合わせると大きな敵にも勝てる');
+  }
+  if(spider.state==='flee'){
+    spider.x+=3;spider.y+=(SURF-30-spider.y)*0.1;
+    if(spider.x>WORLD_W+80||dist(spider.x,spider.y,cam.x,cam.y)>2200)spider=null;
+    return;
+  }
+  var prey=null,bd=1e18;
+  ants.forEach(function(a){
+    if(a.y<SURF+6){var d=dist(a.x,a.y,spider.x,spider.y);if(d<bd){bd=d;prey=a;}}
+  });
+  var tx=prey?prey.x:nodes[0].x+160,ty=SURF-24;
+  var d=dist(spider.x,spider.y,tx,ty);
+  if(d>8){spider.x+=(tx-spider.x)/d*1.8;spider.y+=(ty-spider.y)/d*1.8;}
+  if(prey&&bd<26&&Math.random()<0.025){
+    prey.dead=true;spider.hp-=5;spider.state='flee';
+    announce('🕷 クモに働きアリが捕まってしまった…',spider.x,spider.y,'自然界では食べる・食べられるが毎日起きている');
+    if(selected===prey)selectAnt(null);
+  }
+}
+
+
+// ===== まわりの生き物（食物連鎖・分解・受粉） =====
+var butterfly={x:600,y:SURF-120,tx:600,ty:SURF-120,phase:0,rest:0,announced:false};
+var earthworm={x:700,y:760,dir:0,phase:0,trail:[]};
+var ladybug=null,nextLadybug=4200;
+var snail=null;
+var mushrooms=[];
+var dawnAnnounced=false,nightAnnounced=false;
+function updateCreatures(){
+  // チョウ：花から花へ（受粉）
+  butterfly.phase+=0.5;
+  if(butterfly.rest>0){butterfly.rest--;}
+  else{
+    var d=dist(butterfly.x,butterfly.y,butterfly.tx,butterfly.ty);
+    if(d<16){
+      butterfly.rest=rnd(140,320);
+      var f=flowers[Math.floor(Math.random()*flowers.length)];
+      butterfly.tx=f.x;butterfly.ty=SURF-34;
+      if(!butterfly.announced){butterfly.announced=true;
+        announce('🦋 チョウが花の蜜を吸っているよ',butterfly.x,butterfly.y,'花粉を運んで、花が種を作る手伝いをしているんだ');}
+    }else{
+      butterfly.x+=(butterfly.tx-butterfly.x)/d*2.1;
+      butterfly.y+=(butterfly.ty-butterfly.y)/d*2.1+Math.sin(frame*0.3)*1.5;
+    }
+  }
+  // ミミズ：土を耕す
+  earthworm.phase+=0.16;
+  earthworm.dir+=rnd(-0.05,0.05);
+  earthworm.x+=Math.cos(earthworm.dir)*0.85;
+  earthworm.y+=Math.sin(earthworm.dir)*0.5;
+  earthworm.x=clamp(earthworm.x,120,WORLD_W-120);
+  earthworm.y=clamp(earthworm.y,SURF+190,WORLD_H-90);
+  if(frame%14===0){earthworm.trail.push({x:earthworm.x,y:earthworm.y});if(earthworm.trail.length>46)earthworm.trail.shift();}
+  // テントウムシ：アブラムシを食べる（アリとはライバル）
+  if(!ladybug&&--nextLadybug<=0){
+    ladybug={x:aphidPlant.x-160,y:SURF-40,phase:0,state:'go',eatT:0};
+    announce('🐞 テントウムシが来た！アブラムシを食べに来たよ',ladybug.x,ladybug.y,'アリにとって甘露の出どころを守るライバルなんだ');
+    nextLadybug=rnd(9000,15000);
+  }
+  if(ladybug){
+    ladybug.phase+=0.4;
+    if(ladybug.state==='go'){
+      var ld=dist(ladybug.x,ladybug.y,aphidPlant.x,SURF-80);
+      if(ld<14){ladybug.state='eat';ladybug.eatT=900;}
+      else{ladybug.x+=(aphidPlant.x-ladybug.x)/ld*1.5;ladybug.y+=((SURF-80)-ladybug.y)/ld*1.5;}
+    }else if(--ladybug.eatT<=0){
+      ladybug.x+=2.2;ladybug.y+=(SURF-30-ladybug.y)*0.05;
+      if(ladybug.x>aphidPlant.x+420)ladybug=null;
+    }
+  }
+  // 雨上がりのカタツムリときのこ（分解者）
+  if(!snail&&frame>rainUntil&&frame<rainUntil+400&&rainUntil>0){
+    snail={x:rnd(300,WORLD_W-300),phase:0};
+    announce('🐌 雨上がりにカタツムリが出てきた',snail.x,SURF-16,'湿った場所が好きで、落ち葉などを食べるよ');
+    for(var mi=0;mi<4;mi++)mushrooms.push({x:rnd(200,WORLD_W-200),size:0.2});
+    if(mushrooms.length)announce('🍄 きのこが生えてきた',mushrooms[mushrooms.length-1].x,SURF-14,'死んだ生き物を分解して土に戻す働き者だよ');
+  }
+  if(snail){snail.phase+=0.08;snail.x+=0.32;if(snail.x>WORLD_W-60)snail=null;}
+  mushrooms.forEach(function(m){m.size=Math.min(1,m.size+0.0016);});
+  if(mushrooms.length>14)mushrooms.splice(0,mushrooms.length-14);
+}
+function drawCreatures(viewL,viewR){
+  // ミミズの通った跡と体
+  ctx.strokeStyle='rgba(60,40,24,0.55)';ctx.lineWidth=7;ctx.lineCap='round';
+  ctx.beginPath();
+  earthworm.trail.forEach(function(p,i){if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);});
+  ctx.stroke();
+  for(var wi=0;wi<9;wi++){
+    var wx=earthworm.x-Math.cos(earthworm.dir)*wi*8;
+    var wy=earthworm.y-Math.sin(earthworm.dir)*wi*8+Math.sin(earthworm.phase-wi*0.9)*3;
+    ctx.fillStyle=wi%2?'#c97b7b':'#d98f8f';
+    ctx.beginPath();ctx.ellipse(wx,wy,7.5-wi*0.35,5.6-wi*0.25,earthworm.dir,0,Math.PI*2);ctx.fill();
+  }
+  // きのこ
+  mushrooms.forEach(function(m){
+    if(m.x<viewL||m.x>viewR)return;
+    var ms=m.size;
+    ctx.fillStyle='#f3e6cf';ctx.fillRect(m.x-4*ms,SURF-22*ms,8*ms,22*ms);
+    ctx.fillStyle='#c94f4f';
+    ctx.beginPath();ctx.ellipse(m.x,SURF-22*ms,17*ms,10*ms,0,Math.PI,Math.PI*2);ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,0.9)';
+    ctx.beginPath();ctx.arc(m.x-6*ms,SURF-27*ms,2.6*ms,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(m.x+5*ms,SURF-30*ms,2*ms,0,Math.PI*2);ctx.fill();
+  });
+  // カタツムリ
+  if(snail&&snail.x>viewL&&snail.x<viewR){
+    ctx.fillStyle='#b9a06a';
+    ctx.beginPath();ctx.ellipse(snail.x,SURF-7,24,8,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#8a6d3f';
+    ctx.beginPath();ctx.arc(snail.x-8,SURF-20,15,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='#6e5527';ctx.lineWidth=2.4;
+    ctx.beginPath();ctx.arc(snail.x-8,SURF-20,9,0,Math.PI*2);ctx.stroke();
+    ctx.beginPath();ctx.arc(snail.x-8,SURF-20,4.4,0,Math.PI*2);ctx.stroke();
+    ctx.strokeStyle='#b9a06a';ctx.lineWidth=2.6;
+    ctx.beginPath();ctx.moveTo(snail.x+18,SURF-12);ctx.lineTo(snail.x+26,SURF-28);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(snail.x+13,SURF-12);ctx.lineTo(snail.x+17,SURF-29);ctx.stroke();
+    ctx.fillStyle='#333';
+    ctx.beginPath();ctx.arc(snail.x+26,SURF-29,2.6,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(snail.x+17,SURF-30,2.6,0,Math.PI*2);ctx.fill();
+  }
+  // テントウムシ
+  if(ladybug&&ladybug.x>viewL&&ladybug.x<viewR){
+    ctx.save();ctx.translate(ladybug.x,ladybug.y);
+    ctx.strokeStyle='#222';ctx.lineWidth=2;
+    for(var ll=0;ll<3;ll++){
+      var lsw=Math.sin(ladybug.phase+ll*2)*3;
+      ctx.beginPath();ctx.moveTo(-4+ll*5,4);ctx.lineTo(-8+ll*5+lsw,12);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(-4+ll*5,-4);ctx.lineTo(-8+ll*5-lsw,-12);ctx.stroke();
+    }
+    ctx.fillStyle='#d62828';ctx.beginPath();ctx.ellipse(0,0,15,11.5,0,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='#222';ctx.lineWidth=2.2;
+    ctx.beginPath();ctx.moveTo(-14,0);ctx.lineTo(13,0);ctx.stroke();
+    ctx.fillStyle='#222';
+    [[-7,-5],[-7,5],[1,-7],[1,7],[7,-3.4],[7,3.4]].forEach(function(p){
+      ctx.beginPath();ctx.arc(p[0],p[1],2.7,0,Math.PI*2);ctx.fill();
+    });
+    ctx.beginPath();ctx.arc(15,0,6,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+  }
+  // チョウ
+  if(butterfly.x>viewL&&butterfly.x<viewR){
+    var flap=Math.abs(Math.sin(butterfly.phase))*0.85+0.15;
+    ctx.save();ctx.translate(butterfly.x,butterfly.y);
+    ctx.fillStyle='rgba(255,150,60,0.95)';
+    ctx.beginPath();ctx.ellipse(-13*flap,-8,15*flap+3,10,-0.6,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.ellipse(13*flap,-8,15*flap+3,10,0.6,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='rgba(255,190,90,0.95)';
+    ctx.beginPath();ctx.ellipse(-10*flap,7,11*flap+2,8,0.5,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.ellipse(10*flap,7,11*flap+2,8,-0.5,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#4a3220';ctx.beginPath();ctx.ellipse(0,0,3.4,12,0,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+  }
+}
+
+// ===== 描画 =====
+var grass=[];
+for(var gi=0;gi<420;gi++)grass.push({x:rnd(0,WORLD_W),h:rnd(10,34),lean:rnd(-5,5)});
+var soilDots=[];
+for(var si=0;si<500;si++)soilDots.push({x:rnd(0,WORLD_W),y:rnd(SURF+18,WORLD_H-10),r:rnd(2.5,9)});
+var flowers=[];
+for(var fli=0;fli<60;fli++)flowers.push({x:rnd(0,WORLD_W),c:['#ff8fb2','#ffd93d','#ffffff','#c39bff'][fli%4]});
+
+function drawAnt(x,y,dir,scale,caste,phase,carry){
+  ctx.save();ctx.translate(x,y);ctx.rotate(dir);ctx.scale(scale,scale);
+  ctx.strokeStyle='rgba(38,24,14,0.92)';ctx.lineWidth=1.15;ctx.lineCap='round';
+  for(var l=0;l<3;l++){
+    var lx=-1+l*2.7,sw=Math.sin(phase+l*2.1)*2.6;
+    ctx.beginPath();ctx.moveTo(lx,0);ctx.lineTo(lx-2.4+sw,-6.2);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(lx,0);ctx.lineTo(lx-2.4-sw,6.2);ctx.stroke();
+  }
+  ctx.fillStyle=caste==='major'?'#59331e':'#6e4026';
+  ctx.beginPath();ctx.ellipse(-7,0,6,3.9,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='rgba(255,220,170,0.35)';
+  ctx.beginPath();ctx.ellipse(-8.6,-1.3,2.8,1.3,-0.4,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#7a4a2c';
+  ctx.beginPath();ctx.ellipse(0,0,3.6,2.3,0,0,Math.PI*2);ctx.fill();
+  var hr=caste==='major'?4.9:3.3;
+  ctx.fillStyle=caste==='major'?'#4c2a18':'#63381f';
+  ctx.beginPath();ctx.arc(6,0,hr,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='rgba(38,24,14,0.92)';
+  ctx.beginPath();ctx.moveTo(8.6,-1.7);ctx.quadraticCurveTo(13,-5.4,15,-4.2);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(8.6,1.7);ctx.quadraticCurveTo(13,5.4,15,4.2);ctx.stroke();
+  if(caste==='major'){
+    ctx.beginPath();ctx.moveTo(10.2,-2.6);ctx.lineTo(14.4,-4.8);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(10.2,2.6);ctx.lineTo(14.4,4.8);ctx.stroke();
+  }
+  if(carry){
+    ctx.fillStyle=carry==='sugar'?'#ffd93d':carry==='protein'?'#9dbb6a':carry==='egg'?'#fff6e0':'#9a744e';
+    ctx.beginPath();ctx.ellipse(12.4,0,carry==='egg'?4.4:3.4,carry==='egg'?3:3.4,0.3,0,Math.PI*2);ctx.fill();
+  }
+  ctx.restore();
+}
+function draw(){
+  var dayPhase=(frame%21600)/21600;
+  var warm=Math.max(0,Math.sin(dayPhase*Math.PI*2-Math.PI/2));
+  tempFactor=0.62+0.6*warm;
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  // 空（画面全体）
+  var sky=ctx.createLinearGradient(0,0,0,VH);
+  sky.addColorStop(0,'rgb('+Math.round(86+64*warm)+','+Math.round(146+54*warm)+',222)');
+  sky.addColorStop(0.55,'rgb(196,236,226)');
+  sky.addColorStop(1,'#6f4e33');
+  ctx.fillStyle=sky;ctx.fillRect(0,0,VW,VH);
+
+  ctx.save();
+  ctx.translate(VW/2,VH/2);ctx.scale(cam.scale,cam.scale);ctx.translate(-cam.x,-cam.y);
+  var viewL=cam.x-VW/cam.scale/2-80,viewR=cam.x+VW/cam.scale/2+80;
+  var viewT=cam.y-VH/cam.scale/2-80,viewB=cam.y+VH/cam.scale/2+80;
+
+  // 太陽
+  var sunX=200+dayPhase*(WORLD_W-400),sunY=SURF-190-Math.sin(dayPhase*Math.PI)*130;
+  ctx.fillStyle='rgba(255,214,90,0.95)';
+  ctx.beginPath();ctx.arc(sunX,sunY,34,0,Math.PI*2);ctx.fill();
+  // 遠くの丘
+  ctx.fillStyle='rgba(110,160,110,0.55)';
+  ctx.beginPath();ctx.moveTo(viewL,SURF);
+  for(var hx=viewL;hx<=viewR;hx+=120)ctx.lineTo(hx,SURF-46-Math.abs(Math.sin(hx*0.004))*66);
+  ctx.lineTo(viewR,SURF);ctx.closePath();ctx.fill();
+  // 草原
+  ctx.fillStyle='#7fae56';ctx.fillRect(viewL,SURF-10,viewR-viewL,18);
+  ctx.strokeStyle='rgba(66,124,56,0.85)';ctx.lineWidth=2;ctx.lineCap='round';
+  grass.forEach(function(g){
+    if(g.x<viewL||g.x>viewR)return;
+    ctx.beginPath();ctx.moveTo(g.x,SURF-4);
+    ctx.quadraticCurveTo(g.x+g.lean,SURF-g.h*0.6,g.x+g.lean*1.6,SURF-g.h);ctx.stroke();
+  });
+  flowers.forEach(function(f){
+    if(f.x<viewL||f.x>viewR)return;
+    ctx.strokeStyle='rgba(66,124,56,0.9)';ctx.lineWidth=1.8;
+    ctx.beginPath();ctx.moveTo(f.x,SURF-4);ctx.lineTo(f.x,SURF-24);ctx.stroke();
+    ctx.fillStyle=f.c;ctx.beginPath();ctx.arc(f.x,SURF-28,5,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#fff3b0';ctx.beginPath();ctx.arc(f.x,SURF-28,2,0,Math.PI*2);ctx.fill();
+  });
+  // アブラムシのいる植物
+  ctx.strokeStyle='#4e7d3a';ctx.lineWidth=6;
+  ctx.beginPath();ctx.moveTo(aphidPlant.x,SURF);ctx.quadraticCurveTo(aphidPlant.x+14,SURF-80,aphidPlant.x+4,SURF-150);ctx.stroke();
+  ctx.fillStyle='#5d9448';
+  for(var lf=0;lf<5;lf++){
+    ctx.beginPath();ctx.ellipse(aphidPlant.x+(lf%2?34:-30),SURF-44-lf*26,36,12,lf%2?-0.5:0.5,0,Math.PI*2);ctx.fill();
+  }
+  ctx.fillStyle='#b7d977';
+  for(var ap=0;ap<16;ap++){
+    var apx=aphidPlant.x+((ap*37)%56)-26,apy=SURF-52-((ap*23)%76);
+    ctx.beginPath();ctx.ellipse(apx,apy,4.6,3.4,0.4,0,Math.PI*2);ctx.fill();
+  }
+  // 土
+  var soil=ctx.createLinearGradient(0,SURF,0,WORLD_H);
+  soil.addColorStop(0,'#8a6544');soil.addColorStop(0.45,'#6f4e33');soil.addColorStop(1,'#46301e');
+  ctx.fillStyle=soil;ctx.fillRect(viewL,SURF+6,viewR-viewL,WORLD_H-SURF);
+  ctx.fillStyle='rgba(0,0,0,0.15)';
+  soilDots.forEach(function(d){
+    if(d.x<viewL||d.x>viewR||d.y<viewT||d.y>viewB)return;
+    ctx.beginPath();ctx.ellipse(d.x,d.y,d.r,d.r*0.55,0,0,Math.PI*2);ctx.fill();
+  });
+  // 通路
+  ctx.strokeStyle='#382716';ctx.lineCap='round';
+  edges.forEach(function(e){
+    var a=nodes[e[0]],b=nodes[e[1]];
+    ctx.lineWidth=24;
+    ctx.beginPath();ctx.moveTo(a.x,a.y);
+    ctx.quadraticCurveTo((a.x+b.x)/2,(a.y+b.y)/2+18,b.x,b.y);ctx.stroke();
+  });
+  if(digTarget){
+    var from=nodes[digTarget.from];
+    ctx.strokeStyle='rgba(56,39,22,0.75)';
+    ctx.lineWidth=10+digTarget.progress*0.16;
+    ctx.setLineDash([16,10]);
+    ctx.beginPath();ctx.moveTo(from.x,from.y);ctx.lineTo(digTarget.x,digTarget.y);ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle='rgba(56,39,22,0.8)';
+    ctx.beginPath();ctx.ellipse(digTarget.x,digTarget.y,digTarget.r,digTarget.r*0.72,0,0,Math.PI*2);ctx.fill();
+  }
+  // 部屋
+  nodes.forEach(function(n){
+    if(n.kind==='entrance')return;
+    var grd=ctx.createRadialGradient(n.x,n.y-10,8,n.x,n.y,n.r);
+    grd.addColorStop(0,'#5d4128');grd.addColorStop(1,'#352413');
+    ctx.fillStyle=grd;
+    ctx.beginPath();ctx.ellipse(n.x,n.y,n.r,n.r*0.72,0,0,Math.PI*2);ctx.fill();
+    if(cam.scale>0.42&&n.label){
+      ctx.fillStyle='rgba(255,240,210,0.5)';
+      ctx.font='15px sans-serif';ctx.textAlign='center';
+      ctx.fillText(n.label,n.x,n.y+n.r*0.72+22);
+    }
+  });
+
+  // 食料庫の貯蔵（糖分の滴とタンパク質の塊。貯まるほど増え、消費で減る）
+  nodes.forEach(function(n){
+    if(n.kind!=='food')return;
+    var sugarN=Math.min(20,Math.floor(sugarStore/3));
+    var protN=Math.min(16,Math.floor(proteinStore/3));
+    for(var si2=0;si2<sugarN;si2++){
+      var sx=n.x-30+((si2*37)%58), sy=n.y+18-((si2*23)%26);
+      ctx.fillStyle='rgba(255,196,64,0.95)';
+      ctx.beginPath();ctx.ellipse(sx,sy,6.4,4.8,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='rgba(255,246,200,0.9)';
+      ctx.beginPath();ctx.ellipse(sx-1.8,sy-1.6,2.4,1.4,0,0,Math.PI*2);ctx.fill();
+    }
+    for(var pi2=0;pi2<protN;pi2++){
+      var px=n.x-6+((pi2*41)%52), py=n.y+20-((pi2*29)%28);
+      ctx.fillStyle='#8fae5c';
+      ctx.beginPath();ctx.ellipse(px,py,6.8,4.6,pi2*0.7,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='rgba(70,95,40,0.7)';
+      ctx.beginPath();ctx.ellipse(px+2,py-1.4,2.6,1.6,0,0,Math.PI*2);ctx.fill();
+    }
+  });
+  // 巣口と土の山（掘削で大きくなる）
+  ctx.fillStyle='#9a744e';
+  ctx.beginPath();ctx.ellipse(nodes[0].x,SURF-4,moundSize+22,moundSize*0.42+8,0,Math.PI,Math.PI*2);ctx.fill();
+  ctx.fillStyle='rgba(120,88,54,0.8)';
+  for(var mp=0;mp<14;mp++){
+    ctx.beginPath();ctx.arc(nodes[0].x+((mp*41)%(moundSize*2))-moundSize,SURF-8-((mp*17)%14),2.6,0,Math.PI*2);ctx.fill();
+  }
+  ctx.fillStyle='#241708';
+  ctx.beginPath();ctx.ellipse(nodes[0].x,SURF-7,14,7,0,0,Math.PI*2);ctx.fill();
+  // フェロモン
+  phero.forEach(function(p){
+    if(p.x<viewL||p.x>viewR)return;
+    ctx.fillStyle='rgba(255,120,200,'+Math.min(0.5,p.s*0.22)+')';
+    ctx.beginPath();ctx.arc(p.x,p.y,4+p.s*3,0,Math.PI*2);ctx.fill();
+  });
+  // 餌
+  foods.forEach(function(f){
+    if(f.amount<=0||f.x<viewL||f.x>viewR)return;
+    if(f.kind==='honeydew'){
+      ctx.fillStyle='rgba(255,205,80,0.95)';
+      ctx.beginPath();ctx.ellipse(f.x,f.y,13,8,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='rgba(255,246,200,0.95)';
+      ctx.beginPath();ctx.ellipse(f.x-3,f.y-2.6,5,2.4,0,0,Math.PI*2);ctx.fill();
+    }else if(f.kind==='seed'){
+      ctx.save();ctx.translate(f.x,f.y-4);ctx.rotate(f.rot);
+      ctx.fillStyle='#c9a45c';ctx.beginPath();ctx.ellipse(0,0,13,7,0,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle='rgba(140,105,50,0.8)';ctx.lineWidth=1.6;
+      ctx.beginPath();ctx.moveTo(-11,0);ctx.lineTo(11,0);ctx.stroke();
+      ctx.restore();
+    }else{
+      ctx.save();ctx.translate(f.x,f.y-6);ctx.rotate(f.rot);
+      ctx.fillStyle='#7a8a4a';ctx.beginPath();ctx.ellipse(0,0,22,9.5,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#5d6b38';ctx.beginPath();ctx.arc(21,0,7,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle='rgba(60,70,35,0.9)';ctx.lineWidth=2;
+      for(var l=0;l<3;l++){
+        ctx.beginPath();ctx.moveTo(-8+l*9,5);ctx.lineTo(-16+l*9,17);ctx.stroke();
+        ctx.beginPath();ctx.moveTo(-8+l*9,-5);ctx.lineTo(-16+l*9,-17);ctx.stroke();
+      }
+      ctx.restore();
+    }
+  });
+  // 産まれたばかりの卵
+  eggsCarried.forEach(function(e){
+    ctx.fillStyle='#fff6e0';ctx.beginPath();ctx.ellipse(e.x,e.y,5.4,3.7,0.4,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='rgba(255,220,130,0.9)';ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(e.x,e.y,10+Math.sin(frame*0.15)*2.4,0,Math.PI*2);ctx.stroke();
+  });
+  // 女王
+  var qPulse=queen.laying>0?1+Math.sin(frame*0.5)*0.07:1;
+  drawAnt(queen.x,queen.y,queen.dir,2.5*qPulse,'minor',queen.phase,null);
+  ctx.fillStyle='rgba(255,220,120,0.95)';ctx.font='bold 16px sans-serif';ctx.textAlign='center';
+  ctx.fillText('👑 女王',queen.x,queen.y-40);
+  // 働きアリ
+  ants.forEach(function(a){
+    if(a.x<viewL||a.x>viewR||a.y<viewT||a.y>viewB)return;
+    drawAnt(a.x,a.y,a.dir,a.caste==='major'?1.55:1.12,a.caste,a.phase,a.carry);
+    if(a.pale>0){
+      ctx.fillStyle='rgba(245,232,205,'+(a.pale*0.62)+')';
+      ctx.beginPath();ctx.ellipse(a.x,a.y,13,7,a.dir,0,Math.PI*2);ctx.fill();
+    }
+  });
+
+  // 卵・幼虫・蛹（アリより手前に描いて見えるように。育つほど大きくなる）
+  brood.forEach(function(b){
+    var prog=b.stage==='egg'?b.t/540:b.stage==='larva'?b.t/900:b.t/720;
+    var sc=(0.72+Math.min(1,prog)*0.55)*1.45;
+    if(b.stage==='egg'){
+      ctx.fillStyle='#fff6e0';
+      ctx.beginPath();ctx.ellipse(b.x,b.y,5.6*sc,3.8*sc,0.4,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle='rgba(210,180,120,0.8)';ctx.lineWidth=1.2;
+      ctx.beginPath();ctx.ellipse(b.x,b.y,5.6*sc,3.8*sc,0.4,0,Math.PI*2);ctx.stroke();
+    }else if(b.stage==='larva'){
+      ctx.fillStyle='#f7e8c8';
+      ctx.beginPath();ctx.ellipse(b.x,b.y,10*sc,5.6*sc,0.3,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle='rgba(190,160,110,0.9)';ctx.lineWidth=1.5;
+      for(var seg=-2;seg<=2;seg++){
+        ctx.beginPath();
+        ctx.moveTo(b.x+seg*3.8*sc,b.y-4.6*sc);
+        ctx.lineTo(b.x+seg*3.8*sc,b.y+4.6*sc);ctx.stroke();
+      }
+      ctx.fillStyle='rgba(160,120,70,0.85)';
+      ctx.beginPath();ctx.arc(b.x+8.6*sc,b.y,2*sc,0,Math.PI*2);ctx.fill();
+    }else{
+      // 蛹：羽化が近づくと中のアリの色が透けて濃くなる
+      var dark=Math.min(1,prog);
+      ctx.fillStyle='rgb('+Math.round(232-dark*90)+','+Math.round(211-dark*95)+','+Math.round(168-dark*80)+')';
+      ctx.beginPath();ctx.ellipse(b.x,b.y,9.4*sc,5*sc,0.2,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='rgba(90,58,32,'+(0.25+dark*0.6)+')';
+      ctx.beginPath();ctx.arc(b.x+7*sc,b.y,2.8*sc,0,Math.PI*2);ctx.fill();
+      ctx.beginPath();ctx.ellipse(b.x-3*sc,b.y,4.6*sc,3*sc,0.2,0,Math.PI*2);ctx.fill();
+    }
+  });
+  // 選択中のアリにマーカー
+  if(selected&&!selected.dead){
+    var mr=26+Math.sin(frame*0.16)*4;
+    ctx.strokeStyle='#ffd93d';ctx.lineWidth=3/cam.scale*0.9;
+    ctx.beginPath();ctx.arc(selected.x,selected.y,mr,0,Math.PI*2);ctx.stroke();
+    ctx.fillStyle='#ffd93d';
+    ctx.beginPath();
+    ctx.moveTo(selected.x,selected.y-mr-16);
+    ctx.lineTo(selected.x-8,selected.y-mr-30);
+    ctx.lineTo(selected.x+8,selected.y-mr-30);
+    ctx.closePath();ctx.fill();
+  }
+  drawCreatures(viewL,viewR);
+  // クモ
+  if(spider){
+    ctx.save();ctx.translate(spider.x+(spider.shake?rnd(-2.4,2.4):0),spider.y);
+    ctx.strokeStyle='#2b2430';ctx.lineWidth=4;ctx.lineCap='round';
+    for(var l2=0;l2<4;l2++){
+      var sw2=Math.sin(spider.legPhase+l2*1.7)*6;
+      ctx.beginPath();ctx.moveTo(-5+l2*5,3);ctx.quadraticCurveTo(-20+l2*7,-20,-33+l2*11+sw2,16);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(-5+l2*5,3);ctx.quadraticCurveTo(8+l2*7,-22,18+l2*10-sw2,16);ctx.stroke();
+    }
+    ctx.fillStyle='#3a3040';ctx.beginPath();ctx.ellipse(-16,0,21,15,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#4a3e52';ctx.beginPath();ctx.arc(8,0,11,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#e63946';
+    ctx.beginPath();ctx.arc(14,-4.2,2.5,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(14,4.2,2.5,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+  }
+  if(frame<rainUntil){
+    ctx.strokeStyle='rgba(160,210,255,0.6)';ctx.lineWidth=2;
+    for(var r=0;r<110;r++){
+      var rx=viewL+((r*97+frame*11)%(viewR-viewL)),ry=(r*53+frame*19)%(SURF+40);
+      ctx.beginPath();ctx.moveTo(rx,ry);ctx.lineTo(rx-5,ry+16);ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+// ===== 出来事アナウンス（テロップ＋赤い矢印） =====
+var telopEl=document.getElementById('telop'),arrowEl=document.getElementById('arrow');
+var telopQueue=[],telopCurrent=null,telopUntil=0;
+function announce(text,x,y,sub,obj){
+  telopQueue.push({text:text,x:x,y:y,sub:sub||'タップでその場所へ移動',obj:obj||null});
+}
+telopEl.onclick=function(){
+  if(!telopCurrent)return;
+  selectAnt(null);
+  cam.x=telopCurrent.x;cam.y=telopCurrent.y;
+  if(cam.scale<0.8)cam.scale=0.9;
+  clampCam();
+};
+function updateTelop(){
+  if(telopCurrent&&frame>telopUntil){
+    telopCurrent=null;telopEl.className='';arrowEl.style.display='none';
+  }
+  if(!telopCurrent&&telopQueue.length){
+    telopCurrent=telopQueue.shift();
+    telopEl.innerHTML=telopCurrent.text+'<small>'+telopCurrent.sub+'</small>';
+    telopEl.className='show';
+    telopUntil=frame+360;
+  }
+  if(telopCurrent){
+    if(telopCurrent.obj){telopCurrent.x=telopCurrent.obj.x;telopCurrent.y=telopCurrent.obj.y;}
+    var p=worldToScreen(telopCurrent.x,telopCurrent.y);
+    var ax=Math.max(30,Math.min(VW-30,p.x));
+    var ay=Math.max(86,Math.min(VH-70,p.y-64+Math.sin(frame*0.22)*8));
+    arrowEl.style.display='block';
+    arrowEl.style.left=(ax-17)+'px';
+    arrowEl.style.top=ay+'px';
+    var ang=Math.atan2(p.y-ay,p.x-ax)+Math.PI/2;
+    arrowEl.style.transform='rotate('+ang+'rad)';
+  }
+}
+
+// ===== 選択カード =====
+var card=document.getElementById('card');
+function selectAnt(a){
+  selected=a;
+  card.style.display=a?'block':'none';
+  if(a)updateCard();
+}
+function updateCard(){
+  if(!selected)return;
+  var a=selected;
+  document.getElementById('cardTitle').textContent=
+    (a.caste==='major'?'大型働きアリ':'働きアリ')+' #'+a.id+'　'+(ROLE_JP[a.role]||'');
+  document.getElementById('cardBody').textContent='いま：'+a.action;
+  document.getElementById('cardMeta').textContent=
+    '年齢 約'+Math.floor(a.age)+'日 ／ '+(a.carry?('運搬中：'+({sugar:'糖分',protein:'タンパク質',egg:'卵',soil:'土'}[a.carry])):'手ぶら')+
+    ' ／ カメラ追跡中（×で解除）';
+}
+document.getElementById('closeBtn').onclick=function(){selectAnt(null);};
+
+
+// ===== タップして学べる図鑑カード =====
+function showInfo(title,body,meta){
+  selected=null;
+  card.style.display='block';
+  document.getElementById('cardTitle').textContent=title;
+  document.getElementById('cardBody').textContent=body;
+  document.getElementById('cardMeta').textContent=meta||'';
+}
+document.getElementById('closeBtn').onclick=function(){selectAnt(null);card.style.display='none';};
+function tapInfo(w){
+  var cands=[];
+  function add(x,y,r,title,body,meta){var d=dist(w.x,w.y,x,y);if(d<r)cands.push({d:d,title:title,body:body,meta:meta});}
+  add(queen.x,queen.y,64,'👑 女王アリ',
+    'コロニーで卵を産めるのは女王だけ。結婚飛行のときに体にためた栄養と、働きアリが運ぶ餌で何年も卵を産み続けるよ。',
+    'タンパク質が足りないと産卵を止める');
+  var bc=nodeByKind('brood');
+  add(bc.x,bc.y,bc.r+16,'🥚 卵・幼虫・蛹の部屋',
+    '卵から幼虫、蛹を経て成虫になる完全変態。幼虫は自分で動けないので、内勤アリが餌を与えて世話をするよ。',
+    '温度が安定した地下が子育てに向いている');
+  var fc=nodeByKind('food');
+  add(fc.x,fc.y,fc.r+16,'🍯 食料庫',
+    '黄色い山は糖分、緑の山はタンパク質。糖分は大人のエネルギー、タンパク質は幼虫を育てる材料になるよ。',
+    'アリ同士は口移しで栄養を分け合う（栄養交換）');
+  add(nodes[0].x,SURF-10,86,'⛰ 巣口と土の山',
+    '掘削担当が運び出した土が積もって山になる。山が大きいほど、地下の巣が広がっている証拠だよ。',
+    '大型働きアリが見張りをしている');
+  add(aphidPlant.x,SURF-90,110,'🌿 アブラムシと植物',
+    'アブラムシは植物の汁を吸って、甘い甘露を出す。アリは甘露をもらう代わりに、天敵からアブラムシを守る共生関係だよ。',
+    'テントウムシはアブラムシを食べるのでアリのライバル');
+  if(spider)add(spider.x,spider.y,80,'🕷 クモ（天敵）',
+    'クモはアリを捕まえて食べる捕食者。アリは警報フェロモンで仲間を呼び、大型働きアリが噛みついて追い払うよ。',
+    '食べる・食べられるのつながりを食物連鎖という');
+  add(butterfly.x,butterfly.y,70,'🦋 チョウと受粉',
+    'チョウが花の蜜を吸うときに花粉が体につき、次の花へ運ばれる。これで花は種を作れるようになるよ。',
+    'ミツバチやチョウがいないと、多くの植物が実をつけられない');
+  add(earthworm.x,earthworm.y,80,'🪱 ミミズ',
+    'ミミズは土を食べて、栄養たっぷりの糞を出す。通り道は空気と水の通り道になって、植物が育ちやすい土になるよ。',
+    '土を耕す生き物を「土壌動物」という');
+  if(ladybug)add(ladybug.x,ladybug.y,64,'🐞 テントウムシ',
+    'テントウムシはアブラムシをたくさん食べる。農家にとっては作物を守ってくれる益虫だよ。',
+    '赤い色は「まずいよ」という警告のサイン');
+  if(snail)add(snail.x,SURF-16,70,'🐌 カタツムリ',
+    'カタツムリは湿った場所が好きで、雨上がりに活動する。落ち葉やコケを食べて、分解の手伝いをしているよ。',
+    '殻はカルシウムでできていて、体を守っている');
+  mushrooms.forEach(function(m){
+    add(m.x,SURF-16,56,'🍄 きのこ（分解者）',
+      'きのこは死んだ生き物や落ち葉を分解して、土に栄養を戻す。森の掃除屋であり、命の循環の要だよ。',
+      '雨上がりの湿った土でよく育つ');
+  });
+  if(!cands.length)return false;
+  cands.sort(function(a,b){return a.d-b.d;});
+  showInfo(cands[0].title,cands[0].body,cands[0].meta);
+  return true;
+}
+
+// ===== 入力：パン・ピンチ・タップ選択 =====
+var pointers=new Map();
+var downInfo=null,pinchDist=0;
+cv.addEventListener('pointerdown',function(e){
+  cv.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pointers.size===1)downInfo={x:e.clientX,y:e.clientY,t:Date.now(),moved:false};
+  if(pointers.size===2){
+    var pts=[...pointers.values()];
+    pinchDist=dist(pts[0].x,pts[0].y,pts[1].x,pts[1].y);
+    downInfo=null;
+  }
+});
+cv.addEventListener('pointermove',function(e){
+  if(!pointers.has(e.pointerId))return;
+  var prev=pointers.get(e.pointerId);
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pointers.size===1){
+    var dx=e.clientX-prev.x,dy=e.clientY-prev.y;
+    if(downInfo&&dist(e.clientX,e.clientY,downInfo.x,downInfo.y)>9)downInfo.moved=true;
+    if(downInfo&&downInfo.moved){
+      cam.x-=dx/cam.scale;cam.y-=dy/cam.scale;
+      clampCam();
+    }
+  }else if(pointers.size===2){
+    var pts=[...pointers.values()];
+    var nd=dist(pts[0].x,pts[0].y,pts[1].x,pts[1].y);
+    if(pinchDist>0){
+      var mid={x:(pts[0].x+pts[1].x)/2,y:(pts[0].y+pts[1].y)/2};
+      zoomAt(mid.x,mid.y,nd/pinchDist);
+    }
+    pinchDist=nd;
+  }
+});
+function endPointer(e){
+  var wasTap=downInfo&&!downInfo.moved&&Date.now()-downInfo.t<450&&pointers.size===1;
+  pointers.delete(e.pointerId);
+  if(wasTap)handleTap(e.clientX,e.clientY);
+  if(pointers.size===0)downInfo=null;
+}
+cv.addEventListener('pointerup',endPointer);
+cv.addEventListener('pointercancel',endPointer);
+cv.addEventListener('wheel',function(e){
+  e.preventDefault();
+  zoomAt(e.clientX,e.clientY,e.deltaY<0?1.13:0.885);
+},{passive:false});
+function zoomAt(sx,sy,factor){
+  var before=screenToWorld(sx,sy);
+  cam.scale=clamp(cam.scale*factor,0.22,2.6);
+  var after=screenToWorld(sx,sy);
+  cam.x+=before.x-after.x;cam.y+=before.y-after.y;
+  clampCam();
+}
+function clampCam(){
+  cam.x=clamp(cam.x,-200,WORLD_W+200);
+  cam.y=clamp(cam.y,-160,WORLD_H+120);
+}
+function handleTap(sx,sy){
+  var w=screenToWorld(sx,sy);
+  var best=null,bd=1e18;
+  ants.forEach(function(a){
+    var d=dist(a.x,a.y,w.x,w.y);
+    if(d<bd){bd=d;best=a;}
+  });
+  var threshold=Math.max(34,44/cam.scale);
+  if((!best||bd>=threshold)&&tapInfo(w))return;
+  if(best&&bd<threshold){
+    selectAnt(best);
+    if(cam.scale<0.85)cam.scale=0.95;
+  }else{
+    selectAnt(null);
+  }
+}
+setTimeout(function(){document.getElementById('hint').style.opacity='0';},7000);
+
+// ===== メインループ =====
+function step(){
+  frame++;
+  if(frame%3600===0){day++;sugarStore=Math.max(0,sugarStore-ants.length*0.05);}
+  if(--nextFood<=0){spawnNaturalFood();nextFood=rnd(1400,3200);}
+  if(Math.random()<0.00012&&frame>rainUntil){
+    rainUntil=frame+rnd(500,900);
+    announce('🌧 雨が降ってきた',nodes[0].x,SURF-60,'フェロモンの道しるべが流されて、アリは道に迷いやすくなる');
+  }
+  var decay=frame<rainUntil?0.93:0.9986;
+  for(var i=phero.length-1;i>=0;i--){phero[i].s*=decay;if(phero[i].s<0.05)phero.splice(i,1);}
+  foods=foods.filter(function(f){return f.amount>0;});
+  eggsCarried.forEach(function(e){if(e.taken&&frame-(e.since||0)>1500)e.taken=false;});
+  updateQueen();updateBrood();updateSpider();updateCreatures();updateTelop();
+  for(var ai=ants.length-1;ai>=0;ai--){
+    updateAnt(ants[ai]);
+    if(ants[ai].dead){
+      if(selected===ants[ai])selectAnt(null);
+      ants.splice(ai,1);
+    }
+  }
+  if(selected){
+    cam.x+=(selected.x-cam.x)*0.08;
+    cam.y+=(selected.y-cam.y)*0.08;
+    clampCam();
+    if(frame%18===0)updateCard();
+  }
+}
+function loop(){step();draw();requestAnimationFrame(loop);}
+loop();
+if(location.search.indexOf('demo')>=0){
+  for(var d=0;d<9000;d++)step();
+  // デモ用：餌を運ぶアリを選択して追跡表示
+  var demo=ants.filter(function(a){return a.role==='forager';})[0]||ants[0];
+  spawnSpider();updateTelop();
+  if(demo){cam.x=nodes[0].x+120;cam.y=430;cam.scale=0.78;}
+}
+})();
+</script>
+</body>
+</html>
