@@ -71,7 +71,8 @@ const W=400,H=640,LANE_X=350;               /* 右のプランジャーレーン
 const FOODS=["🍙","🍎","🍩","🍰","🍔","🍕","🍓","🍮","🍪","🍇"];
 let balls=[],score=0,soundOn=true,lastSpeech=[],frame=0;
 let anger=0,fullness=0,faceState="normal",faceTimer=0,speechText="",speechTimer=0;
-let punchT=0,vomitT=0,shake=0,hurtGlobalCool=0;
+let punchT=0,vomitT=0,shake=0,hurtGlobalCool=0,antiStuckCount=0;
+const GRAV=0.13,MAX_FALL=7.2;   /* 水平から少し起こした傾斜台の転がり感 */
 let readyBall=null,pulling=false,pullPower=0,pullStartY=0,respawnT=0;
 /* おじさん（はらぺこボール比で小さめ。顔は楕円） */
 const ojisan={x:178,y:228,rx:62,ry:52};
@@ -86,11 +87,12 @@ for(let row=0;row<3;row++)for(let i=0;i<6;i++){
   if(x>LANE_X-18)continue;
   if(Math.hypot((x-ojisan.x)/1.25,y-ojisan.y)<96)continue;
   if(bumpers.some(b=>Math.hypot(x-b.x,y-b.y)<44))continue;
+  if(Math.hypot(x-178,y-74)<64)continue;   /* ベル周りにピンの罠を作らない */
   pins.push({x,y,r:5});
 }
 [[42,300],[314,300],[42,470],[314,470],[112,478],[244,478]].forEach(p=>pins.push({x:p[0],y:p[1],r:5}));
 const starPocket={x:178,y:432,r:24,flash:0};
-const bell={x:178,y:80,r:17,flash:0};
+const bell={x:178,y:74,r:17,flash:0};
 const flippers=[
  {x:100,y:590,len:58,rest:0.55,active:-0.55,ang:0.55,side:-1},
  {x:256,y:590,len:58,rest:Math.PI-0.55,active:Math.PI+0.55,ang:Math.PI-0.55,side:1},
@@ -168,7 +170,7 @@ function spawnReady(){
 function launchBall(power){               /* バネ発射：レーンを上がって盤面へ */
   if(!readyBall)return false;
   const b=readyBall;readyBall=null;
-  b.vx=0;b.vy=-(15.5+Math.max(0,Math.min(1,power))*6.5);
+  b.vx=0;b.vy=-(12.6+Math.max(0,Math.min(1,power))*3.8);
   balls.push(b);sndLaunch();
   if(frame>30&&!speechText)say("たべもの くれー！","たべものくれー！",0.4);
   return true;
@@ -234,7 +236,7 @@ function collideSegment(b,x1,y1,x2,y2,rest,boost,onHit){
   let t=((b.x-x1)*dx+(b.y-y1)*dy)/len2;t=Math.max(0,Math.min(1,t));
   const px=x1+dx*t,py=y1+dy*t;
   return collideCircle(b,px,py,5,rest,(nx,ny,vn)=>{
-    if(boost){b.vx+=nx*boost;b.vy+=ny*boost-2.6;}
+    if(boost){b.vx+=nx*boost;b.vy+=ny*boost-3.0;}
     if(onHit)onHit(nx,ny,vn);
   });
 }
@@ -289,15 +291,27 @@ function step(){
   balls.forEach(b=>{
     if(b.hurtCool>0)b.hurtCool--;
     if(b.headGrace>0)b.headGrace--;
-    b.vy+=0.32;b.vx*=0.999;b.vy*=0.999;
+    b.vy+=GRAV;
+    b.vx*=0.9985;b.vy*=0.9985;               /* 転がり摩擦・空気抵抗 */
+    if(b.vy>MAX_FALL)b.vy=MAX_FALL;          /* 落下速度の上限（終端速度） */
+    const spd0=Math.hypot(b.vx,b.vy);
+    if(spd0>16){b.vx*=16/spd0;b.vy*=16/spd0;}
     /* レーン上部のカーブガイド：上がってきたボールを盤面へ流す */
-    if(b.x>LANE_X-6&&b.y<150&&b.vy<0){
-      b.vx-=0.5;b.vy*=0.985;
+    if(b.x>LANE_X-12&&b.y<165){
+      b.vx-=0.45;if(b.vy<0)b.vy*=0.995;   /* カーブレールに沿って盤面へ */
     }
     b.x+=b.vx;b.y+=b.vy;b.rot+=b.vx*0.03;
     const speed=Math.hypot(b.vx,b.vy);
-    if(speed<0.45){if(++b.stillT>55){b.vx+=(b.x<W/2?1:-1)*1.6;b.vy-=1.2;b.stillT=0;}}
-    else b.stillT=0;
+    if(b.anchorX===undefined||Math.hypot(b.x-b.anchorX,b.y-b.anchorY)>12){
+      b.anchorX=b.x;b.anchorY=b.y;b.anchorT=frame;
+    }else if(frame-b.anchorT>95&&b.x<=LANE_X){
+      /* どこかに引っかかっている: 中央寄り上方向へ弾き出す */
+      antiStuckCount++;
+      b.vx=(b.x<178?1:-1)*(2.6+Math.random()*1.4);
+      b.vy=-3.6-Math.random()*1.2;
+      b.anchorX=b.x;b.anchorY=b.y;b.anchorT=frame;
+      tone(900,1500,0.12,"triangle",0.12);
+    }
     if(b.x<b.r+6){b.x=b.r+6;b.vx=Math.abs(b.vx)*0.8;}
     if(b.x>W-b.r-6){b.x=W-b.r-6;b.vx=-Math.abs(b.vx)*0.8;}
     if(b.y<b.r+6){b.y=b.r+6;b.vy=Math.abs(b.vy)*0.8;}
@@ -308,7 +322,7 @@ function step(){
     bumpers.forEach(bp=>collideCircle(b,bp.x,bp.y,bp.r,1.25,()=>{
       bp.flash=12;addScore(30);sndBumper();
       const a=Math.atan2(b.y-bp.y,b.x-bp.x);
-      b.vx+=Math.cos(a)*3.4;b.vy+=Math.sin(a)*3.4;
+      b.vx+=Math.cos(a)*3.0;b.vy+=Math.sin(a)*3.0;
     }));
     slings.forEach(s=>collideSegment(b,s.x1,s.y1,s.x2,s.y2,0.4,3.2,(nx,ny,vn)=>{
       if(vn<-1){s.flash=12;addScore(20);sndSling();}
@@ -316,7 +330,7 @@ function step(){
     walls.forEach(w=>collideSegment(b,w.x1,w.y1,w.x2,w.y2,0.55));
     flippers.forEach(f=>{
       const ex=f.x+Math.cos(f.ang)*f.len,ey=f.y+Math.sin(f.ang)*f.len;
-      collideSegment(b,f.x,f.y,ex,ey,0.5,flipDown?4.6:0);
+      collideSegment(b,f.x,f.y,ex,ey,0.5,flipDown?8.6:0);
     });
     /* ベル：当たると頭の上に食べ物が降ってくる */
     collideCircle(b,bell.x,bell.y,bell.r,0.9,(nx,ny,vn)=>{
@@ -324,7 +338,7 @@ function step(){
         say("からーん！",null);
         for(let i=0;i<3;i++)
           setTimeout(()=>dropBall(ojisan.x+(Math.random()*2-1)*26,ojisan.y-ojisan.ry-52,
-            (Math.random()*2-1)*0.6,0.5),i*330);
+            (Math.random()*2-1)*0.6,2.4),i*330);
       }
     });
     /* 星ポケット：ボールが増える */
@@ -664,6 +678,22 @@ function drawOjisan(){
     ctx.fillText(speechText,bx+w/2,by+22);
   }
 }
+/* 食べ物ボール: 不透明な白い円盤に乗せて、暗い盤面でもはっきり見えるように */
+function drawFoodBall(x,y,food,rot){
+  ctx.save();
+  ctx.globalAlpha=1;
+  ctx.beginPath();ctx.ellipse(x,y+12,13,5,0,0,6.29);
+  ctx.fillStyle="rgba(0,0,0,0.4)";ctx.fill();
+  const dg=ctx.createRadialGradient(x-5,y-6,3,x,y,17);
+  dg.addColorStop(0,"#ffffff");dg.addColorStop(0.75,"#fff6e0");dg.addColorStop(1,"#e8d9b8");
+  ctx.beginPath();ctx.arc(x,y,16,0,6.29);
+  ctx.fillStyle=dg;ctx.fill();
+  ctx.lineWidth=2.5;ctx.strokeStyle="#8a6d3b";ctx.stroke();
+  ctx.translate(x,y);ctx.rotate(rot||0);
+  ctx.font="27px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.fillText(food,0,1);
+  ctx.restore();
+}
 function drawPlunger(){
   const x=371,baseY=632;
   const pull=pulling?pullPower*46:0;
@@ -700,9 +730,7 @@ function drawPlunger(){
   /* 待機ボール */
   if(readyBall){
     const by=plateY-16;
-    ctx.save();ctx.translate(x,by);
-    ctx.font="29px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
-    ctx.fillText(readyBall.food,0,1);ctx.restore();
+    drawFoodBall(x,by,readyBall.food,0);
     readyBall.y=by;
   }
 }
@@ -730,13 +758,7 @@ function draw(){
   });
   drawPlunger();
   /* ボール（食べ物） */
-  balls.forEach(b=>{
-    ctx.beginPath();ctx.ellipse(b.x,b.y+b.r*0.85,b.r*0.85,b.r*0.32,0,0,6.29);
-    ctx.fillStyle="rgba(0,0,0,0.35)";ctx.fill();
-    ctx.save();ctx.translate(b.x,b.y);ctx.rotate(b.rot);
-    ctx.font="29px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
-    ctx.fillText(b.food,0,1);ctx.restore();
-  });
+  balls.forEach(b=>drawFoodBall(b.x,b.y,b.food,b.rot));
   /* パンチ＋ひび */
   if(punchT>0){
     const t=1-punchT/110,scale=0.4+Math.min(1,t*3)*1.5;
@@ -837,14 +859,16 @@ window.PB={state:()=>({score,balls:balls.length,ready:!!readyBall,pulling,pullPo
     anger:Math.round(anger*10)/10,fullness:Math.round(fullness*10)/10,
     faceState,speechText,lastSpeech,punch:punchT>0,vomit:vomitT>0,flipDown,
     flipAng:flippers.map(f=>Math.round(f.ang*100)/100),
-    ballPos:balls.map(b=>[Math.round(b.x),Math.round(b.y),Math.round(b.vy*10)/10])}),
+    ballPos:balls.map(b=>[Math.round(b.x),Math.round(b.y),Math.round(b.vy*10)/10]),antiStuck:antiStuckCount,grav:GRAV,maxFall:MAX_FALL}),
   launch:(p)=>launchBall(p==null?0.8:p),
   flip:(down)=>setFlip(!!down),
-  dropOnHead:()=>dropBall(ojisan.x,ojisan.y-ojisan.ry-52,0,0.5),
+  dropOnHead:()=>dropBall(ojisan.x,ojisan.y-ojisan.ry-52,0,2.4),
   placeOnHead:()=>dropBall(ojisan.x+6,ojisan.y-ojisan.ry-13,0,0),
   feedMouth:()=>dropBall(mouth.x,mouth.y+72,0,-6.4),
   hitHand:()=>dropBall(hands[0].x-64,hands[0].y,7.5,0),
-  setGauges:(a,f)=>{anger=a;fullness=f;}};
+  setGauges:(a,f)=>{anger=a;fullness=f;},
+  place:(x,y,vx,vy)=>dropBall(x,y,vx||0,vy||0),
+  clearBalls:()=>{balls=[];}};
 </script>
 </body>
 </html>
