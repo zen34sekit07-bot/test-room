@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>へんな料理研究所</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;
+ background:linear-gradient(180deg,#fff3d6,#ffe3ec 55%,#e3f6ff);
+ height:100vh;height:100dvh;height:var(--app-h,100vh);
+ display:flex;flex-direction:column;overflow:hidden;color:#4a2c14;
+ padding:calc(6px + var(--inset-top,0px)) 10px calc(8px + var(--inset-bottom,0px))}
+button{font-family:inherit;cursor:pointer;border:none}
+header{display:flex;align-items:center;gap:8px;flex:none}
+h1{font-size:clamp(20px,5.6vw,27px);font-weight:900;color:#7a3b00;letter-spacing:.02em;flex:1;text-align:center;
+ text-shadow:0 2px 0 #fff}
+.iconbtn{width:44px;height:44px;border-radius:50%;background:#fff;font-size:21px;box-shadow:0 3px 8px rgba(0,0,0,.18);flex:none}
+#stage{display:flex;gap:6px;flex:none;margin-top:4px;min-height:0}
+#doctor{width:34%;max-width:150px;flex:none;display:flex;flex-direction:column;align-items:center}
+#doctorSvg{width:100%;height:auto;max-height:190px}
+#bubble{background:#fff;border:3px solid #ffb74d;border-radius:16px;padding:6px 8px;font-size:clamp(13px,3.8vw,17px);
+ font-weight:800;line-height:1.35;min-height:52px;width:100%;text-align:center;position:relative}
+#bubble:before{content:"";position:absolute;top:-13px;left:50%;margin-left:-8px;border:8px solid transparent;border-bottom-color:#ffb74d}
+#potArea{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;position:relative;min-width:0}
+#resultName{font-size:clamp(16px,4.8vw,22px);font-weight:900;text-align:center;min-height:30px;color:#6a1b9a;line-height:1.25}
+#ratings{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;min-height:30px}
+.rate{background:#fff;border-radius:999px;padding:3px 10px;font-size:clamp(12px,3.6vw,16px);font-weight:900;box-shadow:0 2px 5px rgba(0,0,0,.12)}
+#potWrap{position:relative;width:min(58vw,240px);height:150px;flex:none}
+#potItems{position:absolute;left:8%;right:8%;bottom:52px;height:96px;pointer-events:none;z-index:3}
+.pitem{position:absolute;font-size:34px;transform:translate(-50%,0);filter:drop-shadow(0 2px 2px rgba(0,0,0,.25));
+ animation:drop .35s ease-out}
+@keyframes drop{from{transform:translate(-50%,-70px) scale(1.3)}to{transform:translate(-50%,0) scale(1)}}
+#pot{position:absolute;left:0;right:0;bottom:6px;height:78px;background:linear-gradient(180deg,#90a4ae,#546e7a);
+ border-radius:8px 8px 60px 60px;border:4px solid #37474f;z-index:2}
+#pot:before{content:"";position:absolute;left:-4px;right:-4px;top:-16px;height:24px;border-radius:50%;
+ background:radial-gradient(ellipse at center,var(--soup,#ffb74d) 55%,#8d6e63 56%,#5d4037);border:3px solid #37474f}
+#pot:after{content:"";position:absolute;left:-22px;right:-22px;top:8px;height:16px;
+ background:radial-gradient(circle at 12px 8px,#37474f 10px,transparent 11px),radial-gradient(circle at calc(100% - 12px) 8px,#37474f 10px,transparent 11px)}
+#steam{position:absolute;left:0;right:0;bottom:96px;height:60px;pointer-events:none;z-index:4;opacity:0}
+#steam span{position:absolute;bottom:0;font-size:26px;animation:rise 1.1s infinite ease-out}
+@keyframes rise{0%{transform:translateY(10px) scale(.7);opacity:0}35%{opacity:.95}100%{transform:translateY(-52px) scale(1.25);opacity:0}}
+#potWrap.cooking #pot{animation:shake .12s infinite}
+@keyframes shake{0%{transform:rotate(-1.4deg)}50%{transform:rotate(1.4deg) translateY(-2px)}100%{transform:rotate(-1.4deg)}}
+#fire{position:absolute;left:0;right:0;bottom:-4px;text-align:center;font-size:30px;z-index:1;opacity:0}
+#potWrap.cooking #fire{opacity:1}
+#chosen{flex:none;text-align:center;font-size:clamp(13px,3.8vw,16px);font-weight:800;min-height:22px;color:#5d4037}
+#cookBtns{display:flex;gap:8px;flex:none;margin:4px 0}
+.cook{flex:1;padding:12px 2px;border-radius:18px;font-size:clamp(17px,5vw,22px);font-weight:900;color:#fff;
+ box-shadow:0 4px 0 rgba(0,0,0,.22)}
+.cook:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.22)}
+.cook:disabled{opacity:.45}
+#btnMix{background:#8e24aa}#btnGrill{background:#e64a19}#btnBoil{background:#1e88e5}
+#btnClear{flex:0 0 64px;background:#78909c;font-size:15px}
+#tray{flex:1;min-height:0;overflow-y:auto;background:rgba(255,255,255,.65);border-radius:18px;padding:8px;
+ display:grid;grid-template-columns:repeat(6,1fr);gap:7px;align-content:start}
+.ing{background:#fff;border:3px solid #ffe0b2;border-radius:14px;padding:5px 1px 3px;display:flex;flex-direction:column;
+ align-items:center;gap:1px;box-shadow:0 2px 5px rgba(0,0,0,.1)}
+.ing:active{transform:scale(.93)}
+.ing .e{font-size:clamp(24px,7vw,32px);line-height:1.1}
+.ing .n{font-size:clamp(10px,3vw,13px);font-weight:800;line-height:1.15}
+.ing.weird{border-color:#ce93d8;background:#f8e8ff}
+.overlay{position:fixed;inset:0;background:rgba(60,30,80,.55);display:flex;align-items:center;justify-content:center;z-index:60;padding:16px}
+.card{background:#fff8ec;border-radius:26px;padding:22px 18px;text-align:center;max-width:400px;width:100%;
+ box-shadow:0 14px 40px rgba(0,0,0,.35);max-height:calc(var(--app-h,100vh) - 32px);display:flex;flex-direction:column}
+.card h2{font-size:clamp(26px,7.5vw,36px);font-weight:900;color:#7a3b00;line-height:1.3}
+.card p{font-size:17px;font-weight:700;line-height:1.6;margin:10px 0}
+.bigbtn{background:#ff7043;color:#fff;font-size:24px;font-weight:900;border-radius:999px;padding:14px 34px;
+ box-shadow:0 5px 0 #bf360c;margin-top:8px}
+.bigbtn:active{transform:translateY(3px);box-shadow:0 2px 0 #bf360c}
+.credit{font-size:13px;color:#8d6e63;font-weight:700;margin-top:14px}
+.hidden{display:none!important}
+#dexList{overflow-y:auto;text-align:left;margin:8px 0;min-height:60px}
+.dexitem{background:#fff;border:2px solid #ffe0b2;border-radius:14px;padding:8px 10px;margin-bottom:7px}
+.dexitem b{font-size:16px;color:#6a1b9a}
+.dexitem div{font-size:13px;font-weight:700;color:#5d4037;line-height:1.45}
+#vomitFx{position:fixed;inset:0;pointer-events:none;z-index:55;overflow:hidden}
+.vdrop{position:absolute;font-size:30px;animation:vfall 1.2s ease-in forwards}
+@keyframes vfall{to{transform:translateY(46vh) rotate(160deg);opacity:0}}
+@media (max-height:680px){#doctorSvg{max-height:130px}#potWrap{height:118px}#potItems{bottom:44px}.cook{padding:9px 2px}}
+</style>
+</head>
+<body>
+<header>
+ <button class="iconbtn" id="btnDex" aria-label="ずかん">📖</button>
+ <h1>🧪 へんな料理研究所 🍳</h1>
+ <button class="iconbtn" id="btnSound" aria-label="おと">♪</button>
+</header>
+
+<div id="stage">
+ <div id="doctor">
+  <svg id="doctorSvg" viewBox="0 0 160 190" aria-label="はかせ">
+   <!-- 白衣の体 -->
+   <path d="M28 190 L38 118 Q80 100 122 118 L132 190 Z" fill="#ffffff" stroke="#b0bec5" stroke-width="3"/>
+   <path d="M64 112 L80 150 L96 112 L88 108 L80 126 L72 108 Z" fill="#4db6ac"/>
+   <rect x="44" y="152" width="24" height="18" rx="3" fill="none" stroke="#b0bec5" stroke-width="2.5"/>
+   <rect x="94" y="152" width="24" height="18" rx="3" fill="none" stroke="#b0bec5" stroke-width="2.5"/>
+   <circle cx="80" cy="158" r="3.4" fill="#90a4ae"/><circle cx="80" cy="172" r="3.4" fill="#90a4ae"/>
+   <!-- 耳 -->
+   <circle cx="34" cy="66" r="10" fill="#f7c491"/><circle cx="126" cy="66" r="10" fill="#f7c491"/>
+   <!-- 顔 -->
+   <ellipse id="faceSkin" cx="80" cy="62" rx="47" ry="50" fill="#f7c491"/>
+   <!-- 横の白髪 -->
+   <path d="M33 58 Q26 30 52 20 Q40 38 42 62 Q36 66 33 58Z" fill="#eceff1"/>
+   <path d="M127 58 Q134 30 108 20 Q120 38 118 62 Q124 66 127 58Z" fill="#eceff1"/>
+   <path d="M58 16 Q66 4 74 14 Q80 2 87 13 Q95 3 101 16 Q80 9 58 16Z" fill="#eceff1"/>
+   <!-- 眉 -->
+   <path id="browL" d="M48 48 Q60 42 72 47" stroke="#eceff1" stroke-width="7" fill="none" stroke-linecap="round"/>
+   <path id="browR" d="M88 47 Q100 42 112 48" stroke="#eceff1" stroke-width="7" fill="none" stroke-linecap="round"/>
+   <!-- 目 -->
+   <g id="eyesNormal"><circle cx="60" cy="60" r="4.6" fill="#263238"/><circle cx="100" cy="60" r="4.6" fill="#263238"/></g>
+   <g id="eyesHappy" style="display:none"><path d="M52 62 Q60 52 68 62" stroke="#263238" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <path d="M92 62 Q100 52 108 62" stroke="#263238" stroke-width="4" fill="none" stroke-linecap="round"/></g>
+   <g id="eyesX" style="display:none"><path d="M54 54 L66 66 M66 54 L54 66" stroke="#263238" stroke-width="4" stroke-linecap="round"/>
+    <path d="M94 54 L106 66 M106 54 L94 66" stroke="#263238" stroke-width="4" stroke-linecap="round"/></g>
+   <!-- 眼鏡 -->
+   <circle cx="60" cy="60" r="15" fill="rgba(179,229,252,.25)" stroke="#37474f" stroke-width="3.4"/>
+   <circle cx="100" cy="60" r="15" fill="rgba(179,229,252,.25)" stroke="#37474f" stroke-width="3.4"/>
+   <path d="M75 58 Q80 54 85 58" stroke="#37474f" stroke-width="3.4" fill="none"/>
+   <!-- 鼻 -->
+   <ellipse cx="80" cy="74" rx="8" ry="10" fill="#f0a868"/>
+   <!-- ほっぺ -->
+   <circle id="cheekL" cx="46" cy="80" r="8" fill="#ffab91" opacity=".65"/>
+   <circle id="cheekR" cx="114" cy="80" r="8" fill="#ffab91" opacity=".65"/>
+   <!-- ひげと口 -->
+   <path d="M52 92 Q80 78 108 92 Q104 112 80 114 Q56 112 52 92Z" fill="#eceff1"/>
+   <ellipse id="mouth" cx="80" cy="97" rx="11" ry="6" fill="#7f1d1d"/>
+   <ellipse id="tongue" cx="80" cy="100" rx="6" ry="3" fill="#f472b6" style="display:none"/>
+   <!-- 火 -->
+   <g id="mouthFire" style="display:none"><path d="M80 104 Q62 128 74 146 Q80 132 86 146 Q98 126 80 104Z" fill="#ff7043"/>
+    <path d="M80 112 Q70 128 78 140 Q82 128 88 138 Q92 122 80 112Z" fill="#ffd54f"/></g>
+   <!-- 汗 -->
+   <g id="sweat" style="display:none" fill="#4fc3f7"><path d="M30 34 q7 12 0 17 q-7 -5 0 -17Z"/><path d="M132 40 q7 12 0 17 q-7 -5 0 -17Z"/></g>
+  </svg>
+  <div id="bubble">ざいりょうを えらんで<br>なべに いれてね！</div>
+ </div>
+
+ <div id="potArea">
+  <div id="resultName"></div>
+  <div id="ratings"></div>
+  <div id="potWrap">
+   <div id="steam"><span style="left:22%">💨</span><span style="left:46%;animation-delay:.35s">💨</span><span style="left:68%;animation-delay:.7s">💨</span></div>
+   <div id="potItems"></div>
+   <div id="pot"></div>
+   <div id="fire">🔥🔥🔥</div>
+  </div>
+ </div>
+</div>
+
+<div id="chosen">なべは からっぽだよ</div>
+<div id="cookBtns">
+ <button class="cook" id="btnMix">🌀 まぜまぜ</button>
+ <button class="cook" id="btnGrill">🔥 やく</button>
+ <button class="cook" id="btnBoil">🍲 にる</button>
+ <button class="cook" id="btnClear">すてる</button>
+</div>
+<div id="tray"></div>
+
+<div class="overlay" id="titleOv">
+ <div class="card">
+  <div style="font-size:52px">🧪🍳🤢</div>
+  <h2>へんな料理研究所</h2>
+  <p>ざいりょうを じゆうに まぜて<br>へんな りょうりを はつめいしよう！<br>はかせが あじみ するよ。</p>
+  <button class="bigbtn" id="btnStart">はじめる！</button>
+  <div class="credit">製作:Studio KSMRS</div>
+ </div>
+</div>
+
+<div class="overlay hidden" id="dexOv">
+ <div class="card">
+  <h2 style="font-size:26px">📖 へんな料理ずかん</h2>
+  <div id="dexList"></div>
+  <button class="bigbtn" id="btnDexClose">とじる</button>
+ </div>
+</div>
+<div id="vomitFx"></div>
+
+<script>
+"use strict";
+/* visualViewport実測フィット */
+function fit(){const vv=window.visualViewport;const h=vv?vv.height:window.innerHeight;
+ document.documentElement.style.setProperty('--app-h',h+'px');
+ const top=vv?Math.max(0,vv.offsetTop):0;
+ const bottom=vv?Math.max(0,window.innerHeight-(vv.offsetTop+vv.height)):0;
+ document.documentElement.style.setProperty('--inset-top',top+'px');
+ document.documentElement.style.setProperty('--inset-bottom',bottom+'px');}
+if(window.visualViewport){visualViewport.addEventListener('resize',fit);visualViewport.addEventListener('scroll',fit);}
+window.addEventListener('resize',fit);fit();
+
+/* 材料: cat=sweet/salty/spicy/sour/fresh/weird, taste=おいしさ基礎, hen=へんさ */
+const ING=[
+ {id:'ichigo',e:'🍓',n:'いちご',cat:'sweet',taste:8,hen:1,color:'#ff8fab'},
+ {id:'choco',e:'🍫',n:'チョコ',cat:'sweet',taste:8,hen:1,color:'#8d5524'},
+ {id:'purin',e:'🍮',n:'プリン',cat:'sweet',taste:8,hen:2,color:'#ffd54f'},
+ {id:'cake',e:'🍰',n:'ケーキ',cat:'sweet',taste:9,hen:1,color:'#fff1f2'},
+ {id:'ice',e:'🍦',n:'アイス',cat:'sweet',taste:8,hen:2,color:'#b3e5fc'},
+ {id:'ramen',e:'🍜',n:'ラーメン',cat:'salty',taste:9,hen:1,color:'#ffe0b2'},
+ {id:'curry',e:'🍛',n:'カレー',cat:'salty',taste:9,hen:1,color:'#c97b2d'},
+ {id:'sushi',e:'🍣',n:'すし',cat:'fresh',taste:9,hen:2,color:'#ffe4e1'},
+ {id:'niku',e:'🍖',n:'おにく',cat:'salty',taste:9,hen:1,color:'#c96f4a'},
+ {id:'tamago',e:'🥚',n:'たまご',cat:'salty',taste:7,hen:1,color:'#fff9c4'},
+ {id:'cheese',e:'🧀',n:'チーズ',cat:'salty',taste:7,hen:2,color:'#ffd54f'},
+ {id:'natto',e:'🫘',n:'なっとう',cat:'salty',taste:4,hen:6,color:'#d7b98a'},
+ {id:'tofu',e:'⬜',n:'とうふ',cat:'fresh',taste:6,hen:2,color:'#fafafa'},
+ {id:'yasai',e:'🥦',n:'やさい',cat:'fresh',taste:6,hen:1,color:'#a5d6a7'},
+ {id:'sakana',e:'🐟',n:'さかな',cat:'fresh',taste:7,hen:3,color:'#90caf9'},
+ {id:'tako',e:'🐙',n:'たこ',cat:'fresh',taste:6,hen:5,color:'#ef9a9a'},
+ {id:'tougarashi',e:'🌶️',n:'とうがらし',cat:'spicy',taste:3,hen:5,color:'#e53935'},
+ {id:'wasabi',e:'🟢',n:'わさび',cat:'spicy',taste:3,hen:6,color:'#7cb342'},
+ {id:'lemon',e:'🍋',n:'レモン',cat:'sour',taste:5,hen:3,color:'#ffee58'},
+ {id:'ume',e:'🔴',n:'うめぼし',cat:'sour',taste:4,hen:5,color:'#e57373'},
+ {id:'durian',e:'🍈',n:'ドリアン',cat:'weird',taste:2,hen:9,color:'#c0ca33'},
+ {id:'pidan',e:'🥚',n:'ピータン',cat:'weird',taste:2,hen:9,color:'#6d4c41'},
+ {id:'kusaya',e:'🐠',n:'くさや',cat:'weird',taste:2,hen:10,color:'#a1887f'},
+ {id:'kurogoma',e:'⚫',n:'くろごま',cat:'weird',taste:3,hen:7,color:'#424242'},
+];
+const byId={};ING.forEach(i=>byId[i.id]=i);
+/* 相性のいい組み合わせ */
+const GOOD=[['ichigo','cake'],['ichigo','ice'],['choco','cake'],['choco','ice'],['ramen','tamago'],
+ ['curry','niku'],['curry','cheese'],['sushi','wasabi'],['sakana','lemon'],['niku','cheese'],
+ ['tamago','cheese'],['purin','ichigo'],['natto','tamago'],['tofu','yasai'],['tako','yasai']];
+const BAD=[['ichigo','ramen'],['choco','curry'],['purin','natto'],['ice','tougarashi'],['sushi','choco'],
+ ['lemon','purin'],['ume','cake'],['wasabi','ice'],['natto','ichigo'],['curry','ice']];
+
+let pot=[],cooking=false,soundOn=true,started=false,lastResult=null,face='normal';
+const $=id=>document.getElementById(id);
+const tray=$('tray');
+ING.forEach(ing=>{
+ const b=document.createElement('button');b.className='ing'+(ing.cat==='weird'?' weird':'');
+ b.innerHTML='<span class="e">'+ing.e+'</span><span class="n">'+ing.n+'</span>';
+ b.onclick=()=>addIngredient(ing.id);tray.appendChild(b);
+});
+
+/* ===== 音 ===== */
+let AC=null,master=null;
+function audioInit(){if(AC){if(AC.state==='suspended')AC.resume();return;}
+ try{AC=new (window.AudioContext||window.webkitAudioContext)();
+  master=AC.createGain();master.gain.value=soundOn?0.9:0;master.connect(AC.destination);}catch(e){}}
+function tone(f0,f1,dur,type,vol,delay){if(!AC||!soundOn)return;const t=AC.currentTime+(delay||0);
+ const o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';
+ o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+dur);
+ g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol||0.15,t+0.02);
+ g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+0.05);}
+function noise(dur,vol,freq,delay){if(!AC||!soundOn)return;const t=AC.currentTime+(delay||0);
+ const len=Math.max(1,AC.sampleRate*dur),buf=AC.createBuffer(1,len,AC.sampleRate),d=buf.getChannelData(0);
+ for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
+ const s=AC.createBufferSource();s.buffer=buf;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=freq||800;
+ const g=AC.createGain();g.gain.setValueAtTime(vol||0.12,t);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+ s.connect(f);f.connect(g);g.connect(master);s.start(t);}
+function sfx(name){
+ if(name==='pop'){tone(520,880,0.12,'sine',0.16);}
+ else if(name==='bubble'){for(let i=0;i<9;i++)tone(180+Math.random()*320,90,0.16,'sine',0.13,i*0.17);}
+ else if(name==='sizzle'){noise(1.5,0.16,4200);noise(1.2,0.1,2600,0.2);}
+ else if(name==='mix'){for(let i=0;i<6;i++)tone(300+i*70,200+i*70,0.14,'triangle',0.13,i*0.16);}
+ else if(name==='fanfare'){[523,659,784,1047].forEach((f,i)=>tone(f,f,0.24,'triangle',0.16,i*0.13));}
+ else if(name==='vomit'){tone(300,60,0.9,'sawtooth',0.13);noise(0.8,0.16,500,0.1);noise(0.5,0.12,350,0.55);}
+ else if(name==='fire'){noise(0.9,0.2,900);tone(700,1400,0.5,'sawtooth',0.06);}
+ else if(name==='sour'){tone(900,1500,0.25,'square',0.05);tone(1200,800,0.3,'square',0.05,0.22);}
+ else if(name==='eat'){for(let i=0;i<3;i++){noise(0.09,0.14,700,i*0.24);tone(220,160,0.1,'sine',0.1,i*0.24);}}
+}
+let lastSpeech='';
+function speak(text,pitch,rate){lastSpeech=text;if(!soundOn||!('speechSynthesis' in window))return;
+ try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='ja-JP';
+  u.pitch=pitch||0.7;u.rate=rate||0.95;
+  const vs=speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.startsWith('ja'));
+  const male=vs.find(v=>/male|otoko|ichiro|keita/i.test(v.name));if(male)u.voice=male;
+  speechSynthesis.speak(u);}catch(e){}}
+
+/* ===== 博士の顔 ===== */
+function setFace(f){face=f;
+ const skin=$('faceSkin');
+ skin.setAttribute('fill',f==='green'?'#9ccc65':f==='spicy'?'#ef5350':f==='sour'?'#fff59d':'#f7c491');
+ $('eyesNormal').style.display=(f==='normal'||f==='sour')?'':'none';
+ $('eyesHappy').style.display=f==='happy'?'':'none';
+ $('eyesX').style.display=(f==='green'||f==='spicy')?'':'none';
+ $('mouthFire').style.display=f==='spicy'?'':'none';
+ $('sweat').style.display=(f==='spicy'||f==='green')?'':'none';
+ $('tongue').style.display=f==='happy'?'':'none';
+ const m=$('mouth');
+ if(f==='happy'){m.setAttribute('rx',15);m.setAttribute('ry',10);}
+ else if(f==='green'){m.setAttribute('rx',14);m.setAttribute('ry',12);}
+ else if(f==='sour'){m.setAttribute('rx',5);m.setAttribute('ry',5);}
+ else{m.setAttribute('rx',11);m.setAttribute('ry',6);}
+}
+function say(html,speech,pitch,rate){$('bubble').innerHTML=html;if(speech)speak(speech,pitch,rate);}
+
+/* ===== 鍋 ===== */
+function renderPot(){
+ const box=$('potItems');box.innerHTML='';
+ pot.forEach((id,i)=>{const s=document.createElement('span');s.className='pitem';s.textContent=byId[id].e;
+  const col=i%5,row=Math.floor(i/5);
+  s.style.left=(18+col*16+(row%2?6:0))+'%';s.style.bottom=(row*24)+'px';s.style.zIndex=3+row;
+  box.appendChild(s);});
+ $('chosen').textContent=pot.length?pot.map(id=>byId[id].n).join('＋'):'なべは からっぽだよ';
+ if(pot.length){const cols=pot.map(id=>byId[id].color);
+  document.documentElement.style.setProperty('--soup',cols[cols.length-1]);}
+}
+function addIngredient(id){if(cooking||!started)return;audioInit();
+ if(pot.length>=10){say('なべが いっぱいだ！<br>りょうり しよう！','なべがいっぱいだ！りょうりしよう！');return;}
+ pot.push(id);renderPot();sfx('pop');
+ const ing=byId[id];
+ if(ing.cat==='weird')say(ing.n+'！？<br>くせが つよいぞ…',ing.n+'！？くせがつよいぞ',0.85);
+ else if(pot.length===1)say('いいぞ いいぞ！<br>もっと いれてみよう','いいぞいいぞ！もっといれてみよう');
+}
+$('btnClear').onclick=()=>{if(cooking)return;pot=[];renderPot();setFace('normal');
+ $('resultName').textContent='';$('ratings').innerHTML='';
+ say('ざいりょうを えらんで<br>なべに いれてね！','ざいりょうをえらんで、なべにいれてね');};
+
+/* ===== 判定 ===== */
+function judge(method){
+ const items=pot.map(id=>byId[id]);
+ let tasty=items.reduce((a,i)=>a+i.taste,0)/Math.max(1,items.length);
+ let hen=items.reduce((a,i)=>a+i.hen,0);
+ const cats={};items.forEach(i=>cats[i.cat]=(cats[i.cat]||0)+1);
+ hen+=Object.keys(cats).length*2;
+ const has=(a,b)=>pot.includes(a)&&pot.includes(b);
+ GOOD.forEach(p=>{if(has(p[0],p[1]))tasty+=2.2;});
+ BAD.forEach(p=>{if(has(p[0],p[1])){tasty-=2.6;hen+=4;}});
+ if(cats.weird)tasty-=cats.weird*3;
+ if(cats.sweet&&cats.salty){tasty-=1.2;hen+=3;}
+ tasty+=(Math.random()*2-1)*1.1;                 /* 同じ組み合わせでも少し変わる */
+ const spicy=(cats.spicy||0),sour=(cats.sour||0);
+ const oishii=Math.max(0,Math.min(5,Math.round(tasty/2.2)));
+ const mazui=Math.max(0,Math.min(5,Math.round((6-tasty)/2.2)));
+ const hens=Math.max(1,Math.min(5,Math.round(hen/5)));
+ let reaction='normal';
+ if(cats.weird||tasty<1.2)reaction='green';
+ else if(spicy>=2||(spicy>=1&&tasty<4))reaction='spicy';
+ else if(sour>=2)reaction='sour';
+ else if(tasty>=6)reaction='happy';
+ else if(tasty>=3.5)reaction='normal';
+ else reaction='green';
+ const suffix={mix:'まぜ',grill:'やき',boil:'に'}[method];
+ const names=items.map(i=>i.n);
+ let dish=names.slice(0,3).join('')+(names.length>3?'いっぱい':'')+suffix;
+ if(hens>=5)dish='きゅうきょくの '+dish;
+ else if(oishii>=4)dish='とくせい '+dish;
+ return{dish,oishii,mazui,hens,reaction,method,items:pot.slice()};
+}
+const REACT={
+ happy:{html:'うまい！ これは<br>だいはっけんだ！',speech:'うまい！これはだいはっけんだ！',pitch:0.75},
+ normal:{html:'ふむふむ…<br>まあまあ いけるぞ',speech:'ふむふむ、まあまあいけるぞ',pitch:0.7},
+ green:{html:'おえーーー！<br>これは ひどい…！',speech:'おえーーー！これはひどい！',pitch:0.45,rate:0.85},
+ spicy:{html:'からーい！<br>ひが でるー！',speech:'からーい！ひがでるー！',pitch:1.0,rate:1.05},
+ sour:{html:'すっぱーい！<br>かおが すぼむ…',speech:'すっぱーい！かおがすぼむ',pitch:1.05},
+};
+function stars(n){return '★'.repeat(n)+'☆'.repeat(5-n);}
+function cook(method){if(cooking||!started)return;audioInit();
+ if(!pot.length){say('ざいりょうが<br>はいってないよ！','ざいりょうがはいってないよ');return;}
+ cooking=true;lastResult=null;
+ document.querySelectorAll('.cook').forEach(b=>b.disabled=true);
+ $('potWrap').classList.add('cooking');$('steam').style.opacity=1;
+ $('resultName').textContent='';$('ratings').innerHTML='';
+ say(method==='mix'?'まぜまぜ…':method==='grill'?'じゅーじゅー…':'ぐつぐつ…',null);
+ sfx(method==='mix'?'mix':method==='grill'?'sizzle':'bubble');
+ setTimeout(()=>{
+  $('potWrap').classList.remove('cooking');$('steam').style.opacity=0;
+  const r=judge(method);lastResult=r;
+  $('resultName').textContent='「'+r.dish+'」';
+  $('ratings').innerHTML='<span class="rate">😋 おいしさ '+stars(r.oishii)+'</span>'+
+   '<span class="rate">🤢 まずさ '+stars(r.mazui)+'</span>'+
+   '<span class="rate">🤪 へんさ '+stars(r.hens)+'</span>';
+  setFace(r.reaction);
+  const rc=REACT[r.reaction];
+  setTimeout(()=>{sfx('eat');say('もぐもぐ…',null);},350);
+  setTimeout(()=>{
+   say(rc.html,rc.speech,rc.pitch,rc.rate);
+   if(r.reaction==='green'){sfx('vomit');vomitFx();}
+   else if(r.reaction==='spicy')sfx('fire');
+   else if(r.reaction==='sour')sfx('sour');
+   else if(r.reaction==='happy')sfx('fanfare');
+   saveDex(r);
+   cooking=false;document.querySelectorAll('.cook').forEach(b=>b.disabled=false);
+  },1250);
+ },1700);
+}
+function vomitFx(){const fx=$('vomitFx');fx.innerHTML='';
+ for(let i=0;i<22;i++){const s=document.createElement('span');s.className='vdrop';
+  s.textContent=['🟢','💚','🤮'][i%3];s.style.left=(16+Math.random()*26)+'%';s.style.top=(30+Math.random()*10)+'%';
+  s.style.animationDelay=(Math.random()*0.35)+'s';fx.appendChild(s);}
+ setTimeout(()=>fx.innerHTML='',1900);}
+$('btnMix').onclick=()=>cook('mix');
+$('btnGrill').onclick=()=>cook('grill');
+$('btnBoil').onclick=()=>cook('boil');
+
+/* ===== 図鑑 ===== */
+const DEX_KEY='cooking_lab_dex_v1';
+function loadDex(){try{return JSON.parse(localStorage.getItem(DEX_KEY)||'[]');}catch(e){return[];}}
+function saveDex(r){const dex=loadDex();
+ dex.unshift({dish:r.dish,items:r.items.map(id=>byId[id].e+byId[id].n).join('＋'),
+  oishii:r.oishii,mazui:r.mazui,hens:r.hens,at:Date.now()});
+ try{localStorage.setItem(DEX_KEY,JSON.stringify(dex.slice(0,60)));}catch(e){}}
+function showDex(){const dex=loadDex();const box=$('dexList');
+ box.innerHTML=dex.length?dex.map(d=>'<div class="dexitem"><b>'+d.dish+'</b><div>'+d.items+
+  '<br>😋'+stars(d.oishii)+' 🤢'+stars(d.mazui)+' 🤪'+stars(d.hens)+'</div></div>').join('')
+  :'<p>まだ なにも ないよ。<br>りょうりを つくってみよう！</p>';
+ $('dexOv').classList.remove('hidden');}
+$('btnDex').onclick=()=>{audioInit();showDex();};
+$('btnDexClose').onclick=()=>$('dexOv').classList.add('hidden');
+
+$('btnSound').onclick=()=>{soundOn=!soundOn;$('btnSound').textContent=soundOn?'♪':'✕';
+ if(master)master.gain.value=soundOn?0.9:0;
+ if(!soundOn&&'speechSynthesis' in window)speechSynthesis.cancel();};
+$('btnStart').onclick=()=>{started=true;audioInit();$('titleOv').classList.add('hidden');
+ say('ざいりょうを えらんで<br>なべに いれてね！','へんなりょうりけんきゅうじょへようこそ！ざいりょうをえらんで、なべにいれてね',0.75);};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&AC)AC.suspend();
+ else if(AC&&started)AC.resume();});
+renderPot();
+
+window.CL={
+ state:()=>({started,pot:pot.slice(),cooking,face,soundOn,lastSpeech,
+  lastResult:lastResult?{dish:lastResult.dish,oishii:lastResult.oishii,mazui:lastResult.mazui,
+   hens:lastResult.hens,reaction:lastResult.reaction}:null,
+  dexCount:loadDex().length,ingredients:ING.length}),
+ addIngredient,cook,
+ clear:()=>$('btnClear').click(),
+ start:()=>$('btnStart').click(),
+ dex:loadDex,
+};
+</script>
+</body>
+</html>
